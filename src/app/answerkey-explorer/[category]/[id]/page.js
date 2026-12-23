@@ -23,7 +23,7 @@ export default async function AnswerKeyDetailPage({ params }) {
           <span style={{ color: '#64748b' }}>{item?.title}</span>
         </div>
 
-        <div style={{ background: 'linear-gradient(135deg, #db2777, #ec4899)', borderRadius: '16px', padding: '1.25rem', marginBottom: '1rem' }}>
+        <div className="sb-detail-hero" style={{ background: '#142b49', borderRadius: '16px', padding: '1.25rem', marginBottom: '1rem' }}>
           <span style={{ background: 'rgba(255,255,255,0.2)', color: 'white', padding: '2px 10px', borderRadius: '9999px', fontSize: '0.7rem', fontWeight: 700 }}>{item?.answerkey_categories?.name}</span>
           <h1 style={{ fontSize: '1.1rem', fontWeight: 900, color: 'white', marginTop: '6px' }}>{item?.title}</h1>
         </div>
