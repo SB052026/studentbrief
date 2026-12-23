@@ -222,7 +222,6 @@ export default async function JobDetailPage({ params }) {
             </div>
           </aside>
         </div>
-a>
 
       </main>
       <Footer />
