@@ -24,7 +24,7 @@ export default async function ResultsDetailPage({ params }) {
           <span style={{ color: '#64748b' }}>{result?.title}</span>
         </div>
 
-        <div style={{ background: 'linear-gradient(135deg, #16a34a, #22c55e)', borderRadius: '16px', padding: '1.25rem', marginBottom: '1rem' }}>
+        <div className="sb-detail-hero" style={{ background: '#142b49', borderRadius: '16px', padding: '1.25rem', marginBottom: '1rem' }}>
           <span style={{ background: 'rgba(255,255,255,0.2)', color: 'white', padding: '2px 10px', borderRadius: '9999px', fontSize: '0.7rem', fontWeight: 700 }}>{result?.result_categories?.name}</span>
           <h1 style={{ fontSize: '1.1rem', fontWeight: 900, color: 'white', marginTop: '6px' }}>{result?.title}</h1>
         </div>
