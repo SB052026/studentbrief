@@ -43,7 +43,7 @@ export default async function JobDetailPage({ params }) {
 
         {/* Breadcrumb */}
         <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '6px', fontSize: '0.75rem', marginBottom: '1rem' }}>
-          <Link href="/jobs" style={{ color: '#1a3c8f', textDecoration: 'none' }}>Jobs</Link>
+          <Link href="/jobs-explorer" style={{ color: '#1a3c8f', textDecoration: 'none' }}>Jobs</Link>
           <span style={{ color: '#94a3b8' }}>→</span>
           <Link href={`/jobs-explorer/${category}`} style={{ color: '#1a3c8f', textDecoration: 'none' }}>{job.job_categories?.name}</Link>
         </div>
