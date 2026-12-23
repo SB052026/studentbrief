@@ -79,7 +79,7 @@ export default function Home() {
           }}>
             <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: '#22c55e', display: 'inline-block' }}/>
             <span style={{ color: 'white', fontSize: '0.75rem', fontWeight: 600 }}>
-              StudentBrief Live Test Ab Available Hai
+              Latest exam updates and practice resources
             </span>
           </div>
 
@@ -88,15 +88,15 @@ export default function Home() {
             fontWeight: 900, color: 'white',
             lineHeight: 1.1, marginBottom: '1rem',
           }}>
-            Apni <span style={{ color: '#f97316' }}>Taiyari</span> Ko<br/>
-            Next Level Pe Le Jao
+            Government Exam <span style={{ color: '#f97316' }}>Updates</span><br/>
+            Made Easier to Find
           </h1>
 
           <p style={{
             color: 'rgba(191,219,254,0.9)', fontSize: 'clamp(0.9rem, 2.5vw, 1.1rem)',
             marginBottom: '1.2rem', maxWidth: '600px', margin: '0 auto 2rem',
           }}>
-            Latest Govt Jobs, Results, Mock Tests, PYP aur Live Tests — sab kuch ek jagah
+            Jobs, results, admit cards, answer keys and exam practice, organized in one place.
           </p>
 
 
@@ -132,10 +132,10 @@ export default function Home() {
       <section style={{ padding: '2.5rem 1rem', background: '#f0f4ff' }}>
         <div style={{ maxWidth: '900px', margin: '0 auto' }}>
           <h2 style={{ fontSize: '1.5rem', fontWeight: 800, color: '#1a3c8f', textAlign: 'center', marginBottom: '0.5rem' }}>
-            What Are You Looking For?
+            Find What You Need
           </h2>
           <p style={{ color: '#64748b', textAlign: 'center', fontSize: '0.85rem', marginBottom: '1.5rem' }}>
-            Select as per your requirement
+            Browse jobs, exam updates and practice resources.
           </p>
           <div className="home-cards-grid">
             <Link href="/jobs-explorer" style={{ textDecoration: 'none' }}>
