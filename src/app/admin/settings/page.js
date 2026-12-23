@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
+import { PUBLIC_IMAGE_ACCEPT, validatePublicImageFile } from '@/lib/imageUpload'
 import { inputStyle, labelStyle, btnPrimary, pageTitle } from '@/lib/adminStyles'
 
 export default function AdminSettingsPage() {
@@ -72,9 +73,11 @@ export default function AdminSettingsPage() {
             <label style={labelStyle}>💬 Slogan</label>
             <input style={inputStyle} value={settings.slogan || ''} onChange={e => setSettings(p => ({ ...p, slogan: e.target.value }))} placeholder="Every Student Deserves to Excel" />
             <label style={labelStyle}>🖼️ Logo Upload</label>
-            <input type="file" accept="image/*" onChange={async (e) => {
+            <input type="file" accept={PUBLIC_IMAGE_ACCEPT} onChange={async (e) => {
               const file = e.target.files[0]
               if (!file) return
+              const validationError = validatePublicImageFile(file)
+              if (validationError) { alert(validationError); e.target.value = ''; return }
               const supabase = createClient()
               const fileName = `logo-${Date.now()}.${file.name.split('.').pop()}`
               const { error } = await supabase.storage.from('site-assets').upload(fileName, file, { upsert: true })

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
+import { PUBLIC_IMAGE_ACCEPT, validatePublicImageFile } from '@/lib/imageUpload'
 
 export default function AdminMockTestPage() {
   const [tests, setTests] = useState([])
@@ -81,6 +82,8 @@ export default function AdminMockTestPage() {
 
   async function uploadImage(file, field) {
     if (!file) return
+    const validationError = validatePublicImageFile(file)
+    if (validationError) { alert(validationError); return }
     setUploading(true)
     const supabase = createClient()
     const fileName = `${Date.now()}-${file.name.replace(/[^a-z0-9.]/gi, '_')}`
@@ -237,11 +240,13 @@ export default function AdminMockTestPage() {
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '0.6rem' }}>
             <input
               type="file"
-              accept="image/*"
+              accept={PUBLIC_IMAGE_ACCEPT}
               style={{ flex: 1, fontSize: '0.78rem' }}
               onChange={async e => {
                 const file = e.target.files[0]
                 if (!file) return
+                const validationError = validatePublicImageFile(file)
+                if (validationError) { alert(validationError); e.target.value = ''; return }
                 const { createClient } = await import('@/lib/supabase/client')
                 const supabase = createClient()
                 const fileName = Date.now() + '-' + file.name.replace(/[^a-z0-9.]/gi, '_')
@@ -363,7 +368,7 @@ export default function AdminMockTestPage() {
                       <textarea style={{ ...inputStyle, height: '70px', resize: 'vertical' }} value={qForm.question} onChange={e => setQForm(p => ({ ...p, question: e.target.value }))} placeholder="Question text likhein..." />
                       <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '0.6rem' }}>
                         <label style={{ fontSize: '0.7rem', color: '#64748b', fontWeight: 600 }}>🖼️ Question Image:</label>
-                        <input type="file" accept="image/*" onChange={e => uploadImage(e.target.files[0], 'question_image')} style={{ fontSize: '0.7rem' }} />
+                        <input type="file" accept={PUBLIC_IMAGE_ACCEPT} onChange={e => uploadImage(e.target.files[0], 'question_image')} style={{ fontSize: '0.7rem' }} />
                         {qForm.question_image && <img src={qForm.question_image} alt="Q" style={{ width: '40px', height: '40px', objectFit: 'cover', borderRadius: '6px' }} />}
                       </div>
 
@@ -371,7 +376,7 @@ export default function AdminMockTestPage() {
                       <input style={inputStyle} value={qForm.option_a} onChange={e => setQForm(p => ({ ...p, option_a: e.target.value }))} placeholder="Option A text (khali chhod sakte hain agar image ho)" />
                       <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '0.6rem' }}>
                         <label style={{ fontSize: '0.7rem', color: '#64748b', fontWeight: 600 }}>🖼️ Option A Image:</label>
-                        <input type="file" accept="image/*" onChange={e => uploadImage(e.target.files[0], 'option_a_image')} style={{ fontSize: '0.7rem' }} />
+                        <input type="file" accept={PUBLIC_IMAGE_ACCEPT} onChange={e => uploadImage(e.target.files[0], 'option_a_image')} style={{ fontSize: '0.7rem' }} />
                         {qForm.option_a_image && <img src={qForm.option_a_image} alt="A" style={{ width: '40px', height: '40px', objectFit: 'cover', borderRadius: '6px' }} />}
                       </div>
 
@@ -379,7 +384,7 @@ export default function AdminMockTestPage() {
                       <input style={inputStyle} value={qForm.option_b} onChange={e => setQForm(p => ({ ...p, option_b: e.target.value }))} placeholder="Option B text" />
                       <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '0.6rem' }}>
                         <label style={{ fontSize: '0.7rem', color: '#64748b', fontWeight: 600 }}>🖼️ Option B Image:</label>
-                        <input type="file" accept="image/*" onChange={e => uploadImage(e.target.files[0], 'option_b_image')} style={{ fontSize: '0.7rem' }} />
+                        <input type="file" accept={PUBLIC_IMAGE_ACCEPT} onChange={e => uploadImage(e.target.files[0], 'option_b_image')} style={{ fontSize: '0.7rem' }} />
                         {qForm.option_b_image && <img src={qForm.option_b_image} alt="B" style={{ width: '40px', height: '40px', objectFit: 'cover', borderRadius: '6px' }} />}
                       </div>
 
@@ -387,7 +392,7 @@ export default function AdminMockTestPage() {
                       <input style={inputStyle} value={qForm.option_c} onChange={e => setQForm(p => ({ ...p, option_c: e.target.value }))} placeholder="Option C text" />
                       <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '0.6rem' }}>
                         <label style={{ fontSize: '0.7rem', color: '#64748b', fontWeight: 600 }}>🖼️ Option C Image:</label>
-                        <input type="file" accept="image/*" onChange={e => uploadImage(e.target.files[0], 'option_c_image')} style={{ fontSize: '0.7rem' }} />
+                        <input type="file" accept={PUBLIC_IMAGE_ACCEPT} onChange={e => uploadImage(e.target.files[0], 'option_c_image')} style={{ fontSize: '0.7rem' }} />
                         {qForm.option_c_image && <img src={qForm.option_c_image} alt="C" style={{ width: '40px', height: '40px', objectFit: 'cover', borderRadius: '6px' }} />}
                       </div>
 
@@ -395,7 +400,7 @@ export default function AdminMockTestPage() {
                       <input style={inputStyle} value={qForm.option_d} onChange={e => setQForm(p => ({ ...p, option_d: e.target.value }))} placeholder="Option D text" />
                       <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '0.6rem' }}>
                         <label style={{ fontSize: '0.7rem', color: '#64748b', fontWeight: 600 }}>🖼️ Option D Image:</label>
-                        <input type="file" accept="image/*" onChange={e => uploadImage(e.target.files[0], 'option_d_image')} style={{ fontSize: '0.7rem' }} />
+                        <input type="file" accept={PUBLIC_IMAGE_ACCEPT} onChange={e => uploadImage(e.target.files[0], 'option_d_image')} style={{ fontSize: '0.7rem' }} />
                         {qForm.option_d_image && <img src={qForm.option_d_image} alt="D" style={{ width: '40px', height: '40px', objectFit: 'cover', borderRadius: '6px' }} />}
                       </div>
                       {uploading && <p style={{ fontSize: '0.72rem', color: '#1a3c8f', fontWeight: 600 }}>⏳ Image upload ho rahi hai...</p>}

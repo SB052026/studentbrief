@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
+import { PUBLIC_IMAGE_ACCEPT, validatePublicImageFile } from '@/lib/imageUpload'
 import { inputStyle, labelStyle, btnPrimary, btnSecondary, btnEdit, btnDelete, pageTitle, emptyState } from '@/lib/adminStyles'
 
 export default function AdminArticlesPage() {
@@ -70,6 +71,8 @@ export default function AdminArticlesPage() {
 
   async function uploadImage(file) {
     if (!file) return
+    const validationError = validatePublicImageFile(file)
+    if (validationError) { alert(validationError); return }
     setUploading(true)
     const supabase = createClient()
     const fileName = Date.now() + '-' + file.name.replace(/[^a-z0-9.]/gi, '_')
@@ -100,7 +103,7 @@ export default function AdminArticlesPage() {
 
           <label style={labelStyle}>🖼️ Image Upload</label>
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '0.6rem' }}>
-            <input type="file" accept="image/*" style={{ flex: 1, fontSize: '0.78rem' }} onChange={e => uploadImage(e.target.files[0])} />
+            <input type="file" accept={PUBLIC_IMAGE_ACCEPT} style={{ flex: 1, fontSize: '0.78rem' }} onChange={e => uploadImage(e.target.files[0])} />
             {uploading && <span style={{ fontSize: '0.72rem', color: '#1a3c8f' }}>Uploading...</span>}
             {form.image_url && <img src={form.image_url} alt="preview" style={{ width: '60px', height: '45px', objectFit: 'cover', borderRadius: '6px' }} />}
           </div>
