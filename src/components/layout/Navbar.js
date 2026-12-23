@@ -237,8 +237,6 @@ export default function Navbar() {
         <div style={{ background: 'rgba(15,36,96,0.98)', backdropFilter: 'blur(10px)', padding: '0.75rem 1rem 1rem', display: 'flex', flexDirection: 'column', gap: '0.25rem', borderTop: '1px solid rgba(255,255,255,0.1)', position: 'fixed', top: '56px', left: 0, right: 0, zIndex: 9999, maxHeight: '80vh', overflowY: 'auto' }}>
           <Link href="/" onClick={() => setMenuOpen(false)} style={menuLink}>🏠 Home</Link>
           <Link href="/contact" onClick={() => setMenuOpen(false)} style={menuLink}>📞 Contact Us</Link>
-          <Link href="/admin-login" onClick={() => setMenuOpen(false)} style={menuLink}>🔐 Admin Login</Link>
-          <Link href="/operator-login" onClick={() => setMenuOpen(false)} style={menuLink}>👤 Operator Login</Link>
         </div>
       )}
 
