@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import { createClient } from '@/lib/supabase/client'
+import { submitPublicEvent } from '@/lib/submitPublicEvent'
 
 export default function FeedbackPopup() {
   const [show, setShow] = useState(false)
@@ -51,19 +51,21 @@ export default function FeedbackPopup() {
     if (rating === 0) return alert('Please select a rating!')
     setSaving(true)
 
-    const supabase = createClient()
-    const { error } = await supabase.from('feedback').insert({
+    const result = await submitPublicEvent('feedback', {
       rating,
-      comment: comment || null,
+      comment: comment || '',
       page: window.location.pathname,
       device: getDevice(),
     })
-    if (error) console.error('Feedback error:', error)
+    if (!result.ok) {
+      alert(result.error || 'Feedback send nahi ho saka. Dobara try karein!')
+      setSaving(false)
+      return
+    }
 
     localStorage.setItem('sb_feedback_shown', Date.now().toString())
     setSubmitted(true)
     setTimeout(() => setShow(false), 2500)
-
     setSaving(false)
   }
 
