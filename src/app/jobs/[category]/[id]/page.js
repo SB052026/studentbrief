@@ -56,6 +56,7 @@ export default async function JobDetailPage({ params }) {
           <h1 style={{ fontSize: '1.4rem', fontWeight: 900, color: 'white', lineHeight: 1.3 }}>{job.title}</h1>
         </div>
 
+        <div className="sb-detail-grid"><div className="sb-detail-main">
         {/* Description */}
         {job.description && (
           <div style={{ ...sectionStyle, borderLeft: '4px solid #f97316' }}>
