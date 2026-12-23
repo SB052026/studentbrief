@@ -21,7 +21,7 @@ export default async function JobDetailPage({ params }) {
         <main style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '50vh' }}>
           <div style={{ textAlign: 'center' }}>
             <h2 style={{ fontWeight: 700, color: '#475569' }}>Job nahi mili</h2>
-            <Link href="/jobs" style={{ color: '#1a3c8f', marginTop: '8px', display: 'block' }}>← Wapas Jobs pe jao</Link>
+            <Link href="/jobs-explorer" style={{ color: '#1a3c8f', marginTop: '8px', display: 'block' }}>← Wapas Jobs pe jao</Link>
           </div>
         </main>
         <Footer />
@@ -39,17 +39,17 @@ export default async function JobDetailPage({ params }) {
   return (
     <div className="page-wrapper">
       <Navbar />
-      <main style={{ flex: 1, maxWidth: '800px', margin: '0 auto', width: '100%', padding: '1.5rem 1rem' }}>
+      <main className="sb-page-container" style={{ flex: 1, maxWidth: '1160px', margin: '0 auto', width: '100%', padding: '28px 0 48px' }}>
 
         {/* Breadcrumb */}
         <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '6px', fontSize: '0.75rem', marginBottom: '1rem' }}>
           <Link href="/jobs" style={{ color: '#1a3c8f', textDecoration: 'none' }}>Jobs</Link>
           <span style={{ color: '#94a3b8' }}>→</span>
-          <Link href={`/jobs/${category}`} style={{ color: '#1a3c8f', textDecoration: 'none' }}>{job.job_categories?.name}</Link>
+          <Link href={`/jobs-explorer/${category}`} style={{ color: '#1a3c8f', textDecoration: 'none' }}>{job.job_categories?.name}</Link>
         </div>
 
         {/* Title Card */}
-        <div style={{ background: 'linear-gradient(135deg, #1a3c8f, #2952c4)', borderRadius: '16px', padding: '1.5rem', marginBottom: '1rem', boxShadow: '0 8px 25px rgba(26,60,143,0.25)' }}>
+        <div style={{ background: '#142b49', borderRadius: '12px', padding: '28px 30px', marginBottom: '18px', boxShadow: 'none', borderBottom: '4px solid #e97836' }}>
           <span style={{ background: 'rgba(255,255,255,0.2)', color: 'white', padding: '3px 12px', borderRadius: '9999px', fontSize: '0.7rem', fontWeight: 700, display: 'inline-block', marginBottom: '8px' }}>
             {job.job_categories?.name}
           </span>
@@ -207,16 +207,22 @@ export default async function JobDetailPage({ params }) {
           </div>
         )}
 
-        {/* Apply Button */}
-        <a href={job.apply_link} target="_blank" rel="noopener noreferrer" style={{
-          display: 'block', textAlign: 'center', textDecoration: 'none',
-          background: 'linear-gradient(135deg, #f97316, #fb923c)',
-          color: 'white', padding: '16px', borderRadius: '14px',
-          fontWeight: 800, fontSize: '1.05rem',
-          boxShadow: '0 8px 25px rgba(249,115,22,0.4)',
-        }}>
-          Apply Now — Official Website →
-        </a>
+          </div>
+          <aside className="sb-detail-aside">
+            <div className="sb-action-panel">
+              <h2>Important Links</h2>
+              {job.apply_link ? <a className="sb-primary-action" href={job.apply_link} target="_blank" rel="noopener noreferrer">Apply Now <span>→</span></a> : <p className="sb-no-action">Application link not available yet.</p>}
+              <Link className="sb-secondary-action" href="/dashboard/mock-test">Mock Tests</Link>
+              <Link className="sb-secondary-action" href="/dashboard/pyp">Previous Year Papers</Link>
+              <Link className="sb-secondary-action" href={`/syllabus-explorer/${category}/${id}`}>View Syllabus</Link>
+              <div className="sb-howto-panel">
+                <h3>How to apply</h3>
+                <p>Check eligibility and important dates before opening the official application link.</p>
+              </div>
+            </div>
+          </aside>
+        </div>
+a>
 
       </main>
       <Footer />
