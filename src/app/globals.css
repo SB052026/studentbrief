@@ -647,7 +647,7 @@ button, a, input, select, textarea {
    STUDENTBRIEF PUBLIC DESIGN REFRESH
    Scoped to public .page-wrapper layouts; admin remains intact.
 ========================================================= */
-:root {
+.page-wrapper {
   --primary: #17365d;
   --primary-dark: #102846;
   --secondary: #e97836;
@@ -665,7 +665,7 @@ button, a, input, select, textarea {
   --sb-radius: 14px;
   --sb-shadow: 0 8px 28px rgba(23, 43, 69, .07);
 }
-body {
+.page-wrapper {
   font-family: 'Poppins', 'Noto Sans Devanagari', sans-serif;
   background: var(--background);
   color: var(--text);
@@ -878,3 +878,5 @@ body {
     transition: none !important;
   }
 }
+
+.page-wrapper > section:first-of-type > div > div[style*="gridTemplateColumns"] { display: none !important; }
