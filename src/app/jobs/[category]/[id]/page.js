@@ -39,7 +39,7 @@ export default async function JobDetailPage({ params }) {
   return (
     <div className="page-wrapper">
       <Navbar />
-      <main className="sb-page-container" style={{ flex: 1, maxWidth: '1160px', margin: '0 auto', width: '100%', padding: '28px 0 48px' }}>
+      <main className="sb-page-container sb-detail-page" style={{ flex: 1, maxWidth: '1160px', margin: '0 auto', width: '100%', padding: '28px 0 48px' }}>
 
         {/* Breadcrumb */}
         <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '6px', fontSize: '0.75rem', marginBottom: '1rem' }}>
@@ -49,7 +49,7 @@ export default async function JobDetailPage({ params }) {
         </div>
 
         {/* Title Card */}
-        <div style={{ background: '#142b49', borderRadius: '12px', padding: '28px 30px', marginBottom: '18px', boxShadow: 'none', borderBottom: '4px solid #e97836' }}>
+        <div className="sb-detail-hero" style={{ background: '#142b49', borderRadius: '12px', padding: '28px 30px', marginBottom: '18px', boxShadow: 'none', borderBottom: '4px solid #e97836' }}>
           <span style={{ background: 'rgba(255,255,255,0.2)', color: 'white', padding: '3px 12px', borderRadius: '9999px', fontSize: '0.7rem', fontWeight: 700, display: 'inline-block', marginBottom: '8px' }}>
             {job.job_categories?.name}
           </span>
