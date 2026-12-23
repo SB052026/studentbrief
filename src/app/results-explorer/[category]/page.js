@@ -16,7 +16,7 @@ export default async function ResultsCategoryPage({ params }) {
       <Navbar />
       <main className="sb-page-container">
         <ExplorerHeading title={cat?.icon ? `${cat.icon} ${cat.name}` : cat?.name || 'Results'} subtitle="Select result to view details" backHref="/results-explorer" backLabel="Results" />
-        <ResourceList items={items || []} getHref={(item) => `/results-explorer/${category}/${item.id}`} getMeta={(item) => item.exam_date ? `Exam: ${formatDate(item.exam_date)}` : ''} emptyLabel="No results found" />
+        <ResourceList items={results || []} getHref={(item) => `/results-explorer/${category}/${item.id}`} getMeta={(item) => item.result_date ? `Result: ${formatDate(item.result_date)}` : ''} emptyLabel="No results found" />
       </main>
       <Footer />
     </div>
