@@ -44,7 +44,7 @@ export default function Home() {
   }, [])
 
   return (
-    <div className="page-wrapper">
+    <div className="page-wrapper home-page">
       <Navbar />
 
       {/* HERO SECTION */}
