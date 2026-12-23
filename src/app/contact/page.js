@@ -120,32 +120,51 @@ export default function ContactPage() {
   }
 
   async function handleSubmit() {
-    if (!form.name) return setError('Name zaroori hai!')
-    if (!form.mobile || form.mobile.length < 10) return setError('Valid 10 digit mobile number daalo!')
-    if (!form.message) return setError('Message zaroori hai!')
+    if (!form.name?.trim()) return setError('Name zaroori hai!')
+    if (!/^\\d{10}$/.test(form.mobile || '')) return setError('Valid 10 digit mobile number daalo!')
+    if (!form.message?.trim()) return setError('Message zaroori hai!')
     setError('')
     setSaving(true)
+
+    const controller = new AbortController()
+    const timeoutId = setTimeout(() => controller.abort(), 10000)
     try {
       const supabase = createClient()
-      // Add timeout - max 8 seconds
-      const timeoutPromise = new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 8000))
-      const insertPromise = supabase.from('contact_submissions').insert({
-        name: form.name,
-        mobile: form.mobile,
-        email: form.email || null,
-        message: form.message,
+      const { data: { session } } = await supabase.auth.getSession()
+      const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
+      const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+      if (!supabaseUrl || !anonKey) throw new Error('Contact service is not configured')
+
+      const response = await fetch(`${supabaseUrl}/functions/v1/contact-submit`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          apikey: anonKey,
+          Authorization: `Bearer ${session?.access_token || anonKey}`,
+        },
+        body: JSON.stringify({
+          name: form.name,
+          mobile: form.mobile,
+          email: form.email || '',
+          message: form.message,
+          website: form.website || '',
+        }),
+        signal: controller.signal,
       })
-      const { error } = await Promise.race([insertPromise, timeoutPromise])
-      if (error) { setError('Error: ' + error.message); setSaving(false); return }
-      setSubmitted(true)
-    } catch(e) {
-      if (e.message === 'timeout') {
-        setError('Network slow hai — dobara try karo!')
-      } else {
-        setError('Something went wrong. Try again!')
+      const result = await response.json().catch(() => ({}))
+      if (!response.ok) {
+        setError(result.error || 'Message send nahi ho saka. Dobara try karein!')
+        return
       }
+      setSubmitted(true)
+    } catch (e) {
+      setError(e.name === 'AbortError'
+        ? 'Network slow hai. Dobara try karein!'
+        : 'Something went wrong. Try again!')
+    } finally {
+      clearTimeout(timeoutId)
+      setSaving(false)
     }
-    setSaving(false)
   }
 
   const inputStyle = {
@@ -201,6 +220,16 @@ export default function ContactPage() {
             )}
 
             {error && <div style={{ background: '#fee2e2', color: '#991b1b', padding: '10px 14px', borderRadius: '10px', fontSize: '0.82rem', marginBottom: '1rem', fontWeight: 600 }}>{error}</div>}
+            <input
+              type="text"
+              name="website"
+              value={form.website || ''}
+              onChange={e => setForm(p => ({ ...p, website: e.target.value }))}
+              tabIndex={-1}
+              autoComplete="off"
+              aria-hidden="true"
+              style={{ position: 'absolute', left: '-10000px', width: '1px', height: '1px', opacity: 0 }}
+            />
 
             <label style={labelStyle}>👤 Name *</label>
             <input style={inputStyle} value={form.name} onChange={e => setForm(p => ({ ...p, name: e.target.value }))} placeholder="Apna naam likhein" />
