@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
-import { usePathname, useRouter } from 'next/navigation'
+import { usePathname } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 
 const links = [
@@ -29,15 +29,28 @@ export default function AdminLayout({ children }) {
   const [menuOpen, setMenuOpen] = useState(false)
   const [loggingOut, setLoggingOut] = useState(false)
   const pathname = usePathname()
-  const router = useRouter()
 
   async function handleLogout() {
     if (loggingOut) return
     setLoggingOut(true)
-    const supabase = createClient()
-    await supabase.auth.signOut()
-    router.replace('/sb-control-7f3c9a2e')
-    router.refresh()
+    let timeoutId
+    try {
+      const supabase = createClient()
+      // Local scope clears this browser session immediately and keeps other devices signed in.
+      const signOutRequest = supabase.auth.signOut({ scope: 'local' })
+      const timeout = new Promise(resolve => {
+        timeoutId = setTimeout(() => resolve({ timedOut: true }), 7000)
+      })
+      const result = await Promise.race([signOutRequest, timeout])
+      if (result?.error) console.error('Admin local sign-out:', result.error.message)
+      if (result?.timedOut) console.warn('Admin local sign-out server acknowledgement timed out.')
+    } catch (error) {
+      console.error('Admin sign-out failed:', error)
+    } finally {
+      clearTimeout(timeoutId)
+      // Full navigation ensures middleware sees the cleared auth cookies.
+      window.location.replace('/sb-control-7f3c9a2e?logged_out=1')
+    }
   }
 
   return (
@@ -47,8 +60,8 @@ export default function AdminLayout({ children }) {
           <span style={{ fontSize: '1.2rem', fontWeight: 900, color: 'white' }}>Student<span style={{ color: '#f97316' }}>Brief</span><span style={{ fontSize: '0.7rem', background: 'rgba(249,115,22,0.2)', color: '#fdba74', padding: '2px 8px', borderRadius: '9999px', marginLeft: '8px' }}>Admin</span></span>
         </Link>
         <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-          <button onClick={handleLogout} disabled={loggingOut} style={{ background: 'rgba(239,68,68,0.15)', border: '1px solid rgba(239,68,68,0.35)', color: '#fecaca', padding: '6px 12px', borderRadius: '8px', cursor: 'pointer', fontSize: '0.75rem', fontWeight: 700 }}>
-            {loggingOut ? 'Logging out…' : '🚪 Logout'}
+          <button onClick={handleLogout} disabled={loggingOut} style={{ background: 'rgba(239,68,68,0.15)', border: '1px solid rgba(239,68,68,0.35)', color: '#fecaca', padding: '6px 12px', borderRadius: '8px', cursor: loggingOut ? 'wait' : 'pointer', fontSize: '0.75rem', fontWeight: 700 }}>
+            {loggingOut ? 'Signing out…' : '🚪 Logout'}
           </button>
           <button aria-label="Toggle navigation" aria-expanded={menuOpen} onClick={() => setMenuOpen(!menuOpen)} style={{ background: 'rgba(255,255,255,0.1)', border: '1px solid rgba(255,255,255,0.2)', color: 'white', width: '38px', height: '38px', borderRadius: '10px', cursor: 'pointer', fontSize: '1.1rem' }}>
             {menuOpen ? '✕' : '☰'}
