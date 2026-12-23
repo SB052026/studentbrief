@@ -3,8 +3,6 @@ Allow: /
 
 Disallow: /admin
 Disallow: /login
-Disallow: /admin-login
-Disallow: /operator
-Disallow: /operator-login
+Disallow: /auth
 
 Sitemap: https://www.studentbrief.in/sitemap.xml
