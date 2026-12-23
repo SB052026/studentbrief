@@ -1,4 +1,3 @@
-// @ts-nocheck
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 
 const allowedOrigins = new Set([
@@ -46,6 +45,9 @@ Deno.serve(async (req: Request) => {
 
   if (req.method !== "POST") return json(405, { error: "Method not allowed" }, origin);
   if (!origin || !allowedOrigins.has(origin)) return json(403, { error: "Origin not allowed" }, origin);
+  if (!(req.headers.get("content-type") || "").toLowerCase().startsWith("application/json")) {
+    return json(415, { error: "Content-Type must be application/json." }, origin);
+  }
 
   const declaredLength = Number(req.headers.get("content-length") || "0");
   if (declaredLength > 10_000) return json(413, { error: "Request too large" }, origin);
@@ -74,10 +76,14 @@ Deno.serve(async (req: Request) => {
     return json(503, { error: "Service temporarily unavailable." }, origin);
   }
 
-  const ip = req.headers.get("cf-connecting-ip")
-    || req.headers.get("x-real-ip")
-    || req.headers.get("x-forwarded-for")?.split(",").at(-1)?.trim();
-  if (!ip || ip.length > 128) return json(400, { error: "Request source could not be verified." }, origin);
+  // Supabase documents the first X-Forwarded-For entry as the originating client IP.
+  // Do not use the last entry: it is commonly a proxy address and can be influenced by forwarding chains.
+  const ip = (req.headers.get("cf-connecting-ip")
+    || req.headers.get("x-forwarded-for")?.split(",")[0]
+    || "").trim();
+  if (!ip || ip.length > 64 || /[\s,]/.test(ip)) {
+    return json(400, { error: "Request source could not be verified." }, origin);
+  }
 
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(ip));
   const ipHash = Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, "0")).join("");
