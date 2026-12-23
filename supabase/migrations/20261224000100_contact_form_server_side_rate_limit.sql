@@ -13,7 +13,7 @@ create table if not exists private.contact_submission_rate_limits (
 revoke all on private.contact_submission_rate_limits from public, anon, authenticated;
 grant all on private.contact_submission_rate_limits to service_role;
 
-create or replace function private.consume_contact_submission_rate_limit(p_ip_hash text)
+create or replace function public.consume_contact_submission_rate_limit(p_ip_hash text)
 returns boolean
 language plpgsql
 security definer
@@ -50,8 +50,8 @@ begin
 end;
 $function$;
 
-revoke all on function private.consume_contact_submission_rate_limit(text) from public, anon, authenticated;
-grant execute on function private.consume_contact_submission_rate_limit(text) to service_role;
+revoke all on function public.consume_contact_submission_rate_limit(text) from public, anon, authenticated;
+grant execute on function public.consume_contact_submission_rate_limit(text) to service_role;
 
 drop policy if exists anon_insert_contact on public.contact_submissions;
 drop policy if exists admin_read_contact_submissions on public.contact_submissions;
