@@ -3,7 +3,6 @@ Allow: /
 
 Disallow: /admin
 Disallow: /login
-Disallow: /sb-control-7f3c9a2e
 Disallow: /auth
 
 Sitemap: https://www.studentbrief.in/sitemap.xml
