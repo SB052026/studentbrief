@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
+import { PUBLIC_IMAGE_ACCEPT, validatePublicImageFile } from '@/lib/imageUpload'
 import { inputStyle, labelStyle, btnPrimary, btnSecondary, btnEdit, btnDelete, pageTitle, emptyState } from '@/lib/adminStyles'
 
 export default function AdminSubjectsPage() {
@@ -75,6 +76,8 @@ export default function AdminSubjectsPage() {
 
   async function uploadImage(file, field) {
     if (!file) return
+    const validationError = validatePublicImageFile(file)
+    if (validationError) { alert(validationError); return }
     setUploading(true)
     const supabase = createClient()
     const fileName = `${Date.now()}-${file.name.replace(/[^a-z0-9.]/gi, '_')}`
@@ -306,7 +309,7 @@ export default function AdminSubjectsPage() {
             <textarea style={{ ...inputStyle, height: '70px', resize: 'vertical' }} value={qForm.question} onChange={e => setQForm(p => ({ ...p, question: e.target.value }))} placeholder="Question text (ya sirf image upload karo)" />
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '0.6rem' }}>
               <label style={{ fontSize: '0.7rem', color: '#64748b', fontWeight: 600 }}>🖼️ Question Image:</label>
-              <input type="file" accept="image/*" onChange={e => uploadImage(e.target.files[0], 'question_image')} style={{ fontSize: '0.7rem' }} />
+              <input type="file" accept={PUBLIC_IMAGE_ACCEPT} onChange={e => uploadImage(e.target.files[0], 'question_image')} style={{ fontSize: '0.7rem' }} />
               {qForm.question_image && <img src={qForm.question_image} alt="Q" style={{ width: '40px', height: '40px', objectFit: 'cover', borderRadius: '6px' }} />}
             </div>
 
@@ -316,7 +319,7 @@ export default function AdminSubjectsPage() {
                 <input style={inputStyle} value={qForm[`option_${opt}`]} onChange={e => setQForm(p => ({ ...p, [`option_${opt}`]: e.target.value }))} placeholder={`Option ${opt.toUpperCase()} text`} />
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '0.6rem' }}>
                   <label style={{ fontSize: '0.7rem', color: '#64748b', fontWeight: 600 }}>🖼️ Option {opt.toUpperCase()} Image:</label>
-                  <input type="file" accept="image/*" onChange={e => uploadImage(e.target.files[0], `option_${opt}_image`)} style={{ fontSize: '0.7rem' }} />
+                  <input type="file" accept={PUBLIC_IMAGE_ACCEPT} onChange={e => uploadImage(e.target.files[0], `option_${opt}_image`)} style={{ fontSize: '0.7rem' }} />
                   {qForm[`option_${opt}_image`] && <img src={qForm[`option_${opt}_image`]} alt={opt} style={{ width: '40px', height: '40px', objectFit: 'cover', borderRadius: '6px' }} />}
                 </div>
               </div>
@@ -397,9 +400,11 @@ export default function AdminSubjectsPage() {
               <input style={inputStyle} type="number" value={testForm.total_marks} onChange={e => setTestForm(p => ({ ...p, total_marks: e.target.value }))} placeholder="100" />
               <label style={labelStyle}>🖼️ Test Logo (Optional)</label>
               <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '0.6rem' }}>
-                <input type="file" accept="image/*" style={{ flex: 1, fontSize: '0.78rem' }}
+                <input type="file" accept={PUBLIC_IMAGE_ACCEPT} style={{ flex: 1, fontSize: '0.78rem' }}
                   onChange={async e => {
                     const file = e.target.files[0]; if (!file) return
+                    const validationError = validatePublicImageFile(file)
+                    if (validationError) { alert(validationError); e.target.value = ''; return }
                     const supabase = createClient()
                     const fileName = Date.now() + '-' + file.name.replace(/[^a-z0-9.]/gi, '_')
                     const { error } = await supabase.storage.from('question-images').upload(fileName, file, { upsert: true })
