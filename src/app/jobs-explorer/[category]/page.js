@@ -26,7 +26,7 @@ export default async function JobsExplorerCategoryPage({ params }) {
       <Navbar />
       <main className="sb-page-container">
         <ExplorerHeading title={cat?.icon ? `${cat.icon} ${cat.name}` : cat?.name || 'Jobs'} subtitle="Select job to view details" backHref="/jobs-explorer" backLabel="Jobs" />
-        <ResourceList items={jobs || []} getHref={(item) => `/jobs-explorer/${category}/${item.id}`} getMeta={(item) => item.last_date ? `Last Date: ${formatDate(item.last_date)}` : ''} emptyLabel="No jobs found" />
+        <ResourceList items={jobs || []} getHref={(item) => `/jobs/${category}/${item.id}`} getMeta={(item) => item.last_date ? `Last Date: ${formatDate(item.last_date)}` : ''} emptyLabel="No jobs found" />
       </main>
       <Footer />
     </div>
