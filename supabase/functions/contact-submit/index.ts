@@ -65,7 +65,7 @@ Deno.serve(async (req: Request) => {
 
   const ip = req.headers.get("cf-connecting-ip")
     || req.headers.get("x-real-ip")
-    || req.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
+    || req.headers.get("x-forwarded-for")?.split(",").at(-1)?.trim();
   if (!ip || ip.length > 128) return json(400, { error: "Request source could not be verified." }, origin);
 
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
