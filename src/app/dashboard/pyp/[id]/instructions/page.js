@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
+import { submitPublicEvent } from '@/lib/submitPublicEvent'
 import Navbar from '@/components/layout/Navbar'
 import Footer from '@/components/layout/Footer'
 
@@ -68,15 +69,14 @@ export default function PYPInstructionsPage({ params }) {
     setLocStatus('📍 Location verify ho rahi hai...')
     const location = await getLocation()
     const device = getDevice()
-    const supabase = createClient()
-    await supabase.from('user_activity').insert({
+    await submitPublicEvent('user_activity', {
       test_id: id,
       test_type: 'pyp',
       test_title: pyp?.exam_name,
       location_lat: location.lat,
       location_lng: location.lng,
       location_name: location.name,
-      device: device,
+      device,
     })
     setLocStatus('')
     router.push(`/dashboard/pyp/${id}/practice`)
