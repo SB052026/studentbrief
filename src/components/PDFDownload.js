@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { createClient } from '@/lib/supabase/client'
+import { submitPublicEvent } from '@/lib/submitPublicEvent'
 
 export default function PDFDownload({ url, title, type = 'pdf', category = '', btnStyle = {} }) {
   const [downloading, setDownloading] = useState(false)
@@ -48,17 +48,16 @@ export default function PDFDownload({ url, title, type = 'pdf', category = '', b
       const location = await getLocation()
       const device = getDevice()
 
-      // Track download
-      const supabase = createClient()
-      await supabase.from('pdf_downloads').insert({
+      // Track the event through the server-side rate limiter.
+      await submitPublicEvent('pdf_download', {
         pdf_title: title,
         pdf_type: type,
         pdf_url: url,
         location_lat: location.lat,
         location_lng: location.lng,
         location_name: location.name,
-        device: device,
-        category: category,
+        device,
+        category,
       })
 
       // Open PDF
