@@ -121,7 +121,7 @@ export default function ContactPage() {
 
   async function handleSubmit() {
     if (!form.name?.trim()) return setError('Name zaroori hai!')
-    if (!/^\\d{10}$/.test(form.mobile || '')) return setError('Valid 10 digit mobile number daalo!')
+    if (!/^\d{10}$/.test(form.mobile || '')) return setError('Valid 10 digit mobile number daalo!')
     if (!form.message?.trim()) return setError('Message zaroori hai!')
     setError('')
     setSaving(true)
