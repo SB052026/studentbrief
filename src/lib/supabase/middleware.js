@@ -34,8 +34,8 @@ export async function updateSession(request) {
 
   if (isAdminRoute && !isAdmin) {
     const destination = request.nextUrl.clone()
-    destination.pathname = user ? '/' : ADMIN_LOGIN_PATH
-    destination.search = ''
+    destination.pathname = ADMIN_LOGIN_PATH
+    destination.search = user ? '?error=not-authorized' : ''
     return NextResponse.redirect(destination)
   }
 
