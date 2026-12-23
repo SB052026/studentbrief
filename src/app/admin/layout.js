@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
@@ -28,29 +28,22 @@ const links = [
 export default function AdminLayout({ children }) {
   const [menuOpen, setMenuOpen] = useState(false)
   const [loggingOut, setLoggingOut] = useState(false)
+  const [requestError, setRequestError] = useState('')
   const pathname = usePathname()
 
-  async function handleLogout() {
+  useEffect(() => {
+    function handleSupabaseError(event) {
+      setRequestError(event.detail?.message || 'Admin data load nahi ho paya.')
+    }
+    window.addEventListener('studentbrief:supabase-error', handleSupabaseError)
+    return () => window.removeEventListener('studentbrief:supabase-error', handleSupabaseError)
+  }, [])
+
+  function handleLogout() {
     if (loggingOut) return
     setLoggingOut(true)
-    let timeoutId
-    try {
-      const supabase = createClient()
-      // Local scope clears this browser session immediately and keeps other devices signed in.
-      const signOutRequest = supabase.auth.signOut({ scope: 'local' })
-      const timeout = new Promise(resolve => {
-        timeoutId = setTimeout(() => resolve({ timedOut: true }), 7000)
-      })
-      const result = await Promise.race([signOutRequest, timeout])
-      if (result?.error) console.error('Admin local sign-out:', result.error.message)
-      if (result?.timedOut) console.warn('Admin local sign-out server acknowledgement timed out.')
-    } catch (error) {
-      console.error('Admin sign-out failed:', error)
-    } finally {
-      clearTimeout(timeoutId)
-      // Full navigation ensures middleware sees the cleared auth cookies.
-      window.location.replace('/sb-control-7f3c9a2e?logged_out=1')
-    }
+    // Server route clears all Supabase auth cookie chunks before redirecting.
+    window.location.replace('/auth/logout')
   }
 
   return (
@@ -75,7 +68,16 @@ export default function AdminLayout({ children }) {
         <aside className="admin-sidebar" style={{ width: '220px', background: 'white', borderRight: '1px solid #e2e8f0', flexDirection: 'column', position: 'sticky', top: '56px', height: 'calc(100vh - 56px)', overflowY: 'auto' }}>
           {links.map(link => <Link key={link.href} href={link.href} style={{ color: pathname === link.href ? '#1a3c8f' : '#64748b', textDecoration: 'none', fontSize: '0.85rem', fontWeight: pathname === link.href ? 700 : 500, padding: '12px 16px', borderRight: pathname === link.href ? '3px solid #1a3c8f' : '3px solid transparent', background: pathname === link.href ? '#dbeafe' : 'transparent' }}>{link.label}</Link>)}
         </aside>
-        <main style={{ flex: 1, padding: '1.5rem 1rem', background: '#f8fafc', minHeight: 'calc(100vh - 56px)', overflowX: 'hidden' }}>{children}</main>
+        <main style={{ flex: 1, padding: '1.5rem 1rem', background: '#f8fafc', minHeight: 'calc(100vh - 56px)', overflowX: 'hidden' }}>
+          {requestError && (
+            <div role="alert" style={{ background: '#fff7ed', border: '1px solid #fed7aa', color: '#9a3412', borderRadius: '10px', padding: '12px', marginBottom: '1rem', fontSize: '0.82rem' }}>
+              <p style={{ fontWeight: 700, marginBottom: '5px' }}>Admin data request mein dikkat</p>
+              <p>{requestError}</p>
+              <button onClick={() => window.location.reload()} style={{ marginTop: '9px', background: '#9a3412', color: 'white', border: 0, borderRadius: '7px', padding: '7px 12px', fontWeight: 700 }}>Retry</button>
+            </div>
+          )}
+          {children}
+        </main>
       </div>
       <style>{`@media (min-width: 768px) { .admin-sidebar { display: flex !important; } }`}</style>
     </div>
