@@ -80,7 +80,6 @@ export default function Footer() {
             </div>
           )}
           © 2026 StudentBrief.in — All Rights Reserved
-          <a href="/admin-login" style={{ color: 'rgba(148,163,184,0.5)', fontSize: '0.65rem', textDecoration: 'none', marginLeft: '8px' }}>Admin</a>
           </p>
         </div>
       </div>
