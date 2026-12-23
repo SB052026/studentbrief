@@ -923,3 +923,29 @@ button, a, input, select, textarea {
   .sb-resource-row { padding: 13px 12px; }
   .sb-resource-row-copy strong { font-size: 13px; }
 }
+
+/* PDF detail-page composition */
+.sb-detail-page { max-width: 1160px; }
+.sb-detail-hero { background: #142b49; border-radius: 12px; padding: 28px 30px; margin-bottom: 18px; border-bottom: 4px solid #e97836; }
+.sb-detail-hero h1 { color: #fff; font-size: clamp(22px, 3vw, 32px); line-height: 1.25; font-weight: 800; margin: 8px 0 0; }
+.sb-detail-grid { display: grid; grid-template-columns: minmax(0, 1fr) 300px; align-items: start; gap: 22px; }
+.sb-detail-main { min-width: 0; }
+.sb-detail-main > div { background: #fff; border: 1px solid #e1e7ef; border-radius: 11px; box-shadow: 0 2px 8px rgba(20,43,73,.035); }
+.sb-detail-main h3 { color: #142b49 !important; }
+.sb-detail-main table { border-collapse: collapse; }
+.sb-detail-main th { background: #edf1f6 !important; color: #142b49 !important; }
+.sb-detail-aside { position: sticky; top: 78px; }
+.sb-action-panel { background: #fff; border: 1px solid #e1e7ef; border-radius: 12px; padding: 18px; box-shadow: 0 3px 12px rgba(20,43,73,.045); }
+.sb-action-panel h2 { color: #142b49; font-size: 17px; font-weight: 800; margin: 0 0 14px; }
+.sb-primary-action, .sb-secondary-action { min-height: 44px; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 11px 13px; border-radius: 8px; text-decoration: none; font-size: 13px; font-weight: 750; margin-bottom: 9px; }
+.sb-primary-action { background: #e97836; color: #fff; }
+.sb-secondary-action { background: #fff; border: 1px solid #dce3ec; color: #244260; }
+.sb-howto-panel { margin-top: 18px; padding: 15px; background: #f3f6f9; border-radius: 9px; border-left: 3px solid #e97836; }
+.sb-howto-panel h3 { font-size: 14px; margin: 0 0 7px; }
+.sb-howto-panel p, .sb-no-action { color: #68798d; font-size: 12px; line-height: 1.6; margin: 0; }
+@media (max-width: 800px) {
+  .sb-detail-grid { grid-template-columns: minmax(0, 1fr); }
+  .sb-detail-aside { position: static; grid-row: 1; }
+  .sb-action-panel { padding: 14px; }
+  .sb-detail-hero { padding: 21px 18px; }
+}
