@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import { useSearchParams, useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
+import { submitPublicEvent } from '@/lib/submitPublicEvent'
 import Navbar from '@/components/layout/Navbar'
 import Footer from '@/components/layout/Footer'
 import { Suspense } from 'react'
@@ -72,15 +73,14 @@ function InstructionsContent() {
     setLocStatus('📍 Location verify ho rahi hai...')
     const location = await getLocation()
     const device = getDevice()
-    const supabase = createClient()
-    await supabase.from('user_activity').insert({
+    await submitPublicEvent('user_activity', {
       test_id: testId,
       test_type: 'mock',
       test_title: testTitle || test?.title,
       location_lat: location.lat,
       location_lng: location.lng,
       location_name: location.name,
-      device: device,
+      device,
     })
     setLocStatus('')
     router.push(`/dashboard/mock-test/${testId}`)
