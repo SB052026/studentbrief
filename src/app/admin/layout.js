@@ -28,25 +28,27 @@ const links = [
 export default function AdminLayout({ children }) {
   const [menuOpen, setMenuOpen] = useState(false)
   const [loggingOut, setLoggingOut] = useState(false)
-  const [logoutError, setLogoutError] = useState('')
   const pathname = usePathname()
 
   async function handleLogout() {
     if (loggingOut) return
     setLoggingOut(true)
-    setLogoutError('')
+    let timeoutId
     try {
       const supabase = createClient()
-      // Local scope clears this browser session immediately and does not sign out other devices.
+      // Local scope clears this browser session immediately and keeps other devices signed in.
       const signOutRequest = supabase.auth.signOut({ scope: 'local' })
-      const timeout = new Promise(resolve => setTimeout(() => resolve({ timedOut: true }), 7000))
+      const timeout = new Promise(resolve => {
+        timeoutId = setTimeout(() => resolve({ timedOut: true }), 7000)
+      })
       const result = await Promise.race([signOutRequest, timeout])
       if (result?.error) console.error('Admin local sign-out:', result.error.message)
       if (result?.timedOut) console.warn('Admin local sign-out server acknowledgement timed out.')
     } catch (error) {
       console.error('Admin sign-out failed:', error)
     } finally {
-      // Full navigation ensures the middleware sees the cleared auth cookies.
+      clearTimeout(timeoutId)
+      // Full navigation ensures middleware sees the cleared auth cookies.
       window.location.replace('/sb-control-7f3c9a2e?logged_out=1')
     }
   }
@@ -66,7 +68,6 @@ export default function AdminLayout({ children }) {
           </button>
         </div>
       </nav>
-      {logoutError && <p role="alert" style={{ padding: '8px 16px', color: '#991b1b', background: '#fee2e2' }}>{logoutError}</p>}
       {menuOpen && <div style={{ background: '#172f68', padding: '0.75rem 1rem', display: 'flex', flexDirection: 'column', gap: '0.25rem', position: 'fixed', top: '56px', left: 0, right: 0, zIndex: 999, maxHeight: '80vh', overflowY: 'auto' }}>
         {links.map(link => <Link key={link.href} href={link.href} onClick={() => setMenuOpen(false)} style={{ color: pathname === link.href ? '#fdba74' : 'white', textDecoration: 'none', fontSize: '0.9rem', padding: '10px 12px', borderRadius: '8px' }}>{link.label}</Link>)}
       </div>}
