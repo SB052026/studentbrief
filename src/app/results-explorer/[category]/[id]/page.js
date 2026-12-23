@@ -15,7 +15,7 @@ export default async function ResultsDetailPage({ params }) {
   return (
     <div className="page-wrapper">
       <Navbar />
-      <main style={{ flex: 1, maxWidth: '900px', margin: '0 auto', width: '100%', padding: '1rem' }}>
+      <main className="sb-page-container sb-detail-page">
         <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.75rem', marginBottom: '1rem', flexWrap: 'wrap' }}>
           <Link href="/results-explorer" style={{ color: '#1a3c8f', textDecoration: 'none' }}>Results</Link>
           <span style={{ color: '#94a3b8' }}>→</span>
@@ -29,6 +29,7 @@ export default async function ResultsDetailPage({ params }) {
           <h1 style={{ fontSize: '1.1rem', fontWeight: 900, color: 'white', marginTop: '6px' }}>{result?.title}</h1>
         </div>
 
+        <div className="sb-detail-grid"><div className="sb-detail-main">
         <div style={sectionStyle}>
           <h3 style={{ fontWeight: 700, color: '#1a3c8f', fontSize: '0.9rem', marginBottom: '8px' }}>📅 Details</h3>
           <table style={{ width: '100%', borderCollapse: 'collapse' }}>
@@ -57,11 +58,13 @@ export default async function ResultsDetailPage({ params }) {
           </div>
         )}
 
+          </div><aside className="sb-detail-aside"><div className="sb-action-panel"><h2>Important Links</h2>
         {result?.result_link && (
           <a href={result.result_link} target="_blank" rel="noopener noreferrer" style={{ display: 'block', textAlign: 'center', background: 'linear-gradient(135deg, #16a34a, #22c55e)', color: 'white', padding: '14px', borderRadius: '12px', fontWeight: 800, fontSize: '0.95rem', textDecoration: 'none', marginTop: '1rem' }}>
             View Result — Official Website →
           </a>
         )}
+          <div className="sb-howto-panel"><h3>Before you proceed</h3><p>Use the official link and verify the exam details before submitting information.</p></div></div></aside></div>
       </main>
       <Footer />
     </div>
