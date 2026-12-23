@@ -14,7 +14,7 @@ export default async function AdmitCardDetailPage({ params }) {
   return (
     <div className="page-wrapper">
       <Navbar />
-      <main style={{ flex: 1, maxWidth: '900px', margin: '0 auto', width: '100%', padding: '1rem' }}>
+      <main className="sb-page-container sb-detail-page">
         <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.75rem', marginBottom: '1rem', flexWrap: 'wrap' }}>
           <Link href="/admitcard-explorer" style={{ color: '#1a3c8f', textDecoration: 'none' }}>Admit Cards</Link>
           <span style={{ color: '#94a3b8' }}>→</span>
@@ -28,6 +28,7 @@ export default async function AdmitCardDetailPage({ params }) {
           <h1 style={{ fontSize: '1.1rem', fontWeight: 900, color: 'white', marginTop: '6px' }}>{item?.title}</h1>
         </div>
 
+        <div className="sb-detail-grid"><div className="sb-detail-main">
         {item?.exam_date && (
           <div style={sectionStyle}>
             <h3 style={{ fontWeight: 700, color: '#1a3c8f', fontSize: '0.9rem', marginBottom: '8px' }}>📅 Exam Date</h3>
@@ -42,11 +43,13 @@ export default async function AdmitCardDetailPage({ params }) {
           </div>
         )}
 
+          </div><aside className="sb-detail-aside"><div className="sb-action-panel"><h2>Important Links</h2>
         {item?.admit_card_link && (
           <a href={item.admit_card_link} target="_blank" rel="noopener noreferrer" style={{ display: 'block', textAlign: 'center', background: 'linear-gradient(135deg, #d97706, #f59e0b)', color: 'white', padding: '14px', borderRadius: '12px', fontWeight: 800, fontSize: '0.95rem', textDecoration: 'none', marginTop: '1rem' }}>
             Download Admit Card →
           </a>
         )}
+          <div className="sb-howto-panel"><h3>Before you proceed</h3><p>Use the official link and verify the exam details before submitting information.</p></div></div></aside></div>
       </main>
       <Footer />
     </div>
