@@ -81,7 +81,7 @@ Deno.serve(async (req: Request) => {
   const ip = (req.headers.get("cf-connecting-ip")
     || req.headers.get("x-forwarded-for")?.split(",")[0]
     || "").trim();
-  if (!ip || ip.length > 64 || /[\\s,]/.test(ip)) {
+  if (!ip || ip.length > 64 || /[\s,]/.test(ip)) {
     return json(400, { error: "Request source could not be verified." }, origin);
   }
 
