@@ -22,6 +22,17 @@ function json(status: number, body: Record<string, unknown>, origin: string | nu
   return new Response(JSON.stringify(body), { status, headers });
 }
 
+function text(value: unknown, max: number) {
+  return typeof value === "string" ? value.trim().slice(0, max) : "";
+}
+
+function coordinate(value: unknown, min: number, max: number) {
+  const n = typeof value === "number" ? value : Number(value);
+  return Number.isFinite(n) && n >= min && n <= max
+    ? Math.round(n * 100) / 100
+    : null;
+}
+
 Deno.serve(async (req: Request) => {
   const origin = req.headers.get("origin");
   if (req.method === "OPTIONS") {
@@ -49,54 +60,122 @@ Deno.serve(async (req: Request) => {
     return json(400, { error: "Invalid request" }, origin);
   }
 
-  if (typeof payload.website === "string" && payload.website.trim()) {
-    return json(200, { success: true }, origin);
+  if (text(payload.website, 200)) return json(200, { success: true }, origin);
+
+  const action = text(payload.type || "contact", 30);
+  if (!["contact", "feedback", "pdf_download", "user_activity"].includes(action)) {
+    return json(400, { error: "Unsupported event type." }, origin);
   }
 
-  const name = typeof payload.name === "string" ? payload.name.trim() : "";
-  const mobile = typeof payload.mobile === "string" ? payload.mobile.replace(/\D/g, "") : "";
-  const email = typeof payload.email === "string" ? payload.email.trim().toLowerCase() : "";
-  const message = typeof payload.message === "string" ? payload.message.trim() : "";
-
-  if (name.length < 2 || name.length > 80) return json(400, { error: "Name 2 se 80 characters ka hona chahiye." }, origin);
-  if (!/^\d{10}$/.test(mobile)) return json(400, { error: "Valid 10 digit mobile number daalein." }, origin);
-  if (email.length > 254 || (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))) return json(400, { error: "Valid email address daalein." }, origin);
-  if (message.length < 5 || message.length > 2000) return json(400, { error: "Message 5 se 2000 characters ka hona chahiye." }, origin);
+  const supabaseUrl = Deno.env.get("SUPABASE_URL");
+  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
+  if (!supabaseUrl || !serviceKey || !anonKey) {
+    return json(503, { error: "Service temporarily unavailable." }, origin);
+  }
 
   const ip = req.headers.get("cf-connecting-ip")
     || req.headers.get("x-real-ip")
     || req.headers.get("x-forwarded-for")?.split(",").at(-1)?.trim();
   if (!ip || ip.length > 128) return json(400, { error: "Request source could not be verified." }, origin);
 
-  const supabaseUrl = Deno.env.get("SUPABASE_URL");
-  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-  if (!supabaseUrl || !serviceKey) return json(503, { error: "Contact service temporarily unavailable." }, origin);
-
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(ip));
   const ipHash = Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, "0")).join("");
 
-  const headers = {
+  const serviceHeaders = {
     apikey: serviceKey,
     Authorization: `Bearer ${serviceKey}`,
     "Content-Type": "application/json",
   };
 
-  const rateResponse = await fetch(`${supabaseUrl}/rest/v1/rpc/consume_contact_submission_rate_limit`, {
+  const rateResponse = await fetch(`${supabaseUrl}/rest/v1/rpc/consume_public_event_rate_limit`, {
     method: "POST",
-    headers,
-    body: JSON.stringify({ p_ip_hash: ipHash }),
+    headers: serviceHeaders,
+    body: JSON.stringify({ p_ip_hash: ipHash, p_action: action }),
   });
-  if (!rateResponse.ok) return json(503, { error: "Contact service temporarily unavailable." }, origin);
+  if (!rateResponse.ok) return json(503, { error: "Service temporarily unavailable." }, origin);
   if (await rateResponse.json() !== true) {
-    return json(429, { error: "Bahut saare messages bheje gaye hain. 15 minute baad dobara try karein." }, origin);
+    const retryMessage = action === "feedback"
+      ? "Aaj ka feedback limit poora ho gaya hai. Kal dobara try karein."
+      : "Bahut saare requests aaye hain. Thodi der baad dobara try karein.";
+    return json(429, { error: retryMessage }, origin);
   }
 
-  const insertResponse = await fetch(`${supabaseUrl}/rest/v1/contact_submissions`, {
+  let table: string;
+  let row: Record<string, unknown>;
+
+  if (action === "contact") {
+    const name = text(payload.name, 80);
+    const mobile = text(payload.mobile, 20).replace(/\D/g, "");
+    const email = text(payload.email, 254).toLowerCase();
+    const message = text(payload.message, 2000);
+    if (name.length < 2) return json(400, { error: "Name 2 se 80 characters ka hona chahiye." }, origin);
+    if (!/^\d{10}$/.test(mobile)) return json(400, { error: "Valid 10 digit mobile number daalein." }, origin);
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return json(400, { error: "Valid email address daalein." }, origin);
+    if (message.length < 5) return json(400, { error: "Message 5 se 2000 characters ka hona chahiye." }, origin);
+    table = "contact_submissions";
+    row = { name, mobile, email: email || null, message };
+  } else if (action === "feedback") {
+    const rating = Number(payload.rating);
+    const comment = text(payload.comment, 1000);
+    const page = text(payload.page, 200);
+    const device = text(payload.device, 40);
+    if (!Number.isInteger(rating) || rating < 1 || rating > 5) return json(400, { error: "Invalid rating." }, origin);
+    if (page && !page.startsWith("/")) return json(400, { error: "Invalid page." }, origin);
+    table = "feedback";
+    row = { rating, comment: comment || null, page: page || null, device: device || null };
+  } else if (action === "pdf_download") {
+    const title = text(payload.pdf_title, 250);
+    const type = text(payload.pdf_type, 80);
+    const pdfUrl = text(payload.pdf_url, 2048);
+    try {
+      if (new URL(pdfUrl).protocol !== "https:") throw new Error("Invalid URL");
+    } catch {
+      return json(400, { error: "Invalid PDF URL." }, origin);
+    }
+    table = "pdf_downloads";
+    row = {
+      pdf_title: title || null,
+      pdf_type: type || null,
+      pdf_url: pdfUrl,
+      location_lat: coordinate(payload.location_lat, -90, 90),
+      location_lng: coordinate(payload.location_lng, -180, 180),
+      location_name: text(payload.location_name, 250) || null,
+      device: text(payload.device, 40) || null,
+      category: text(payload.category, 120) || null,
+    };
+  } else {
+    const authorization = req.headers.get("authorization") || "";
+    const userResponse = await fetch(`${supabaseUrl}/auth/v1/user`, {
+      headers: { apikey: anonKey, Authorization: authorization },
+    });
+    if (!userResponse.ok) return json(401, { error: "Login required to record test activity." }, origin);
+    const user = await userResponse.json();
+    const testId = text(payload.test_id, 64);
+    const testType = text(payload.test_type, 20);
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(testId)) {
+      return json(400, { error: "Invalid test." }, origin);
+    }
+    if (!["mock", "pyp"].includes(testType)) return json(400, { error: "Invalid test type." }, origin);
+    table = "user_activity";
+    row = {
+      user_id: user.id,
+      test_id: testId,
+      test_type: testType,
+      test_title: text(payload.test_title, 200) || null,
+      location_lat: coordinate(payload.location_lat, -90, 90),
+      location_lng: coordinate(payload.location_lng, -180, 180),
+      location_name: text(payload.location_name, 250) || null,
+      device: text(payload.device, 40) || null,
+    };
+  }
+
+  const insertResponse = await fetch(`${supabaseUrl}/rest/v1/${table}`, {
     method: "POST",
-    headers: { ...headers, Prefer: "return=minimal" },
-    body: JSON.stringify({ name, mobile, email: email || null, message }),
+    headers: { ...serviceHeaders, Prefer: "return=minimal" },
+    body: JSON.stringify(row),
   });
-  if (!insertResponse.ok) return json(500, { error: "Message save nahi ho saka. Dobara try karein." }, origin);
+  if (!insertResponse.ok) return json(500, { error: "Request could not be saved." }, origin);
 
   return json(200, { success: true }, origin);
 });
