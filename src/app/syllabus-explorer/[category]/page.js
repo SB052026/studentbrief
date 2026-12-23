@@ -24,7 +24,7 @@ export default async function SyllabusCategoryPage({ params }) {
       <Navbar />
       <main className="sb-page-container">
         <ExplorerHeading title={cat?.icon ? `${cat.icon} ${cat.name}` : cat?.name || 'Syllabus'} subtitle="Select exam to view syllabus" backHref="/syllabus-explorer" backLabel="Syllabus" />
-        <ResourceList items={items || []} getHref={(item) => `/syllabus-explorer/${category}/${item.id}`} getMeta={(item) => ''} emptyLabel="No exams found in this category" />
+        <ResourceList items={jobs || []} getHref={(item) => `/syllabus-explorer/${category}/${item.id}`} getMeta={(item) => ''} emptyLabel="No exams found in this category" />
       </main>
       <Footer />
     </div>
