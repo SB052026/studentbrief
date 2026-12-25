@@ -1,17 +1,10 @@
-const CACHE_NAME = 'sb-v4'
-const STATIC_CACHE = 'sb-static-v4'
-const API_CACHE = 'sb-api-v4'
+const CACHE_NAME = 'sb-v5'
+const STATIC_CACHE = 'sb-static-v5'
 
 const STATIC_ASSETS = [
-  '/',
   '/favicon.png',
   '/logo.png',
   '/manifest.json',
-  '/jobs',
-  '/results',
-  '/admitcard',
-  '/answerkey',
-  '/syllabus',
 ]
 
 self.addEventListener('install', event => {
@@ -25,64 +18,47 @@ self.addEventListener('activate', event => {
   event.waitUntil(
     caches.keys().then(keys =>
       Promise.all(
-        keys.filter(key => ![CACHE_NAME, STATIC_CACHE, API_CACHE].includes(key)).map(key => caches.delete(key))
+        keys
+          .filter(key => key.startsWith('sb-') && ![CACHE_NAME, STATIC_CACHE].includes(key))
+          .map(key => caches.delete(key))
       )
     ).then(() => self.clients.claim())
   )
 })
 
 self.addEventListener('fetch', event => {
-  const url = new URL(event.request.url)
-  if (event.request.method !== 'GET') return
+  const request = event.request
+  const url = new URL(request.url)
 
-  // Private workspaces must always be fetched fresh, never served from cache.
+  if (request.method !== 'GET') return
+
+  // Never cache navigations, authenticated Supabase responses, or private workspaces.
+  // This prevents stale public pages appearing on private admin URLs and avoids
+  // retaining user-specific API data in a shared origin cache.
   if (
+    request.mode === 'navigate' ||
+    url.hostname.includes('supabase.co') ||
     url.pathname.startsWith('/admin') ||
     url.pathname.startsWith('/sb-control-7f3c9a2e') ||
-    url.pathname.startsWith('/operator')
+    url.pathname.startsWith('/operator') ||
+    url.pathname.startsWith('/auth')
   ) return
 
-  if (url.hostname.includes('supabase.co')) {
+  // Cache only versioned/static file types. HTML and API data stay network-only.
+  if (/\.(?:png|jpg|jpeg|gif|webp|svg|ico|woff2?|css|js)$/.test(url.pathname)) {
     event.respondWith(
-      fetch(event.request).then(response => {
-        if (response && response.status === 200) {
-          const clone = response.clone()
-          caches.open(API_CACHE).then(cache => {
-            cache.put(event.request, clone)
-            setTimeout(() => cache.delete(event.request), 5 * 60 * 1000)
-          })
-        }
-        return response
-      }).catch(() => caches.match(event.request))
-    )
-    return
-  }
-
-  if (url.pathname.match(/\.(png|jpg|jpeg|gif|webp|svg|ico|woff|woff2|css|js)$/)) {
-    event.respondWith(
-      caches.match(event.request).then(cached => {
+      caches.match(request).then(cached => {
         if (cached) return cached
-        return fetch(event.request).then(response => {
-          if (response && response.status === 200) {
+        return fetch(request).then(response => {
+          if (response && response.status === 200 && response.type === 'basic') {
             const clone = response.clone()
-            caches.open(STATIC_CACHE).then(cache => cache.put(event.request, clone))
+            caches.open(STATIC_CACHE).then(cache => cache.put(request, clone))
           }
           return response
-        }).catch(() => cached)
+        })
       })
     )
-    return
   }
-
-  event.respondWith(
-    fetch(event.request).then(response => {
-      if (response && response.status === 200) {
-        const clone = response.clone()
-        caches.open(CACHE_NAME).then(cache => cache.put(event.request, clone))
-      }
-      return response
-    }).catch(() => caches.match(event.request))
-  )
 })
 
 self.addEventListener('message', event => {
