@@ -10,34 +10,18 @@ export function UserProvider({ children }) {
   const [dbUser, setDbUser] = useState(null)
   const [loading, setLoading] = useState(true)
 
-  async function fetchOrCreateDbUser(supabase, authUser) {
+  async function fetchDbUser(supabase, authUser) {
     if (!authUser) return null
-    try {
-      const { data: existingUser } = await supabase
-        .from('users')
-        .select('*')
-        .eq('id', authUser.id)
-        .maybeSingle()
-      if (existingUser) return existingUser
-      const newUser = {
-        id: authUser.id,
-        name: authUser.user_metadata?.full_name || authUser.email || 'Student',
-        email: authUser.email || null,
-        mobile: authUser.phone || null,
-        role: 'student',
-        trial_start: new Date().toISOString(),
-        subscription_status: 'trial',
-      }
-      const { data: insertedUser } = await supabase
-        .from('users')
-        .insert(newUser)
-        .select()
-        .maybeSingle()
-      return insertedUser || newUser
-    } catch (err) {
-      console.error(err)
+    const { data, error } = await supabase
+      .from('users')
+      .select('id,name,email,mobile,role,avatar_url,age,education,state,district,city,village,pincode,interested_jobs,subscription_status,trial_start')
+      .eq('id', authUser.id)
+      .maybeSingle()
+    if (error) {
+      console.error('Student profile lookup failed:', error.message)
       return null
     }
+    return data || null
   }
 
   useEffect(() => {
@@ -46,24 +30,18 @@ export function UserProvider({ children }) {
 
     async function init() {
       try {
-        const { data: { session } } = await supabase.auth.getSession()
-        const sessionUser = session?.user ?? null
+        const { data: { user: authUser }, error } = await supabase.auth.getUser()
+        if (error) throw error
         if (!mounted) return
-        setUser(sessionUser)
-        if (sessionUser) {
-          const cached = sessionStorage.getItem('sb_db_user')
-          if (cached) {
-            if (mounted) setDbUser(JSON.parse(cached))
-          } else {
-            const dbUserData = await fetchOrCreateDbUser(supabase, sessionUser)
-            if (mounted) {
-              setDbUser(dbUserData)
-              sessionStorage.setItem('sb_db_user', JSON.stringify(dbUserData))
-            }
-          }
+        setUser(authUser || null)
+        const profile = await fetchDbUser(supabase, authUser)
+        if (mounted) setDbUser(profile)
+      } catch (error) {
+        console.error('Authentication initialization failed:', error)
+        if (mounted) {
+          setUser(null)
+          setDbUser(null)
         }
-      } catch (err) {
-        console.error(err)
       } finally {
         if (mounted) setLoading(false)
       }
@@ -71,19 +49,23 @@ export function UserProvider({ children }) {
 
     init()
 
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      async (event, session) => {
-        if (!mounted) return
-        setUser(session?.user ?? null)
-        if (session?.user) {
-          const dbUserData = await fetchOrCreateDbUser(supabase, session.user)
-          if (mounted) setDbUser(dbUserData)
-        } else {
-          setDbUser(null)
-        }
-        if (mounted) setLoading(false)
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      if (!mounted) return
+      const authUser = session?.user || null
+      setUser(authUser)
+      if (!authUser) {
+        setDbUser(null)
+        setLoading(false)
+        return
       }
-    )
+      setLoading(true)
+      Promise.resolve().then(async () => {
+        const profile = await fetchDbUser(supabase, authUser)
+        if (mounted) setDbUser(profile)
+      }).finally(() => {
+        if (mounted) setLoading(false)
+      })
+    })
 
     return () => {
       mounted = false
