@@ -14,7 +14,7 @@ export default async function ExamCategoryPage({ params }) {
     { slug: 'latest', name: 'Latest Notifications', description: 'Browse current exam updates and notices' },
   ]
   return <div className="page-wrapper"><Navbar /><PublicPageFrame title={category.name + ' Exams'} subtitle={category.description} backHref="/exam-categories" backLabel="Exam Categories">
-    <h2 style={{ color: '#0A1B4D', fontSize: '1.05rem', fontWeight: 800, marginBottom: '12px' }}>Select Exam</h2>
+    <h2 style={{ color: '#26075F', fontSize: '1.05rem', fontWeight: 800, marginBottom: '12px' }}>Select Exam</h2>
     <PublicCardGrid items={exams} getHref={(item) => `/exam-categories/${exam}/${item.slug}`} />
     <p style={{ color: '#64748b', fontSize: '.8rem', marginTop: '18px' }}>Popular services</p>
     <PublicCardGrid items={demoExamFeatures} demo={false} getHref={(item) => item.href} />
