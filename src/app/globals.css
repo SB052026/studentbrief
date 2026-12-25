@@ -299,75 +299,8 @@ section a span,
     margin-bottom: 0.85rem !important;
   }
 }
-/* ================================
-   MOBILE - ALL CARDS SMALLER
-================================ */
-@media (max-width: 600px) {
-  section > div > div[style*="borderRadius: 20px"],
-  
-
-
-  
-
-
-  
-
-
-  
-
-}
-
-/* ================================
-   MOBILE COMPACT FIX
-================================ */
-@media (max-width: 600px) {
-
-
-  section a > div,
-  
-
-
-  section a > div > div[style*="width: 70px"],
-  section a > div > div[style*="width: 72px"] {
-    width: 50px !important;
-    height: 50px !important;
-    font-size: 1.7rem !important;
-  }
-
-  section a > div > div[style*="width: 60px"] {
-    width: 46px !important;
-    height: 46px !important;
-    font-size: 1.5rem !important;
-  }
-
-  
-
-}
-
-/* ================================
-   HOME PAGE CARDS - 2 PER ROW MOBILE
-================================ */
-@media (max-width: 600px) {
-  section div[style*="gridTemplateColumns: 'repeat(auto-fit, minmax(260px"] {
-    grid-template-columns: repeat(2, 1fr) !important;
-    gap: 0.6rem !important;
-  }
-
-  
-
-
-  
-
-
-  
-
-
-  
-
-
-  
-
-}
+/* Broad mobile card/typography overrides removed.
+   Home, explorer and assessment components now use scoped responsive rules. */
 
 /* ================================
    UNIVERSAL RESPONSIVE FIX
