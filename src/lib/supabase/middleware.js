@@ -55,8 +55,12 @@ export async function updateSession(request) {
   const isAdminPanelRoute = pathname === ADMIN_PANEL_PATH || pathname.startsWith(ADMIN_PANEL_PATH + '/')
   const isAdminRoute = isLegacyAdminRoute || isAdminPanelRoute
   const isStudentRoute = pathname === '/dashboard'
+  const isPublicHome = pathname === '/'
 
-  if (!isAdminRoute && !isAdminLogin && !isStudentRoute) return response
+  // Google/Supabase can fall back to the configured Site URL when a callback
+  // URL is not allow-listed. If the signed-in user is the Admin, never leave
+  // them on the public homepage: send them straight to the private panel.
+  if (!isAdminRoute && !isAdminLogin && !isStudentRoute && !isPublicHome) return response
 
   const { data: { user }, error } = await supabase.auth.getUser()
   const configuredAdmin = process.env.ADMIN_EMAIL?.trim().toLowerCase()
@@ -66,6 +70,13 @@ export async function updateSession(request) {
     const destination = request.nextUrl.clone()
     destination.pathname = ADMIN_LOGIN_PATH
     destination.search = '?error=not-authorized'
+    return redirectWithCookies(destination, response)
+  }
+
+  if (isPublicHome && isAdmin) {
+    const destination = request.nextUrl.clone()
+    destination.pathname = ADMIN_PANEL_PATH
+    destination.search = ''
     return redirectWithCookies(destination, response)
   }
 
