@@ -26,12 +26,12 @@ export default function Footer() {
     fetchSettings()
   }, [])
   return (
-    <footer style={{ background: 'linear-gradient(135deg, #0f2460, #1a3c8f)', marginTop: 'auto' }}>
+    <footer style={{ background: 'linear-gradient(135deg, #26075F, #26075F)', marginTop: 'auto' }}>
       <div style={{ maxWidth: '1100px', margin: '0 auto', padding: '2.5rem 1rem 1.5rem' }}>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '2rem' }}>
           <div>
             <h3 style={{ fontSize: '1.3rem', fontWeight: 900, color: 'white', marginBottom: '0.75rem' }}>
-              Student<span style={{ color: '#f97316' }}>Brief</span>
+              Student<span style={{ color: '#F4640B' }}>Brief</span>
             </h3>
             <p style={{ color: 'rgba(191,219,254,0.7)', fontSize: '0.8rem', lineHeight: 1.6 }}>
               Latest Govt Jobs, Results, Mock Tests, Previous Year Papers aur Live Tests students ke liye.
@@ -39,7 +39,7 @@ export default function Footer() {
           </div>
 
           <div>
-            <h4 style={{ fontWeight: 700, color: '#f97316', fontSize: '0.9rem', marginBottom: '0.75rem' }}>Quick Links</h4>
+            <h4 style={{ fontWeight: 700, color: '#F4640B', fontSize: '0.9rem', marginBottom: '0.75rem' }}>Quick Links</h4>
             <ul style={{ listStyle: 'none', display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
               <li><Link href="/jobs" style={{ color: 'rgba(191,219,254,0.7)', fontSize: '0.8rem', textDecoration: 'none' }}>Latest Jobs</Link></li>
               <li><Link href="/results" style={{ color: 'rgba(191,219,254,0.7)', fontSize: '0.8rem', textDecoration: 'none' }}>Latest Results</Link></li>
@@ -49,7 +49,7 @@ export default function Footer() {
           </div>
 
           <div>
-            <h4 style={{ fontWeight: 700, color: '#f97316', fontSize: '0.9rem', marginBottom: '0.75rem' }}>Legal</h4>
+            <h4 style={{ fontWeight: 700, color: '#F4640B', fontSize: '0.9rem', marginBottom: '0.75rem' }}>Legal</h4>
             <ul style={{ listStyle: 'none', display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
               <li><Link href="/about" style={{ color: 'rgba(191,219,254,0.7)', fontSize: '0.8rem', textDecoration: 'none' }}>About Us</Link></li>
               <li><Link href="/contact" style={{ color: 'rgba(191,219,254,0.7)', fontSize: '0.8rem', textDecoration: 'none' }}>Contact Us</Link></li>
@@ -61,7 +61,7 @@ export default function Footer() {
           </div>
 
           <div>
-            <h4 style={{ fontWeight: 700, color: '#f97316', fontSize: '0.9rem', marginBottom: '0.75rem' }}>Contact</h4>
+            <h4 style={{ fontWeight: 700, color: '#F4640B', fontSize: '0.9rem', marginBottom: '0.75rem' }}>Contact</h4>
             <ul style={{ listStyle: 'none', display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
               <li style={{ color: 'rgba(191,219,254,0.7)', fontSize: '0.8rem' }}>📧 support@studentbrief.in</li>
               <li style={{ color: 'rgba(191,219,254,0.7)', fontSize: '0.8rem' }}>🌐 www.studentbrief.in</li>

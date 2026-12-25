@@ -17,7 +17,7 @@ export default function AdminSubjectsPage() {
   const [showTestForm, setShowTestForm] = useState(false)
   const [testSaving, setTestSaving] = useState(false)
   const [testEditId, setTestEditId] = useState(null)
-  const [testForm, setTestForm] = useState({ title: '', duration_minutes: '30', total_questions: '10', total_marks: '100', subject_id: '', pdf_url: '', logo_url: '' })
+  const [testForm, setTestForm] = useState({ title: '', duration_minutes: '30', total_questions: '10', total_marks: '100', subject_id: '', topic_id: '', pdf_url: '', logo_url: '' })
   const [selectedTest, setSelectedTest] = useState(null)
   const [questions, setQuestions] = useState([])
   const [qLoading, setQLoading] = useState(false)
@@ -48,6 +48,7 @@ export default function AdminSubjectsPage() {
       duration_minutes: parseInt(testForm.duration_minutes) || 30,
       total_questions: parseInt(testForm.total_questions) || 10,
       subject_id: testForm.subject_id || null,
+      topic_id: testForm.topic_id || null,
       pdf_url: testForm.pdf_url || null,
       test_type: 'subject',
     }
@@ -382,9 +383,14 @@ export default function AdminSubjectsPage() {
               <label style={labelStyle}>📝 Test Title *</label>
               <input style={inputStyle} value={testForm.title} onChange={e => setTestForm(p => ({ ...p, title: e.target.value }))} placeholder="e.g. GS History Test 1" />
               <label style={labelStyle}>📚 Subject</label>
-              <select style={inputStyle} value={testForm.subject_id} onChange={e => setTestForm(p => ({ ...p, subject_id: e.target.value }))}>
+              <select style={inputStyle} value={testForm.subject_id} onChange={e => setTestForm(p => ({ ...p, subject_id: e.target.value, topic_id: '' }))}>
                 <option value="">Subject Select Karo</option>
                 {subjects.map(s => <option key={s.id} value={s.id}>{s.icon} {s.name}</option>)}
+              </select>
+              <label style={labelStyle}>📖 Topic (for performance analysis)</label>
+              <select style={inputStyle} value={testForm.topic_id} onChange={e => setTestForm(p => ({ ...p, topic_id: e.target.value }))}>
+                <option value="">Topic not mapped</option>
+                {topics.filter(topic => !testForm.subject_id || topic.subject_id === testForm.subject_id).map(topic => <option key={topic.id} value={topic.id}>{topic.name}</option>)}
               </select>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem' }}>
                 <div>
@@ -432,7 +438,7 @@ export default function AdminSubjectsPage() {
                   </div>
                   <div style={{ display: 'flex', gap: '0.5rem' }}>
                     <button onClick={() => { setSelectedTest(test); fetchQuestions(test.id) }} style={{ background: '#ede9fe', color: '#5b21b6', border: 'none', padding: '6px 12px', borderRadius: '8px', cursor: 'pointer', fontSize: '0.72rem', fontWeight: 700, fontFamily: 'Poppins, sans-serif' }}>Questions</button>
-                    <button onClick={() => { setTestForm({ title: test.title, duration_minutes: String(test.duration_minutes), total_questions: String(test.total_questions), subject_id: test.subject_id || '', pdf_url: test.pdf_url || '' }); setTestEditId(test.id); setShowTestForm(true) }} style={btnEdit}>Edit</button>
+                    <button onClick={() => { setTestForm({ title: test.title, duration_minutes: String(test.duration_minutes), total_questions: String(test.total_questions), subject_id: test.subject_id || '', topic_id: test.topic_id || '', pdf_url: test.pdf_url || '' }); setTestEditId(test.id); setShowTestForm(true) }} style={btnEdit}>Edit</button>
                     <button onClick={() => handleDeleteTest(test.id)} style={btnDelete}>Delete</button>
                   </div>
                 </div>

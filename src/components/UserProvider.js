@@ -10,34 +10,27 @@ export function UserProvider({ children }) {
   const [dbUser, setDbUser] = useState(null)
   const [loading, setLoading] = useState(true)
 
-  async function fetchOrCreateDbUser(supabase, authUser) {
+  async function fetchDbUser(supabase, authUser) {
     if (!authUser) return null
-    try {
-      const { data: existingUser } = await supabase
-        .from('users')
-        .select('*')
-        .eq('id', authUser.id)
-        .maybeSingle()
-      if (existingUser) return existingUser
-      const newUser = {
-        id: authUser.id,
-        name: authUser.user_metadata?.full_name || authUser.email || 'Student',
-        email: authUser.email || null,
-        mobile: authUser.phone || null,
-        role: 'student',
-        trial_start: new Date().toISOString(),
-        subscription_status: 'trial',
-      }
-      const { data: insertedUser } = await supabase
-        .from('users')
-        .insert(newUser)
-        .select()
-        .maybeSingle()
-      return insertedUser || newUser
-    } catch (err) {
-      console.error(err)
+    const { data, error } = await supabase
+      .from('users')
+      .select('id,name,email,mobile,role,avatar_url,age,education,state,district,city,village,pincode,interested_jobs,subscription_status,trial_start')
+      .eq('id', authUser.id)
+      .maybeSingle()
+    if (error) {
+      console.error('Student profile lookup failed:', error.message)
       return null
     }
+    return data || null
+  }
+
+  async function signOut() {
+    const supabase = createClient()
+    const { error } = await supabase.auth.signOut({ scope: 'local' })
+    if (error) throw error
+    setUser(null)
+    setDbUser(null)
+    setLoading(false)
   }
 
   useEffect(() => {
@@ -46,24 +39,18 @@ export function UserProvider({ children }) {
 
     async function init() {
       try {
-        const { data: { session } } = await supabase.auth.getSession()
-        const sessionUser = session?.user ?? null
+        const { data: { user: authUser }, error } = await supabase.auth.getUser()
+        if (error) throw error
         if (!mounted) return
-        setUser(sessionUser)
-        if (sessionUser) {
-          const cached = sessionStorage.getItem('sb_db_user')
-          if (cached) {
-            if (mounted) setDbUser(JSON.parse(cached))
-          } else {
-            const dbUserData = await fetchOrCreateDbUser(supabase, sessionUser)
-            if (mounted) {
-              setDbUser(dbUserData)
-              sessionStorage.setItem('sb_db_user', JSON.stringify(dbUserData))
-            }
-          }
+        setUser(authUser || null)
+        const profile = await fetchDbUser(supabase, authUser)
+        if (mounted) setDbUser(profile)
+      } catch (error) {
+        console.error('Authentication initialization failed:', error)
+        if (mounted) {
+          setUser(null)
+          setDbUser(null)
         }
-      } catch (err) {
-        console.error(err)
       } finally {
         if (mounted) setLoading(false)
       }
@@ -71,19 +58,23 @@ export function UserProvider({ children }) {
 
     init()
 
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      async (event, session) => {
-        if (!mounted) return
-        setUser(session?.user ?? null)
-        if (session?.user) {
-          const dbUserData = await fetchOrCreateDbUser(supabase, session.user)
-          if (mounted) setDbUser(dbUserData)
-        } else {
-          setDbUser(null)
-        }
-        if (mounted) setLoading(false)
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      if (!mounted) return
+      const authUser = session?.user || null
+      setUser(authUser)
+      if (!authUser) {
+        setDbUser(null)
+        setLoading(false)
+        return
       }
-    )
+      setLoading(true)
+      Promise.resolve().then(async () => {
+        const profile = await fetchDbUser(supabase, authUser)
+        if (mounted) setDbUser(profile)
+      }).finally(() => {
+        if (mounted) setLoading(false)
+      })
+    })
 
     return () => {
       mounted = false
@@ -91,8 +82,64 @@ export function UserProvider({ children }) {
     }
   }, [])
 
+  useEffect(() => {
+    if (!user?.id || dbUser?.role !== 'student') return
+    let cancelled = false
+
+    async function syncGuestAttempts() {
+      let pending
+      try {
+        pending = JSON.parse(localStorage.getItem('sb_guest_mock_attempts') || '[]')
+        if (!Array.isArray(pending) || pending.length === 0) return
+      } catch {
+        return
+      }
+
+      const supabase = createClient()
+      const remaining = []
+      for (const item of pending) {
+        if (cancelled) return
+        let attemptId = item.attemptId || null
+        if (!attemptId) {
+          const { data: created, error: createError } = await supabase
+            .from('mock_test_attempts')
+            .insert({ test_id: item.test_id })
+            .select('id')
+            .single()
+          if (createError || !created?.id) {
+            remaining.push(item)
+            continue
+          }
+          attemptId = created.id
+          item.attemptId = attemptId
+          try { localStorage.setItem('sb_guest_mock_attempts', JSON.stringify([...remaining, ...pending.slice(pending.indexOf(item))])) } catch {}
+        }
+
+        const { data: saved, error: saveError } = await supabase
+          .from('mock_test_attempts')
+          .update({ answers: item.answers, duration_seconds: item.duration_seconds, status: 'submitted' })
+          .eq('id', attemptId)
+          .eq('status', 'in_progress')
+          .select('id')
+          .maybeSingle()
+
+        if (!saveError && saved?.id) continue
+        const { data: existing } = await supabase
+          .from('mock_test_attempts').select('id,status').eq('id', attemptId).maybeSingle()
+        if (existing?.status !== 'submitted') remaining.push(item)
+      }
+
+      if (!cancelled) {
+        try { localStorage.setItem('sb_guest_mock_attempts', JSON.stringify(remaining)) } catch {}
+      }
+    }
+
+    syncGuestAttempts()
+    return () => { cancelled = true }
+  }, [user?.id, dbUser?.role])
+
   return (
-    <UserContext.Provider value={{ user, dbUser, loading }}>
+    <UserContext.Provider value={{ user, dbUser, loading, signOut }}>
       {children}
     </UserContext.Provider>
   )

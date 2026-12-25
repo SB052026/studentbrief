@@ -3,8 +3,11 @@
 import { useState, useEffect, useRef } from 'react'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
+import { useUser } from '@/components/UserProvider'
 
 export default function Navbar() {
+  const { user, dbUser, signOut } = useUser()
+  const [loggingOut, setLoggingOut] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
   const [showQuickLinks, setShowQuickLinks] = useState(true)
   const [searchOpen, setSearchOpen] = useState(false)
@@ -27,6 +30,13 @@ export default function Navbar() {
     { code: 'ta', label: 'தமிழ்' },
     { code: 'te', label: 'తెలుగు' },
   ]
+
+  async function handleStudentLogout() {
+    if (loggingOut) return
+    setLoggingOut(true)
+    try { await signOut(); window.location.replace('/') }
+    catch { setLoggingOut(false) }
+  }
 
   function changeLanguage(langCode) {
     setShowLangMenu(false)
@@ -161,14 +171,14 @@ export default function Navbar() {
   }
 
   return (
-    <nav style={{ background: 'rgba(26,60,143,0.95)', backdropFilter: 'blur(12px)', borderBottom: '1px solid rgba(255,255,255,0.1)', position: 'sticky', top: 0, zIndex: 50 }}>
+    <nav style={{ background: 'rgba(38,7,95,0.97)', backdropFilter: 'blur(12px)', borderBottom: '1px solid rgba(255,255,255,0.1)', position: 'sticky', top: 0, zIndex: 50 }}>
       <div style={{ maxWidth: '1200px', margin: '0 auto', padding: '0 10px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', height: '56px', boxSizing: 'border-box' }}>
 
         {/* Logo */}
         <Link href="/" style={{ textDecoration: 'none', display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0, overflow: 'hidden' }}>
           <img src={siteSettings.logo_url || '/logo.png'} alt="StudentBrief" style={{ borderRadius: '8px', objectFit: 'cover', display: 'block', width: '36px', height: '36px', flexShrink: 0 }} />
           <div style={{ display: 'flex', flexDirection: 'column', lineHeight: 1.15, overflow: 'hidden' }}>
-            <span style={{ fontSize: '1.05rem', fontWeight: 900, color: 'white', whiteSpace: 'nowrap' }}>Student<span style={{ color: '#f97316' }}>Brief</span></span>
+            <span style={{ fontSize: '1.05rem', fontWeight: 900, color: 'white', whiteSpace: 'nowrap' }}>Student<span style={{ color: '#F4640B' }}>Brief</span></span>
             <span style={{ fontSize: '0.5rem', color: 'rgba(191,219,254,0.85)', fontWeight: 500, whiteSpace: 'nowrap' }}>Every Student Deserves to Excel</span>
           </div>
         </Link>
@@ -234,8 +244,18 @@ export default function Navbar() {
 
       {/* Menu */}
       {menuOpen && (
-        <div style={{ background: 'rgba(15,36,96,0.98)', backdropFilter: 'blur(10px)', padding: '0.75rem 1rem 1rem', display: 'flex', flexDirection: 'column', gap: '0.25rem', borderTop: '1px solid rgba(255,255,255,0.1)', position: 'fixed', top: '56px', left: 0, right: 0, zIndex: 9999, maxHeight: '80vh', overflowY: 'auto' }}>
+        <div style={{ background: 'rgba(38,7,95,0.98)', backdropFilter: 'blur(10px)', padding: '0.75rem 1rem 1rem', display: 'flex', flexDirection: 'column', gap: '0.25rem', borderTop: '1px solid rgba(255,255,255,0.1)', position: 'fixed', top: '56px', left: 0, right: 0, zIndex: 9999, maxHeight: '80vh', overflowY: 'auto' }}>
           <Link href="/" onClick={() => setMenuOpen(false)} style={menuLink}>🏠 Home</Link>
+          {user && dbUser?.role === 'student' ? (
+            <>
+              <Link href="/dashboard" onClick={() => setMenuOpen(false)} style={menuLink}>🎓 Student Dashboard</Link>
+              <button type="button" onClick={handleStudentLogout} disabled={loggingOut} style={{ ...menuLink, textAlign: 'left', background: 'transparent', border: 0, cursor: 'pointer' }}>{loggingOut ? 'Signing out…' : '🚪 Logout'}</button>
+            </>
+          ) : user ? (
+            <Link href="/admin" onClick={() => setMenuOpen(false)} style={menuLink}>⚙️ Admin Panel</Link>
+          ) : (
+            <Link href="/login" onClick={() => setMenuOpen(false)} style={menuLink}>👤 Student Login</Link>
+          )}
           <Link href="/contact" onClick={() => setMenuOpen(false)} style={menuLink}>📞 Contact Us</Link>
         </div>
       )}
@@ -243,11 +263,11 @@ export default function Navbar() {
       {/* Quick Links */}
       {showQuickLinks && (
         <div style={{ background: 'white', borderBottom: '1px solid #e2e8f0', padding: '0.4rem 0.75rem', display: 'flex', gap: '0.5rem', overflowX: 'auto', overflowY: 'hidden', scrollbarWidth: 'none', msOverflowStyle: 'none', WebkitOverflowScrolling: 'touch' }}>
-          <Link href="/jobs" style={{ flex: 1, textAlign: 'center', background: '#dbeafe', color: '#1e40af', padding: '8px 6px', borderRadius: '9999px', fontSize: '0.72rem', minHeight: '36px', fontWeight: 700, textDecoration: 'none', whiteSpace: 'nowrap', flexShrink: 0, display: 'block' }}>💼 Jobs</Link>
-          <Link href="/results" style={{ flex: 1, textAlign: 'center', background: '#dcfce7', color: '#166534', padding: '6px 4px', borderRadius: '9999px', fontSize: '0.72rem', fontWeight: 700, textDecoration: 'none', whiteSpace: 'nowrap', flexShrink: 0, display: 'block' }}>📊 Results</Link>
-          <Link href="/admitcard" style={{ flex: 1, textAlign: 'center', background: '#fef3c7', color: '#92400e', padding: '6px 4px', borderRadius: '9999px', fontSize: '0.72rem', fontWeight: 700, textDecoration: 'none', whiteSpace: 'nowrap', flexShrink: 0, display: 'block' }}>🎫 Admit Cards</Link>
-          <Link href="/answerkey" style={{ flex: 1, textAlign: 'center', background: '#fce7f3', color: '#9d174d', padding: '6px 4px', borderRadius: '9999px', fontSize: '0.72rem', fontWeight: 700, textDecoration: 'none', whiteSpace: 'nowrap', flexShrink: 0, display: 'block' }}>📝 Answer Keys</Link>
-          <Link href="/syllabus" style={{ flex: 1, textAlign: 'center', background: '#e0e7ff', color: '#3730a3', padding: '6px 4px', borderRadius: '9999px', fontSize: '0.72rem', fontWeight: 700, textDecoration: 'none', whiteSpace: 'nowrap', flexShrink: 0, display: 'block' }}>📚 Syllabus</Link>
+          <Link href="/jobs-explorer" style={{ flex: 1, textAlign: 'center', background: '#dbeafe', color: '#1e40af', padding: '8px 6px', borderRadius: '9999px', fontSize: '0.72rem', minHeight: '36px', fontWeight: 700, textDecoration: 'none', whiteSpace: 'nowrap', flexShrink: 0, display: 'block' }}>💼 Jobs</Link>
+          <Link href="/results-explorer" style={{ flex: 1, textAlign: 'center', background: '#dcfce7', color: '#166534', padding: '6px 4px', borderRadius: '9999px', fontSize: '0.72rem', fontWeight: 700, textDecoration: 'none', whiteSpace: 'nowrap', flexShrink: 0, display: 'block' }}>📊 Results</Link>
+          <Link href="/admitcard-explorer" style={{ flex: 1, textAlign: 'center', background: '#fef3c7', color: '#92400e', padding: '6px 4px', borderRadius: '9999px', fontSize: '0.72rem', fontWeight: 700, textDecoration: 'none', whiteSpace: 'nowrap', flexShrink: 0, display: 'block' }}>🎫 Admit Cards</Link>
+          <Link href="/answerkey-explorer" style={{ flex: 1, textAlign: 'center', background: '#fce7f3', color: '#9d174d', padding: '6px 4px', borderRadius: '9999px', fontSize: '0.72rem', fontWeight: 700, textDecoration: 'none', whiteSpace: 'nowrap', flexShrink: 0, display: 'block' }}>📝 Answer Keys</Link>
+          <Link href="/syllabus-explorer" style={{ flex: 1, textAlign: 'center', background: '#e0e7ff', color: '#3730a3', padding: '6px 4px', borderRadius: '9999px', fontSize: '0.72rem', fontWeight: 700, textDecoration: 'none', whiteSpace: 'nowrap', flexShrink: 0, display: 'block' }}>📚 Syllabus</Link>
         </div>
       )}
     </nav>

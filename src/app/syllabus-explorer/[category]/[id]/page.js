@@ -24,7 +24,7 @@ export default async function SyllabusDetailPage({ params }) {
   return (
     <div className="page-wrapper">
       <Navbar />
-      <main style={{ flex: 1, maxWidth: '900px', margin: '0 auto', width: '100%', padding: '1rem' }}>
+      <main className="sb-page-container sb-detail-page">
         <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.75rem', marginBottom: '1rem', flexWrap: 'wrap' }}>
           <Link href="/syllabus-explorer" style={{ color: '#1a3c8f', textDecoration: 'none' }}>Syllabus</Link>
           <span style={{ color: '#94a3b8' }}>→</span>
@@ -34,11 +34,12 @@ export default async function SyllabusDetailPage({ params }) {
         </div>
 
         {/* Job Title */}
-        <div style={{ background: 'linear-gradient(135deg, #0f766e, #14b8a6)', borderRadius: '16px', padding: '1.25rem', marginBottom: '1rem' }}>
+        <div className="sb-detail-hero" style={{ background: '#142b49', borderRadius: '16px', padding: '1.25rem', marginBottom: '1rem' }}>
           <h1 style={{ fontSize: '1.1rem', fontWeight: 900, color: 'white' }}>{job?.title}</h1>
           <span style={{ background: 'rgba(255,255,255,0.2)', color: 'white', padding: '2px 10px', borderRadius: '9999px', fontSize: '0.7rem', fontWeight: 700 }}>{job?.job_categories?.name}</span>
         </div>
 
+        <div className="sb-detail-grid"><div className="sb-detail-main">
         {/* Syllabus Content */}
         {syllabus && syllabus.length > 0 ? (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
@@ -65,12 +66,14 @@ export default async function SyllabusDetailPage({ params }) {
           </div>
         )}
 
+          </div><aside className="sb-detail-aside"><div className="sb-action-panel"><h2>Study Resources</h2>
         {/* Apply Link */}
         {job?.apply_link && (
           <a href={job.apply_link} target="_blank" rel="noopener noreferrer" style={{ display: 'block', textAlign: 'center', background: 'linear-gradient(135deg, #f97316, #fb923c)', color: 'white', padding: '14px', borderRadius: '12px', fontWeight: 800, fontSize: '0.95rem', textDecoration: 'none', marginTop: '1rem', boxShadow: '0 8px 25px rgba(249,115,22,0.3)' }}>
             Apply Now — Official Website →
           </a>
         )}
+          <Link className="sb-secondary-action" href="/dashboard/mock-test">Mock Tests</Link><Link className="sb-secondary-action" href="/dashboard/pyp">Previous Year Papers</Link><div className="sb-howto-panel"><h3>Study tip</h3><p>Review syllabus topics before starting a practice test.</p></div></div></aside></div>
       </main>
       <Footer />
     </div>

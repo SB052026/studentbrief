@@ -33,7 +33,7 @@ export default function AdminAccessPage() {
   }
 
   return (
-    <main style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', padding: '24px', background: '#f1f5f9', fontFamily: 'Arial, sans-serif' }}>
+    <main className="sb-admin-login" style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', padding: '24px', background: '#f1f5f9', fontFamily: 'Arial, sans-serif' }}>
       <section style={{ width: '100%', maxWidth: '390px', padding: '32px', background: '#fff', border: '1px solid #e2e8f0', borderRadius: '18px', boxShadow: '0 12px 36px rgba(15,23,42,.08)' }}>
         <h1 style={{ margin: 0, color: '#172f68', fontSize: '25px', fontWeight: 800 }}>StudentBrief Admin</h1>
         <p style={{ color: '#64748b', lineHeight: 1.6, fontSize: '14px' }}>Continue with the authorized Google account to access the administration panel.</p>

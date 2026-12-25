@@ -19,7 +19,7 @@ export default async function ResultsPage() {
     <div className="page-wrapper">
       <Navbar />
       <main style={{ flex: 1, maxWidth: '900px', margin: '0 auto', width: '100%', padding: '1rem' }}>
-        <h1 style={{ fontSize: '1.2rem', fontWeight: 900, color: '#1a3c8f', marginBottom: '1rem' }}>📊 Latest Results</h1>
+        <h1 style={{ fontSize: '1.2rem', fontWeight: 900, color: '#26075F', marginBottom: '1rem' }}>📊 Latest Results</h1>
         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
           {results?.map(r => (
             <Link key={r.id} href={`/results/${r.result_categories?.slug}/${r.id}`} style={{ textDecoration: 'none' }}>
