@@ -5,9 +5,11 @@ const PROFILE_FIELDS = 'name,mobile,age,education,state,district,interested_jobs
 
 function hasCompleteProfile(profile) {
   if (!profile) return false
-  return ['name', 'mobile', 'education', 'state', 'district', 'interested_jobs'].every(
-    field => typeof profile[field] === 'string' && profile[field].trim().length > 0
-  ) && Number.isInteger(Number(profile.age)) && Number(profile.age) >= 13 && Number(profile.age) <= 100
+  const required = ['name', 'mobile', 'education', 'state', 'district', 'interested_jobs']
+  return required.every(field => typeof profile[field] === 'string' && profile[field].trim().length > 0)
+    && Number.isInteger(Number(profile.age))
+    && Number(profile.age) >= 13
+    && Number(profile.age) <= 100
 }
 
 export async function GET(request) {
@@ -41,5 +43,10 @@ export async function GET(request) {
     return NextResponse.redirect(new URL('/login?error=profile', url.origin))
   }
 
-  if (profile?.role && profile.role !== 'student') {\n    await supabase.auth.signOut()\n    return NextResponse.redirect(new URL('/login?error=wrong-role', url.origin))\n  }\n\n  return NextResponse.redirect(new URL(hasCompleteProfile(profile) ? '/dashboard/mock-test' : '/complete-profile', url.origin))
+  if (profile?.role && profile.role !== 'student') {
+    await supabase.auth.signOut()
+    return NextResponse.redirect(new URL('/login?error=wrong-role', url.origin))
+  }
+
+  return NextResponse.redirect(new URL(hasCompleteProfile(profile) ? '/dashboard/mock-test' : '/complete-profile', url.origin))
 }
