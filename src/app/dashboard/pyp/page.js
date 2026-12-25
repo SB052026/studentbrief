@@ -29,7 +29,7 @@ export default function PypPage() {
     <div className="page-wrapper">
       <Navbar />
       <main className="sb-assessment-list" style={{ flex: 1, maxWidth: '900px', margin: '0 auto', width: '100%', padding: '1.5rem 1rem' }}>
-        <h1 style={{ fontSize: '1.5rem', fontWeight: 900, color: '#1a3c8f', marginBottom: '0.25rem' }}>📄 Previous Year Papers</h1>
+        <h1 style={{ fontSize: '1.5rem', fontWeight: 900, color: '#26075F', marginBottom: '0.25rem' }}>📄 Previous Year Papers</h1>
         <p style={{ color: '#64748b', fontSize: '0.9rem', marginBottom: '1.5rem' }}>Practice karo ya PDF download karo</p>
         {loading ? (
           <div style={{ textAlign: 'center', padding: '3rem' }}>
@@ -47,7 +47,7 @@ export default function PypPage() {
                   <span style={{ fontSize: '2rem' }}>📄</span>
                 </div>
                 <div style={{ display: 'flex', gap: '0.75rem' }}>
-                  <Link href={`/dashboard/pyp/${paper.id}/instructions`} style={{ flex: 1, display: 'block', textAlign: 'center', background: 'linear-gradient(135deg, #1a3c8f, #2952c4)', color: 'white', padding: '10px', borderRadius: '10px', fontWeight: 700, fontSize: '0.82rem', textDecoration: 'none' }}>
+                  <Link href={`/dashboard/pyp/${paper.id}/instructions`} style={{ flex: 1, display: 'block', textAlign: 'center', background: 'linear-gradient(135deg, #26075F, #590981)', color: 'white', padding: '10px', borderRadius: '10px', fontWeight: 700, fontSize: '0.82rem', textDecoration: 'none' }}>
                     📝 Practice करो
                   </Link>
                   {paper.file_url ? (
@@ -55,7 +55,7 @@ export default function PypPage() {
                       ⬇️ Download PDF
                     </a>
                   ) : (
-                    <div style={{ flex: 1, textAlign: 'center', background: '#f1f5f9', color: '#94a3b8', padding: '10px', borderRadius: '10px', fontSize: '0.82rem' }}>
+                    <div style={{ flex: 1, textAlign: 'center', background: '#F8F5FB', color: '#94a3b8', padding: '10px', borderRadius: '10px', fontSize: '0.82rem' }}>
                       PDF Coming Soon
                     </div>
                   )}
