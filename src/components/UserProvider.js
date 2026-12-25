@@ -82,6 +82,62 @@ export function UserProvider({ children }) {
     }
   }, [])
 
+  useEffect(() => {
+    if (!user?.id || dbUser?.role !== 'student') return
+    let cancelled = false
+
+    async function syncGuestAttempts() {
+      let pending
+      try {
+        pending = JSON.parse(localStorage.getItem('sb_guest_mock_attempts') || '[]')
+        if (!Array.isArray(pending) || pending.length === 0) return
+      } catch {
+        return
+      }
+
+      const supabase = createClient()
+      const remaining = []
+      for (const item of pending) {
+        if (cancelled) return
+        let attemptId = item.attemptId || null
+        if (!attemptId) {
+          const { data: created, error: createError } = await supabase
+            .from('mock_test_attempts')
+            .insert({ test_id: item.test_id })
+            .select('id')
+            .single()
+          if (createError || !created?.id) {
+            remaining.push(item)
+            continue
+          }
+          attemptId = created.id
+          item.attemptId = attemptId
+          try { localStorage.setItem('sb_guest_mock_attempts', JSON.stringify([...remaining, ...pending.slice(pending.indexOf(item))])) } catch {}
+        }
+
+        const { data: saved, error: saveError } = await supabase
+          .from('mock_test_attempts')
+          .update({ answers: item.answers, status: 'submitted' })
+          .eq('id', attemptId)
+          .eq('status', 'in_progress')
+          .select('id')
+          .maybeSingle()
+
+        if (!saveError && saved?.id) continue
+        const { data: existing } = await supabase
+          .from('mock_test_attempts').select('id,status').eq('id', attemptId).maybeSingle()
+        if (existing?.status !== 'submitted') remaining.push(item)
+      }
+
+      if (!cancelled) {
+        try { localStorage.setItem('sb_guest_mock_attempts', JSON.stringify(remaining)) } catch {}
+      }
+    }
+
+    syncGuestAttempts()
+    return () => { cancelled = true }
+  }, [user?.id, dbUser?.role])
+
   return (
     <UserContext.Provider value={{ user, dbUser, loading, signOut }}>
       {children}
