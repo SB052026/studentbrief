@@ -1,12 +1,20 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
 
 export default function LoginPage() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
+
+  useEffect(() => {
+    const reason = new URLSearchParams(window.location.search).get('error')
+    if (reason === 'oauth') setError('Google sign-in पूरा नहीं हुआ। दोबारा कोशिश करें।')
+    else if (reason === 'account') setError('Google account की जानकारी verify नहीं हो सकी।')
+    else if (reason === 'profile') setError('Student profile जाँची नहीं जा सकी।')
+    else if (reason === 'wrong-role') setError('यह account student account नहीं है। Admin login अलग से करें।')
+  }, [])
 
   async function continueWithGoogle() {
     if (loading) return
@@ -43,5 +51,3 @@ export default function LoginPage() {
     </main>
   )
 }
-
-export const metadata = { robots: 'noindex, nofollow' }
