@@ -117,7 +117,7 @@ export function UserProvider({ children }) {
 
         const { data: saved, error: saveError } = await supabase
           .from('mock_test_attempts')
-          .update({ answers: item.answers, status: 'submitted' })
+          .update({ answers: item.answers, duration_seconds: item.duration_seconds, status: 'submitted' })
           .eq('id', attemptId)
           .eq('status', 'in_progress')
           .select('id')
