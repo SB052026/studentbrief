@@ -49,6 +49,7 @@ declare
   v_wrong integer := 0;
   v_skipped integer := 0;
   v_correct_answers jsonb := '{}'::jsonb;
+  v_max_marks numeric := 0;
 begin
   if p_kind not in ('mock', 'pyp')
      or p_test_id is null
@@ -65,6 +66,8 @@ begin
   end if;
 
   if p_kind = 'mock' then
+    select coalesce(total_marks, total_questions, 0)::numeric into v_max_marks
+    from public.mock_tests where id = p_test_id;
     select count(*)::integer,
       count(*) filter (where upper(coalesce(p_answers ->> q.id::text, '')) = upper(q.correct_option))::integer,
       count(*) filter (where upper(coalesce(p_answers ->> q.id::text, '')) in ('A','B','C','D')
@@ -89,12 +92,15 @@ begin
   end if;
 
   v_skipped := greatest(v_total - v_correct - v_wrong, 0);
+  if v_max_marks <= 0 then v_max_marks := v_total; end if;
   return jsonb_build_object(
     'total_questions', v_total,
     'correct_count', v_correct,
     'wrong_count', v_wrong,
     'skipped_count', v_skipped,
     'accuracy', round((v_correct::numeric / v_total) * 100, 2),
+    'marks_obtained', round((v_correct::numeric / v_total) * v_max_marks, 2),
+    'max_marks', v_max_marks,
     'correct_answers', v_correct_answers
   );
 end;
