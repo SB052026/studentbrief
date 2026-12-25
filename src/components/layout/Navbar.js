@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
 import { useUser } from '@/components/UserProvider'
@@ -9,13 +9,11 @@ export default function Navbar() {
   const { user, dbUser, signOut } = useUser()
   const [loggingOut, setLoggingOut] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
-  const [showQuickLinks, setShowQuickLinks] = useState(true)
   const [searchOpen, setSearchOpen] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
   const [searchResults, setSearchResults] = useState([])
   const [searching, setSearching] = useState(false)
   const [siteSettings, setSiteSettings] = useState({ logo_url: '', logo_size: '38', slogan: 'Every Student Deserves to Excel' })
-  const lastScrollRef = useRef(0)
 
   const [showLangMenu, setShowLangMenu] = useState(false)
 
@@ -113,22 +111,6 @@ export default function Navbar() {
       } catch(e) {}
     }
     fetchSiteSettings()
-  }, [])
-
-  useEffect(() => {
-    function handleScroll() {
-      const currentScroll = window.scrollY
-      if (currentScroll <= 50) {
-        setShowQuickLinks(true)
-      } else if (currentScroll > lastScrollRef.current + 50) {
-        setShowQuickLinks(false)
-      } else if (currentScroll < lastScrollRef.current - 50) {
-        setShowQuickLinks(true)
-      }
-      lastScrollRef.current = currentScroll
-    }
-    window.addEventListener('scroll', handleScroll, { passive: true })
-    return () => window.removeEventListener('scroll', handleScroll)
   }, [])
 
   async function handleSearch(query) {
@@ -260,16 +242,7 @@ export default function Navbar() {
         </div>
       )}
 
-      {/* Quick Links */}
-      {showQuickLinks && (
-        <div style={{ background: 'white', borderBottom: '1px solid #e2e8f0', padding: '0.4rem 0.75rem', display: 'flex', gap: '0.5rem', overflowX: 'auto', overflowY: 'hidden', scrollbarWidth: 'none', msOverflowStyle: 'none', WebkitOverflowScrolling: 'touch' }}>
-          <Link href="/jobs-explorer" style={{ flex: 1, textAlign: 'center', background: '#dbeafe', color: '#1e40af', padding: '8px 6px', borderRadius: '9999px', fontSize: '0.72rem', minHeight: '36px', fontWeight: 700, textDecoration: 'none', whiteSpace: 'nowrap', flexShrink: 0, display: 'block' }}>💼 Jobs</Link>
-          <Link href="/results-explorer" style={{ flex: 1, textAlign: 'center', background: '#dcfce7', color: '#166534', padding: '6px 4px', borderRadius: '9999px', fontSize: '0.72rem', fontWeight: 700, textDecoration: 'none', whiteSpace: 'nowrap', flexShrink: 0, display: 'block' }}>📊 Results</Link>
-          <Link href="/admitcard-explorer" style={{ flex: 1, textAlign: 'center', background: '#fef3c7', color: '#92400e', padding: '6px 4px', borderRadius: '9999px', fontSize: '0.72rem', fontWeight: 700, textDecoration: 'none', whiteSpace: 'nowrap', flexShrink: 0, display: 'block' }}>🎫 Admit Cards</Link>
-          <Link href="/answerkey-explorer" style={{ flex: 1, textAlign: 'center', background: '#fce7f3', color: '#9d174d', padding: '6px 4px', borderRadius: '9999px', fontSize: '0.72rem', fontWeight: 700, textDecoration: 'none', whiteSpace: 'nowrap', flexShrink: 0, display: 'block' }}>📝 Answer Keys</Link>
-          <Link href="/syllabus-explorer" style={{ flex: 1, textAlign: 'center', background: '#e0e7ff', color: '#3730a3', padding: '6px 4px', borderRadius: '9999px', fontSize: '0.72rem', fontWeight: 700, textDecoration: 'none', whiteSpace: 'nowrap', flexShrink: 0, display: 'block' }}>📚 Syllabus</Link>
-        </div>
-      )}
+
     </nav>
   )
 }
