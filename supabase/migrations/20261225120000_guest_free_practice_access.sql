@@ -27,7 +27,7 @@ from public.mock_questions;
 
 create or replace view public.guest_pyp_questions as
 select id, pyp_id, question, option_a, option_b, option_c, option_d,
-       created_at, explanation, question_image,
+       created_at, question_image,
        option_a_image, option_b_image, option_c_image, option_d_image
 from public.pyp_questions;
 
