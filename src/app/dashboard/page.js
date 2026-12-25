@@ -20,16 +20,17 @@ function dateLabel(value) {
   if (!value) return 'Not available'
   return new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(value))
 }
-function classify(rows, nameKey) {
+function classify(rows, idKey, nameKey) {
   const grouped = new Map()
   rows.forEach(row => {
     const name = row[nameKey]
-    if (!name) return
-    const current = grouped.get(name) || { name, correct: 0, total: 0, attempts: 0 }
+    const id = row[idKey] || name
+    if (!name || !id) return
+    const current = grouped.get(id) || { id, name, correct: 0, total: 0, attempts: 0 }
     current.correct += Number(row.correct_count || 0)
     current.total += Number(row.total_questions || 0)
     current.attempts += 1
-    grouped.set(name, current)
+    grouped.set(id, current)
   })
   return [...grouped.values()].filter(item => item.total > 0 && item.attempts >= 1)
     .map(item => ({ ...item, accuracy: Math.round((item.correct / item.total) * 100) }))
@@ -50,7 +51,7 @@ function PerformanceCard({ title, description, rows, kind }) {
       <p style={{ ...muted, margin: '0 0 14px' }}>{description}</p>
       {filtered.length ? <div style={{ display: 'grid', gap: 11 }}>
         {filtered.slice(0, 5).map(item => (
-          <div key={item.name}>
+          <div key={item.id}>
             <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, fontSize: 13, marginBottom: 5 }}>
               <strong style={{ color: '#334155' }}>{item.name}</strong>
               <span style={{ color: accent, fontWeight: 800 }}>{item.accuracy}%</span>
@@ -129,8 +130,8 @@ export default function StudentDashboardPage() {
   const averageAccuracy = data.attempts.length
     ? Math.round(data.attempts.reduce((sum, item) => sum + Number(item.accuracy || 0), 0) / data.attempts.length)
     : 0
-  const subjectRows = useMemo(() => classify(data.attempts, 'subject_name'), [data.attempts])
-  const topicRows = useMemo(() => classify(data.attempts, 'topic_name'), [data.attempts])
+  const subjectRows = useMemo(() => classify(data.attempts, 'subject_id', 'subject_name'), [data.attempts])
+  const topicRows = useMemo(() => classify(data.attempts, 'topic_id', 'topic_name'), [data.attempts])
   const strongRows = [...subjectRows.filter(x => x.accuracy >= 80), ...topicRows.filter(x => x.accuracy >= 80)]
   const moderateRows = [...subjectRows.filter(x => x.accuracy >= 60 && x.accuracy < 80), ...topicRows.filter(x => x.accuracy >= 60 && x.accuracy < 80)]
   const weakRows = [...subjectRows.filter(x => x.accuracy < 60), ...topicRows.filter(x => x.accuracy < 60)]
@@ -236,8 +237,8 @@ export default function StudentDashboardPage() {
 
         <section style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(180px,1fr))', gap: 12 }}>
           {[
-            ['Study Planner', '🗓️', 'Plan daily revision', '/dashboard/study-planner'],
-            ['Saved Questions', '🔖', 'Review important questions', '/dashboard/saved-questions'],
+            ['Subject Practice', '🧠', 'Practice topic-wise tests', '/dashboard/subject-mock'],
+            ['Mock Test Categories', '📋', 'Explore available mock tests', '/dashboard/mock-test/category'],
             ['Previous Year Papers', '📄', 'Practice past papers', '/dashboard/pyp'],
             ['Syllabus', '📚', 'Explore exam topics', '/syllabus-explorer'],
           ].map(([title, icon, desc, href]) => <Link key={title} href={href} style={{ ...panel, textDecoration: 'none', display: 'block' }}>
