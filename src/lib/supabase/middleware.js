@@ -2,6 +2,7 @@ import { createServerClient } from '@supabase/ssr'
 import { NextResponse } from 'next/server'
 
 const ADMIN_LOGIN_PATH = '/sb-control-7f3c9a2e'
+const ADMIN_PANEL_PATH = `${ADMIN_LOGIN_PATH}/panel`
 const STUDENT_PROFILE_FIELDS = 'name,mobile,age,education,state,district,interested_jobs,role'
 
 function isStudentProfileComplete(profile) {
@@ -13,12 +14,19 @@ function isStudentProfileComplete(profile) {
     && Number(profile.age) <= 100
 }
 
-function redirectWithCookies(destination, response) {
-  const redirectResponse = NextResponse.redirect(destination)
-  response.cookies.getAll().forEach(({ name, value, ...options }) => {
-    redirectResponse.cookies.set(name, value, options)
+function copyCookies(source, target) {
+  source.cookies.getAll().forEach(({ name, value, ...options }) => {
+    target.cookies.set(name, value, options)
   })
-  return redirectResponse
+  return target
+}
+
+function redirectWithCookies(destination, response) {
+  return copyCookies(response, NextResponse.redirect(destination))
+}
+
+function rewriteWithCookies(destination, response) {
+  return copyCookies(response, NextResponse.rewrite(destination))
 }
 
 export async function updateSession(request) {
@@ -42,8 +50,10 @@ export async function updateSession(request) {
   )
 
   const pathname = request.nextUrl.pathname
-  const isAdminRoute = pathname === '/admin' || pathname.startsWith('/admin/')
+  const isLegacyAdminRoute = pathname === '/admin' || pathname.startsWith('/admin/')
   const isAdminLogin = pathname === ADMIN_LOGIN_PATH
+  const isAdminPanelRoute = pathname === ADMIN_PANEL_PATH || pathname.startsWith(ADMIN_PANEL_PATH + '/')
+  const isAdminRoute = isLegacyAdminRoute || isAdminPanelRoute
   const isStudentRoute = pathname === '/dashboard'
 
   if (!isAdminRoute && !isAdminLogin && !isStudentRoute) return response
@@ -55,22 +65,38 @@ export async function updateSession(request) {
   if (isAdminRoute && !isAdmin) {
     const destination = request.nextUrl.clone()
     destination.pathname = ADMIN_LOGIN_PATH
-    destination.search = user ? '?error=not-authorized' : ''
+    destination.search = '?error=not-authorized'
     return redirectWithCookies(destination, response)
   }
 
   if (isAdminLogin && isAdmin) {
     const destination = request.nextUrl.clone()
-    destination.pathname = '/admin'
+    destination.pathname = ADMIN_PANEL_PATH
     destination.search = ''
     return redirectWithCookies(destination, response)
   }
 
+  // Old /admin URLs never render in the browser. Keep internal route files,
+  // but expose the entire admin workspace only below the private admin prefix.
+  if (isLegacyAdminRoute && isAdmin) {
+    const destination = request.nextUrl.clone()
+    destination.pathname = ADMIN_PANEL_PATH + pathname.slice('/admin'.length)
+    return redirectWithCookies(destination, response)
+  }
+
+  // Serve the existing admin route tree internally while keeping the private URL visible.
+  if (isAdminPanelRoute && isAdmin) {
+    const destination = request.nextUrl.clone()
+    destination.pathname = '/admin' + pathname.slice(ADMIN_PANEL_PATH.length)
+    return rewriteWithCookies(destination, response)
+  }
+
   if (isStudentRoute) {
     if (isAdmin) {
+      await supabase.auth.signOut()
       const destination = request.nextUrl.clone()
-      destination.pathname = '/admin'
-      destination.search = ''
+      destination.pathname = '/login'
+      destination.search = '?error=invalid-id'
       return redirectWithCookies(destination, response)
     }
 
