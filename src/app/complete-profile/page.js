@@ -99,15 +99,15 @@ export default function CompleteProfilePage() {
     }
   }
 
-  if (loading) return <main style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', color: '#172f68' }}>Profile जाँची जा रही है…</main>
+  if (loading) return <main style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', color: '#26075F' }}>Profile जाँची जा रही है…</main>
 
-  const inputStyle = { width: '100%', padding: '12px', border: '1px solid #cbd5e1', borderRadius: 9, fontSize: 14, boxSizing: 'border-box', color: '#0f172a', background: '#fff' }
+  const inputStyle = { width: '100%', padding: '12px', border: '1px solid #D8CBE3', borderRadius: 9, fontSize: 14, boxSizing: 'border-box', color: '#0f172a', background: '#fff' }
   const labelStyle = { display: 'block', marginBottom: 6, color: '#334155', fontSize: 13, fontWeight: 700 }
 
   return (
-    <main style={{ minHeight: '100vh', padding: '32px 16px', background: '#f1f5f9', fontFamily: 'Arial, sans-serif' }}>
-      <form onSubmit={submit} style={{ maxWidth: 620, margin: '0 auto', padding: 26, background: '#fff', border: '1px solid #e2e8f0', borderRadius: 16 }}>
-        <h1 style={{ margin: 0, color: '#172f68', fontSize: 26 }}>Complete your student profile</h1>
+    <main style={{ minHeight: '100vh', padding: '32px 16px', background: '#F8F5FB', fontFamily: 'Arial, sans-serif' }}>
+      <form onSubmit={submit} style={{ maxWidth: 620, margin: '0 auto', padding: 26, background: '#fff', border: '1px solid #E8DFF0', borderRadius: 16 }}>
+        <h1 style={{ margin: 0, color: '#26075F', fontSize: 26 }}>Complete your student profile</h1>
         <p style={{ color: '#64748b', fontSize: 14, lineHeight: 1.6 }}>Dashboard खोलने से पहले ये जानकारी भरें। आपका Google account email: {user?.email}</p>
         {error && <p role="alert" style={{ padding: 10, borderRadius: 8, background: '#fef2f2', color: '#b91c1c', fontSize: 13 }}>{error}</p>}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(220px,1fr))', gap: 14 }}>
@@ -119,7 +119,7 @@ export default function CompleteProfilePage() {
           <label><span style={labelStyle}>District *</span><input required maxLength={100} autoComplete="address-level2" style={inputStyle} value={form.district} onChange={e => update('district', e.target.value)} /></label>
         </div>
         <label style={{ display: 'block', marginTop: 14 }}><span style={labelStyle}>Interested exams / jobs *</span><textarea required maxLength={500} rows={3} style={{ ...inputStyle, resize: 'vertical' }} placeholder="SSC, Railway, Banking..." value={form.interested_jobs} onChange={e => update('interested_jobs', e.target.value)} /></label>
-        <button disabled={saving} type="submit" style={{ width: '100%', marginTop: 20, padding: 14, border: 0, borderRadius: 9, background: saving ? '#94a3b8' : '#172f68', color: '#fff', fontWeight: 800, fontSize: 15, cursor: saving ? 'wait' : 'pointer' }}>{saving ? 'Saving…' : 'Save profile and continue'}</button>
+        <button disabled={saving} type="submit" style={{ width: '100%', marginTop: 20, padding: 14, border: 0, borderRadius: 9, background: saving ? '#94a3b8' : '#26075F', color: '#fff', fontWeight: 800, fontSize: 15, cursor: saving ? 'wait' : 'pointer' }}>{saving ? 'Saving…' : 'Save profile and continue'}</button>
       </form>
     </main>
   )
