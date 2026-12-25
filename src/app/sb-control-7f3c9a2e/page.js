@@ -3,6 +3,8 @@
 import { useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 
+const ADMIN_PANEL_PATH = '/sb-control-7f3c9a2e/panel'
+
 export default function AdminAccessPage() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
@@ -24,7 +26,7 @@ export default function AdminAccessPage() {
     const supabase = createClient()
     const { error: authError } = await supabase.auth.signInWithOAuth({
       provider: 'google',
-      options: { redirectTo: `${window.location.origin}/auth/callback?next=/admin` },
+      options: { redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(ADMIN_PANEL_PATH)}` },
     })
     if (authError) {
       setError('Google sign-in शुरू नहीं हो पाया। Supabase Google provider configuration जाँचें।')
