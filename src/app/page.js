@@ -49,7 +49,7 @@ export default function Home() {
 
       {/* HERO SECTION */}
       <section style={{
-        background: 'linear-gradient(135deg, #0f2460 0%, #1a3c8f 50%, #2952c4 100%)',
+        background: 'linear-gradient(135deg, #26075F 0%, #26075F 50%, #590981 100%)',
         minHeight: 'auto',
         display: 'flex',
         alignItems: 'center',
@@ -66,7 +66,7 @@ export default function Home() {
         <div style={{
           position: 'absolute', bottom: '10%', left: '5%',
           width: '250px', height: '250px',
-          background: 'radial-gradient(circle, rgba(99,102,241,0.2) 0%, transparent 70%)',
+          background: 'radial-gradient(circle, rgba(89,9,129,0.16) 0%, transparent 70%)',
           borderRadius: '50%', filter: 'blur(40px)',
         }}/>
 
@@ -88,7 +88,7 @@ export default function Home() {
             fontWeight: 900, color: 'white',
             lineHeight: 1.1, marginBottom: '1rem',
           }}>
-            Government Exam <span style={{ color: '#f97316' }}>Updates</span><br/>
+            Government Exam <span style={{ color: '#F4640B' }}>Updates</span><br/>
             Made Easier to Find
           </h1>
 
@@ -131,7 +131,7 @@ export default function Home() {
       {/* JOBS RESULTS ANSWERKEY ADMITCARD CARDS */}
       <section style={{ padding: '2.5rem 1rem', background: '#f0f4ff' }}>
         <div style={{ maxWidth: '900px', margin: '0 auto' }}>
-          <h2 style={{ fontSize: '1.5rem', fontWeight: 800, color: '#1a3c8f', textAlign: 'center', marginBottom: '0.5rem' }}>
+          <h2 style={{ fontSize: '1.5rem', fontWeight: 800, color: '#26075F', textAlign: 'center', marginBottom: '0.5rem' }}>
             Find What You Need
           </h2>
           <p style={{ color: '#64748b', textAlign: 'center', fontSize: '0.85rem', marginBottom: '1.5rem' }}>
@@ -139,7 +139,7 @@ export default function Home() {
           </p>
           <div className="home-cards-grid">
             <Link href="/jobs-explorer" style={{ textDecoration: 'none' }}>
-              <div style={{ background: 'linear-gradient(135deg, #1a3c8f, #2952c4)' }} className="home-card">
+              <div style={{ background: 'linear-gradient(135deg, #26075F, #590981)' }} className="home-card">
                 <div className="home-card-icon">💼</div>
                 <h3 style={{ fontWeight: 800, color: 'white', fontSize: '0.85rem', marginBottom: '4px' }}>Latest Jobs</h3>
                 <p style={{ color: 'rgba(191,219,254,0.8)', fontSize: '0.65rem', marginBottom: '0.6rem' }}>Govt, Bank, Railway Jobs</p>
@@ -157,7 +157,7 @@ export default function Home() {
             </Link>
 
             <Link href="/answerkey-explorer" style={{ textDecoration: 'none' }}>
-              <div style={{ background: 'linear-gradient(135deg, #db2777, #ec4899)' }} className="home-card">
+              <div style={{ background: 'linear-gradient(135deg, #C22805, #ec4899)' }} className="home-card">
                 <div className="home-card-icon">📝</div>
                 <h3 style={{ fontWeight: 800, color: 'white', fontSize: '0.85rem', marginBottom: '4px' }}>Answer Keys</h3>
                 <p style={{ color: 'rgba(252,231,243,0.8)', fontSize: '0.65rem', marginBottom: '0.6rem' }}>View Latest Answer Keys</p>
@@ -166,7 +166,7 @@ export default function Home() {
             </Link>
 
             <Link href="/admitcard-explorer" style={{ textDecoration: 'none' }}>
-              <div style={{ background: 'linear-gradient(135deg, #d97706, #f59e0b)' }} className="home-card">
+              <div style={{ background: 'linear-gradient(135deg, #C22805, #f59e0b)' }} className="home-card">
                 <div className="home-card-icon">🎫</div>
                 <h3 style={{ fontWeight: 800, color: 'white', fontSize: '0.85rem', marginBottom: '4px' }}>Admit Cards</h3>
                 <p style={{ color: 'rgba(254,243,199,0.8)', fontSize: '0.65rem', marginBottom: '0.6rem' }}>View Latest Admit Cards</p>
@@ -178,7 +178,7 @@ export default function Home() {
               <div style={{ background: 'linear-gradient(135deg, #7c3aed, #9c5cf0)' }} className="home-card">
                 <div className="home-card-icon">📝</div>
                 <h3 style={{ fontWeight: 800, color: 'white', fontSize: '0.85rem', marginBottom: '2px' }}>Mock Test</h3>
-                <span style={{ background: '#f97316', color: 'white', fontSize: '0.55rem', fontWeight: 800, padding: '2px 7px', borderRadius: '9999px', letterSpacing: '0.5px' }}>FREE</span>
+                <span style={{ background: '#F4640B', color: 'white', fontSize: '0.55rem', fontWeight: 800, padding: '2px 7px', borderRadius: '9999px', letterSpacing: '0.5px' }}>FREE</span>
                 <p style={{ color: 'rgba(237,233,254,0.8)', fontSize: '0.65rem', marginBottom: '0.6rem' }}>Practice with Mock Tests</p>
                 <span className="badge">Start Now →</span>
               </div>
@@ -188,7 +188,7 @@ export default function Home() {
               <div style={{ background: 'linear-gradient(135deg, #0891b2, #06b6d4)' }} className="home-card">
                 <div className="home-card-icon">📄</div>
                 <h3 style={{ fontWeight: 800, color: 'white', fontSize: '0.85rem', marginBottom: '2px' }}>PYP</h3>
-                <span style={{ background: '#f97316', color: 'white', fontSize: '0.55rem', fontWeight: 800, padding: '2px 7px', borderRadius: '9999px', letterSpacing: '0.5px' }}>FREE</span>
+                <span style={{ background: '#F4640B', color: 'white', fontSize: '0.55rem', fontWeight: 800, padding: '2px 7px', borderRadius: '9999px', letterSpacing: '0.5px' }}>FREE</span>
                 <p style={{ color: 'rgba(207,250,254,0.8)', fontSize: '0.65rem', marginBottom: '0.6rem' }}>Previous Year Papers</p>
                 <span className="badge">Download →</span>
               </div>
@@ -207,7 +207,7 @@ export default function Home() {
               <div style={{ background: 'linear-gradient(135deg, #be185d, #ec4899)' }} className="home-card">
                 <div className="home-card-icon">🎯</div>
                 <h3 style={{ fontWeight: 800, color: 'white', fontSize: '0.85rem', marginBottom: '2px' }}>Subject Mock</h3>
-                <span style={{ background: '#f97316', color: 'white', fontSize: '0.55rem', fontWeight: 800, padding: '2px 7px', borderRadius: '9999px', letterSpacing: '0.5px' }}>FREE</span>
+                <span style={{ background: '#F4640B', color: 'white', fontSize: '0.55rem', fontWeight: 800, padding: '2px 7px', borderRadius: '9999px', letterSpacing: '0.5px' }}>FREE</span>
                 <p style={{ color: 'rgba(251,207,232,0.8)', fontSize: '0.65rem', marginBottom: '0.6rem' }}>Subject Wise Practice</p>
                 <span className="badge">Start Now →</span>
               </div>
@@ -226,7 +226,7 @@ export default function Home() {
             <p style={{ fontSize: '0.7rem', color: '#64748b' }}>Add to Home Screen</p>
           </div>
           <div style={{ display: 'flex', gap: '6px' }}>
-            <button onClick={() => { installPrompt?.prompt(); setShowInstall(false) }} style={{ background: '#1a3c8f', color: 'white', border: 'none', padding: '6px 12px', borderRadius: '8px', cursor: 'pointer', fontSize: '0.75rem', fontWeight: 700, fontFamily: 'Poppins, sans-serif' }}>Install</button>
+            <button onClick={() => { installPrompt?.prompt(); setShowInstall(false) }} style={{ background: '#26075F', color: 'white', border: 'none', padding: '6px 12px', borderRadius: '8px', cursor: 'pointer', fontSize: '0.75rem', fontWeight: 700, fontFamily: 'Poppins, sans-serif' }}>Install</button>
             <button onClick={() => setShowInstall(false)} style={{ background: '#f1f5f9', color: '#64748b', border: 'none', padding: '6px 10px', borderRadius: '8px', cursor: 'pointer', fontSize: '0.75rem', fontFamily: 'Poppins, sans-serif' }}>✕</button>
           </div>
         </div>
@@ -255,7 +255,7 @@ export default function Home() {
               </div>
               <div style={{ display: 'flex', gap: '6px' }}>
                 {articles.map((_, i) => (
-                  <button key={i} onClick={() => setSlideIndex(i)} style={{ width: i === slideIndex ? '20px' : '8px', height: '8px', borderRadius: '9999px', border: 'none', cursor: 'pointer', background: i === slideIndex ? '#f97316' : 'rgba(255,255,255,0.3)', transition: 'all 0.3s ease', padding: 0 }} />
+                  <button key={i} onClick={() => setSlideIndex(i)} style={{ width: i === slideIndex ? '20px' : '8px', height: '8px', borderRadius: '9999px', border: 'none', cursor: 'pointer', background: i === slideIndex ? '#F4640B' : 'rgba(255,255,255,0.3)', transition: 'all 0.3s ease', padding: 0 }} />
                 ))}
               </div>
             </div>
@@ -270,7 +270,7 @@ export default function Home() {
                       ) : article.image_url ? (
                         <img loading="lazy" decoding="async" src={article.image_url} alt={article.title} className="article-img" style={{ width: '100%', height: '220px', objectFit: 'cover', display: 'block' }} />
                       ) : (
-                        <div className="article-img" style={{ width: '100%', height: '220px', background: 'linear-gradient(135deg, #1a3c8f, #2952c4)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                        <div className="article-img" style={{ width: '100%', height: '220px', background: 'linear-gradient(135deg, #26075F, #590981)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                           <span style={{ fontSize: '3rem' }}>📰</span>
                         </div>
                       )}
