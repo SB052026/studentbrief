@@ -140,7 +140,6 @@ export default function MockTestExamPage({ params }) {
         submittingRef.current = false
         return
       }
-      setQuestions(previous => previous.map(q => ({ ...q, correct_option: guestResult.correct_answers?.[q.id] || null })))
       const result = {
         correct_count: guestResult.correct_count,
         wrong_count: guestResult.wrong_count,
@@ -214,9 +213,9 @@ export default function MockTestExamPage({ params }) {
   }
 
   if (submitted) {
-    const correctAnswers = questions.filter(q => answers[q.id] === q.correct_option)
-    const wrongAnswers = questions.filter(q => answers[q.id] && answers[q.id] !== q.correct_option)
-    const skipped = questions.filter(q => !answers[q.id])
+    const correctAnswers = isGuest ? Array(Number(attemptResult?.correct_count || 0)).fill(null) : questions.filter(q => answers[q.id] === q.correct_option)
+    const wrongAnswers = isGuest ? Array(Number(attemptResult?.wrong_count || 0)).fill(null) : questions.filter(q => answers[q.id] && answers[q.id] !== q.correct_option)
+    const skipped = isGuest ? Array(Number(attemptResult?.skipped_count || 0)).fill(null) : questions.filter(q => !answers[q.id])
     const marksPerQ = testData?.total_marks ? testData.total_marks / questions.length : 1
     const obtainedMarks = attemptResult ? Number(attemptResult.marks_obtained || 0) : (testData?.negative_marking > 0
       ? (score * marksPerQ) - (wrongAnswers.length * testData.negative_marking * marksPerQ)
@@ -306,7 +305,7 @@ export default function MockTestExamPage({ params }) {
           </div>
 
           {/* Answer Review */}
-          <div style={{ background: 'white', borderRadius: '16px', padding: '1.25rem', boxShadow: '0 4px 20px rgba(0,0,0,0.06)', marginBottom: '1rem' }}>
+          {!isGuest && (<div style={{ background: 'white', borderRadius: '16px', padding: '1.25rem', boxShadow: '0 4px 20px rgba(0,0,0,0.06)', marginBottom: '1rem' }}>
             <h3 style={{ fontWeight: 800, color: '#26075F', fontSize: '0.95rem', marginBottom: '1rem' }}>📊 Answer Review</h3>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
               {questions.map((q, i) => {
@@ -335,7 +334,7 @@ export default function MockTestExamPage({ params }) {
                 )
               })}
             </div>
-          </div>
+          </div>)}
 
           <button onClick={() => router.push('/dashboard/mock-test')} style={{ width: '100%', background: 'linear-gradient(135deg, #26075F, #590981)', color: 'white', padding: '14px', borderRadius: '12px', fontWeight: 700, border: 'none', cursor: 'pointer', fontFamily: 'Poppins, sans-serif', fontSize: '0.95rem' }}>
             ← Back to Mock Tests
