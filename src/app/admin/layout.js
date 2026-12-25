@@ -5,23 +5,23 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 
 const links = [
-  { href: '/admin', label: '📊 Dashboard' },
-  { href: '/admin/categories', label: '📁 Categories' },
-  { href: '/admin/jobs', label: '💼 Jobs' },
-  { href: '/admin/results', label: '📋 Results' },
-  { href: '/admin/answerkeys', label: '📝 Answer Keys' },
-  { href: '/admin/admitcards', label: '🎫 Admit Cards' },
-  { href: '/admin/mock-test', label: '🧪 Mock Test' },
-  { href: '/admin/mock-categories', label: '📁 Mock Categories' },
-  { href: '/admin/pyp', label: '📄 PYP' },
-  { href: '/admin/syllabus', label: '📚 Syllabus' },
-  { href: '/admin/subjects', label: '🎯 Subject Mock' },
-  { href: '/admin/analytics', label: '📊 Analytics' },
-  { href: '/admin/contacts', label: '📞 Contacts' },
-  { href: '/admin/faqs', label: '❓ FAQs' },
-  { href: '/admin/careers', label: '🚀 Careers' },
-  { href: '/admin/articles', label: '📰 Articles' },
-  { href: '/admin/settings', label: '⚙️ Settings' },
+  { href: '/sb-control-7f3c9a2e/panel', label: '📊 Dashboard' },
+  { href: '/sb-control-7f3c9a2e/panel/categories', label: '📁 Categories' },
+  { href: '/sb-control-7f3c9a2e/panel/jobs', label: '💼 Jobs' },
+  { href: '/sb-control-7f3c9a2e/panel/results', label: '📋 Results' },
+  { href: '/sb-control-7f3c9a2e/panel/answerkeys', label: '📝 Answer Keys' },
+  { href: '/sb-control-7f3c9a2e/panel/admitcards', label: '🎫 Admit Cards' },
+  { href: '/sb-control-7f3c9a2e/panel/mock-test', label: '🧪 Mock Test' },
+  { href: '/sb-control-7f3c9a2e/panel/mock-categories', label: '📁 Mock Categories' },
+  { href: '/sb-control-7f3c9a2e/panel/pyp', label: '📄 PYP' },
+  { href: '/sb-control-7f3c9a2e/panel/syllabus', label: '📚 Syllabus' },
+  { href: '/sb-control-7f3c9a2e/panel/subjects', label: '🎯 Subject Mock' },
+  { href: '/sb-control-7f3c9a2e/panel/analytics', label: '📊 Analytics' },
+  { href: '/sb-control-7f3c9a2e/panel/contacts', label: '📞 Contacts' },
+  { href: '/sb-control-7f3c9a2e/panel/faqs', label: '❓ FAQs' },
+  { href: '/sb-control-7f3c9a2e/panel/careers', label: '🚀 Careers' },
+  { href: '/sb-control-7f3c9a2e/panel/articles', label: '📰 Articles' },
+  { href: '/sb-control-7f3c9a2e/panel/settings', label: '⚙️ Settings' },
 ]
 
 export default function AdminLayout({ children }) {
@@ -48,7 +48,7 @@ export default function AdminLayout({ children }) {
   return (
     <div className="sb-admin-shell" style={{ minHeight: '100vh', fontFamily: 'Poppins, sans-serif', display: 'flex', flexDirection: 'column' }}>
       <nav style={{ background: '#172f68', padding: '0 1rem', height: '56px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', position: 'sticky', top: 0, zIndex: 50, flexShrink: 0 }}>
-        <Link href="/admin" style={{ textDecoration: 'none' }}>
+        <Link href="/sb-control-7f3c9a2e/panel" style={{ textDecoration: 'none' }}>
           <span style={{ fontSize: '1.2rem', fontWeight: 900, color: 'white' }}>Student<span style={{ color: '#f97316' }}>Brief</span><span style={{ fontSize: '0.7rem', background: 'rgba(249,115,22,0.2)', color: '#fdba74', padding: '2px 8px', borderRadius: '9999px', marginLeft: '8px' }}>Admin</span></span>
         </Link>
         <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
