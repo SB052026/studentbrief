@@ -117,6 +117,9 @@ declare
   v_gate text := E'    if not (select private.has_active_content_access()) then\n      raise exception ''Active student content access required'' using errcode = ''42501'';\n    end if;\n\n';
 begin
   v_definition := replace(v_definition, v_gate, '');
+  v_definition := replace(v_definition,
+    '  v_duration := greatest(0, least(86400, floor(extract(epoch from (now() - old.started_at)))::integer));',
+    '  v_duration := greatest(0, least(86400, coalesce(new.duration_seconds, floor(extract(epoch from (now() - old.started_at)))::integer)));');
   if position('has_active_content_access' in v_definition) > 0 then
     raise exception 'Expected content-access checks were not removed; migration stopped safely';
   end if;
