@@ -252,7 +252,7 @@ export default function Navbar() {
               <button type="button" onClick={handleStudentLogout} disabled={loggingOut} style={{ ...menuLink, textAlign: 'left', background: 'transparent', border: 0, cursor: 'pointer' }}>{loggingOut ? 'Signing out…' : '🚪 Logout'}</button>
             </>
           ) : user ? (
-            <Link href="/admin" onClick={() => setMenuOpen(false)} style={menuLink}>⚙️ Admin Panel</Link>
+            <Link href="/sb-control-7f3c9a2e/panel" onClick={() => setMenuOpen(false)} style={menuLink}>⚙️ Admin Panel</Link>
           ) : (
             <Link href="/login" onClick={() => setMenuOpen(false)} style={menuLink}>👤 Student Login</Link>
           )}
