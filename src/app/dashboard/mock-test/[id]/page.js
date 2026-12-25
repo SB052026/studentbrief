@@ -15,6 +15,8 @@ export default function MockTestExamPage({ params }) {
   const [timeLeft, setTimeLeft] = useState(0)
   const [submitted, setSubmitted] = useState(false)
   const [attemptId, setAttemptId] = useState(null)
+  const [isGuest, setIsGuest] = useState(false)
+  const startedAtRef = useRef(Date.now())
   const [attemptResult, setAttemptResult] = useState(null)
   const [submitError, setSubmitError] = useState('')
   const submittingRef = useRef(false)
@@ -56,26 +58,33 @@ export default function MockTestExamPage({ params }) {
       const { data: testInfo } = await supabase.from('mock_tests').select('*').eq('id', testId).single()
       const { data: td } = await supabase.from('mock_tests').select('negative_marking, cut_off, total_marks').eq('id', testId).single()
       setTestData(td)
-      const { data: questionsData } = await supabase.from('mock_questions').select('*').eq('mock_test_id', testId)
+      const { data: { user } } = await supabase.auth.getUser()
+      const questionSource = user ? 'mock_questions' : 'guest_mock_questions'
+      const { data: questionsData, error: questionsError } = await supabase
+        .from(questionSource).select('*').eq('mock_test_id', testId)
+      if (questionsError) {
+        setSubmitError('Questions load नहीं हो पाए। कृपया दोबारा कोशिश करें।')
+        setLoading(false)
+        return
+      }
       if (testInfo) {
-        const { data: { user } } = await supabase.auth.getUser()
-        if (!user) {
-          setSubmitError('Student login session नहीं मिली। दोबारा login करें।')
-          setLoading(false)
-          return
+        if (user) {
+          const { data: attempt, error: attemptError } = await supabase
+            .from('mock_test_attempts')
+            .insert({ user_id: user.id, test_id: testId })
+            .select('id')
+            .single()
+          if (attemptError || !attempt?.id) {
+            console.error('Mock test attempt start failed:', attemptError?.message)
+            setSubmitError('Test tracking शुरू नहीं हो सकी। कृपया दोबारा कोशिश करें।')
+            setLoading(false)
+            return
+          }
+          setAttemptId(attempt.id)
+        } else {
+          setIsGuest(true)
+          startedAtRef.current = Date.now()
         }
-        const { data: attempt, error: attemptError } = await supabase
-          .from('mock_test_attempts')
-          .insert({ user_id: user.id, test_id: testId })
-          .select('id')
-          .single()
-        if (attemptError || !attempt?.id) {
-          console.error('Mock test attempt start failed:', attemptError?.message)
-          setSubmitError('इस test की tracking शुरू नहीं हो सकी। कृपया dashboard पर लौटकर दोबारा कोशिश करें।')
-          setLoading(false)
-          return
-        }
-        setAttemptId(attempt.id)
         setTest(testInfo)
         setTimeLeft(testInfo.duration_minutes * 60)
         const shuffled = shuffleArray(questionsData || []).map(q => ({
@@ -115,13 +124,53 @@ export default function MockTestExamPage({ params }) {
 
   async function handleSubmit() {
     if (submittingRef.current || submitted) return
-    if (!attemptId) {
-      setSubmitError('Test attempt record नहीं मिला। कृपया page refresh करके दोबारा कोशिश करें।')
-      return
-    }
     submittingRef.current = true
     setSubmitError('')
     const supabase = createClient()
+
+    if (isGuest) {
+      const { data: guestResult, error: guestError } = await supabase.rpc('grade_guest_practice', {
+        p_kind: 'mock',
+        p_test_id: testId,
+        p_answers: answers,
+      })
+      if (guestError || !guestResult) {
+        console.error('Guest mock test grading failed:', guestError?.message)
+        setSubmitError('Result calculate नहीं हो पाया। Internet connection जाँचें और दोबारा Submit करें।')
+        submittingRef.current = false
+        return
+      }
+      setQuestions(previous => previous.map(q => ({ ...q, correct_option: guestResult.correct_answers?.[q.id] || null })))
+      const result = {
+        correct_count: guestResult.correct_count,
+        wrong_count: guestResult.wrong_count,
+        skipped_count: guestResult.skipped_count,
+        total_questions: guestResult.total_questions,
+        marks_obtained: guestResult.marks_obtained,
+        max_marks: guestResult.max_marks,
+        accuracy: guestResult.accuracy,
+        duration_seconds: Math.max(0, Math.floor((Date.now() - startedAtRef.current) / 1000)),
+      }
+      setAttemptResult(result)
+      setScore(Number(result.correct_count || 0))
+      try {
+        const key = 'sb_guest_mock_attempts'
+        const pending = JSON.parse(localStorage.getItem(key) || '[]')
+        pending.push({ test_id: testId, answers, attemptId: null, created_at: new Date().toISOString() })
+        localStorage.setItem(key, JSON.stringify(pending.slice(-30)))
+      } catch (storageError) {
+        console.warn('Guest attempt could not be saved locally:', storageError)
+      }
+      setSubmitted(true)
+      submittingRef.current = false
+      return
+    }
+
+    if (!attemptId) {
+      setSubmitError('Test attempt record नहीं मिला। कृपया page refresh करके दोबारा कोशिश करें।')
+      submittingRef.current = false
+      return
+    }
     const { data: savedAttempt, error: saveError } = await supabase
       .from('mock_test_attempts')
       .update({ answers, status: 'submitted' })
@@ -138,6 +187,7 @@ export default function MockTestExamPage({ params }) {
     setAttemptResult(savedAttempt)
     setScore(Number(savedAttempt.correct_count || 0))
     setSubmitted(true)
+    submittingRef.current = false
   }
 
   function getQStatus(q, index) {
@@ -154,10 +204,10 @@ export default function MockTestExamPage({ params }) {
 
   if (loading) {
     return (
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100vh', background: '#f0f4ff' }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100vh', background: '#F8F5FB' }}>
         <div style={{ textAlign: 'center' }}>
           <div className="loader" style={{ margin: '0 auto 1rem' }}></div>
-          <p style={{ color: '#1a3c8f', fontWeight: 600, fontFamily: 'Poppins, sans-serif' }}>Loading exam...</p>
+          <p style={{ color: '#26075F', fontWeight: 600, fontFamily: 'Poppins, sans-serif' }}>Loading exam...</p>
         </div>
       </div>
     )
@@ -184,26 +234,26 @@ export default function MockTestExamPage({ params }) {
     }
 
     return (
-      <div className="sb-assessment-shell sb-assessment-result sb-mock-assessment" style={{ fontFamily: 'Poppins, sans-serif', background: '#f0f4ff', minHeight: '100vh' }}>
+      <div className="sb-assessment-shell sb-assessment-result sb-mock-assessment" style={{ fontFamily: 'Poppins, sans-serif', background: '#F8F5FB', minHeight: '100vh' }}>
         {/* Result Header */}
-        <div style={{ background: 'linear-gradient(135deg, #1a3c8f, #2952c4)', padding: '12px 20px', display: 'flex', alignItems: 'center', gap: '12px' }}>
+        <div style={{ background: 'linear-gradient(135deg, #26075F, #590981)', padding: '12px 20px', display: 'flex', alignItems: 'center', gap: '12px' }}>
           {siteSettings.logo_url && <img src={siteSettings.logo_url} alt="Logo" style={{ width: '36px', height: '36px', borderRadius: '8px' }} />}
-          <span style={{ fontWeight: 900, color: 'white', fontSize: '1.1rem' }}>Student<span style={{ color: '#f97316' }}>Brief</span></span>
+          <span style={{ fontWeight: 900, color: 'white', fontSize: '1.1rem' }}>Student<span style={{ color: '#F4640B' }}>Brief</span></span>
           <span style={{ color: 'rgba(255,255,255,0.7)', fontSize: '0.8rem', marginLeft: 'auto' }}>{test?.title}</span>
         </div>
 
         <div style={{ maxWidth: '800px', margin: '0 auto', padding: '1.5rem 1rem' }}>
           {/* Score Card */}
-          <div style={{ background: 'linear-gradient(135deg, #1a3c8f, #2952c4)', borderRadius: '16px', padding: '1.5rem', marginBottom: '1rem', textAlign: 'center', boxShadow: '0 8px 25px rgba(26,60,143,0.3)' }}>
+          <div style={{ background: 'linear-gradient(135deg, #26075F, #590981)', borderRadius: '16px', padding: '1.5rem', marginBottom: '1rem', textAlign: 'center', boxShadow: '0 8px 25px rgba(26,60,143,0.3)' }}>
             <span style={{ fontSize: '2.5rem', display: 'block', marginBottom: '0.5rem' }}>🎉</span>
             <h2 style={{ fontSize: '1.3rem', fontWeight: 900, color: 'white', marginBottom: '1rem' }}>Test Complete!</h2>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', marginBottom: '1rem' }}>
               <div style={{ background: 'rgba(255,255,255,0.1)', borderRadius: '12px', padding: '1rem' }}>
-                <div style={{ fontSize: '2rem', fontWeight: 900, color: '#f97316' }}>{score}/{questions.length}</div>
+                <div style={{ fontSize: '2rem', fontWeight: 900, color: '#F4640B' }}>{score}/{questions.length}</div>
                 <p style={{ color: 'rgba(191,219,254,0.8)', fontSize: '0.75rem' }}>Questions Correct</p>
               </div>
               <div style={{ background: 'rgba(255,255,255,0.1)', borderRadius: '12px', padding: '1rem' }}>
-                <div style={{ fontSize: '2rem', fontWeight: 900, color: '#f97316' }}>{Math.round(obtainedMarks)}/{totalMarks}</div>
+                <div style={{ fontSize: '2rem', fontWeight: 900, color: '#F4640B' }}>{Math.round(obtainedMarks)}/{totalMarks}</div>
                 <p style={{ color: 'rgba(191,219,254,0.8)', fontSize: '0.75rem' }}>Marks Obtained</p>
               </div>
             </div>
@@ -257,7 +307,7 @@ export default function MockTestExamPage({ params }) {
 
           {/* Answer Review */}
           <div style={{ background: 'white', borderRadius: '16px', padding: '1.25rem', boxShadow: '0 4px 20px rgba(0,0,0,0.06)', marginBottom: '1rem' }}>
-            <h3 style={{ fontWeight: 800, color: '#1a3c8f', fontSize: '0.95rem', marginBottom: '1rem' }}>📊 Answer Review</h3>
+            <h3 style={{ fontWeight: 800, color: '#26075F', fontSize: '0.95rem', marginBottom: '1rem' }}>📊 Answer Review</h3>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
               {questions.map((q, i) => {
                 const isCorrect = answers[q.id] === q.correct_option
@@ -276,7 +326,7 @@ export default function MockTestExamPage({ params }) {
                         {q[`option_${q.correct_option.toLowerCase()}_image`] && <img src={q[`option_${q.correct_option.toLowerCase()}_image`]} alt="correct" style={{ width: '32px', height: '24px', objectFit: 'contain', borderRadius: '4px' }} />}
                       </div>
                       {q.explanation && (
-                        <div style={{ background: 'rgba(255,255,255,0.8)', padding: '6px 8px', borderRadius: '6px', borderLeft: '3px solid #f97316' }}>
+                        <div style={{ background: 'rgba(255,255,255,0.8)', padding: '6px 8px', borderRadius: '6px', borderLeft: '3px solid #F4640B' }}>
                           <p style={{ fontSize: '0.72rem', color: '#475569', lineHeight: 1.5 }}>💡 {q.explanation}</p>
                         </div>
                       )}
@@ -287,7 +337,7 @@ export default function MockTestExamPage({ params }) {
             </div>
           </div>
 
-          <button onClick={() => router.push('/dashboard/mock-test')} style={{ width: '100%', background: 'linear-gradient(135deg, #1a3c8f, #2952c4)', color: 'white', padding: '14px', borderRadius: '12px', fontWeight: 700, border: 'none', cursor: 'pointer', fontFamily: 'Poppins, sans-serif', fontSize: '0.95rem' }}>
+          <button onClick={() => router.push('/dashboard/mock-test')} style={{ width: '100%', background: 'linear-gradient(135deg, #26075F, #590981)', color: 'white', padding: '14px', borderRadius: '12px', fontWeight: 700, border: 'none', cursor: 'pointer', fontFamily: 'Poppins, sans-serif', fontSize: '0.95rem' }}>
             ← Back to Mock Tests
           </button>
         </div>
@@ -298,17 +348,17 @@ export default function MockTestExamPage({ params }) {
   const currentQuestion = questions[currentIndex]
 
   return (
-    <div className="sb-assessment-shell sb-assessment-active sb-mock-assessment" style={{ fontFamily: 'Poppins, sans-serif', background: '#f0f4ff', minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
+    <div className="sb-assessment-shell sb-assessment-active sb-mock-assessment" style={{ fontFamily: 'Poppins, sans-serif', background: '#F8F5FB', minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
 
       {/* TOP HEADER */}
-      <div style={{ background: 'linear-gradient(135deg, #1a3c8f, #2952c4)', padding: '0 16px', height: '52px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', boxShadow: '0 2px 8px rgba(0,0,0,0.2)', position: 'sticky', top: 0, zIndex: 100 }}>
+      <div style={{ background: 'linear-gradient(135deg, #26075F, #590981)', padding: '0 16px', height: '52px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', boxShadow: '0 2px 8px rgba(0,0,0,0.2)', position: 'sticky', top: 0, zIndex: 100 }}>
         {/* Left - Logo */}
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
           {siteSettings.logo_url
             ? <img src={siteSettings.logo_url} alt="Logo" style={{ width: '32px', height: '32px', borderRadius: '8px', border: '2px solid rgba(255,255,255,0.3)' }} />
-            : <div style={{ width: '32px', height: '32px', borderRadius: '8px', background: '#f97316', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 900, color: 'white', fontSize: '0.8rem' }}>SB</div>
+            : <div style={{ width: '32px', height: '32px', borderRadius: '8px', background: '#F4640B', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 900, color: 'white', fontSize: '0.8rem' }}>SB</div>
           }
-          <span style={{ fontWeight: 900, color: 'white', fontSize: '0.9rem', display: 'none' }} className="desktop-only">Student<span style={{ color: '#f97316' }}>Brief</span></span>
+          <span style={{ fontWeight: 900, color: 'white', fontSize: '0.9rem', display: 'none' }} className="desktop-only">Student<span style={{ color: '#F4640B' }}>Brief</span></span>
         </div>
 
         {/* Center - Exam Title */}
@@ -319,7 +369,7 @@ export default function MockTestExamPage({ params }) {
 
         {/* Right - Timer + Menu */}
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <div style={{ background: timeLeft < 300 ? '#ef4444' : timeLeft < 600 ? '#f97316' : 'rgba(255,255,255,0.15)', color: 'white', padding: '5px 12px', borderRadius: '8px', fontWeight: 800, fontSize: '0.85rem', border: '1px solid rgba(255,255,255,0.2)', minWidth: '70px', textAlign: 'center' }}>
+          <div style={{ background: timeLeft < 300 ? '#ef4444' : timeLeft < 600 ? '#F4640B' : 'rgba(255,255,255,0.15)', color: 'white', padding: '5px 12px', borderRadius: '8px', fontWeight: 800, fontSize: '0.85rem', border: '1px solid rgba(255,255,255,0.2)', minWidth: '70px', textAlign: 'center' }}>
             ⏱ {formatTime(timeLeft)}
           </div>
           <button onClick={() => setShowSidebar(!showSidebar)} className="mobile-menu-btn" style={{ background: 'rgba(255,255,255,0.15)', border: '1px solid rgba(255,255,255,0.2)', color: 'white', width: '34px', height: '34px', borderRadius: '8px', cursor: 'pointer', fontSize: '1rem', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>☰</button>
@@ -395,7 +445,7 @@ export default function MockTestExamPage({ params }) {
             </div>
 
             {/* Question Numbers */}
-            <p style={{ fontSize: '0.68rem', fontWeight: 700, color: '#1a3c8f', marginBottom: '8px' }}>Questions</p>
+            <p style={{ fontSize: '0.68rem', fontWeight: 700, color: '#26075F', marginBottom: '8px' }}>Questions</p>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '5px' }}>
               {questions.map((q, index) => {
                 const status = getQStatus(q, index)
@@ -408,7 +458,7 @@ export default function MockTestExamPage({ params }) {
                 }
                 const c = colors[status]
                 return (
-                  <button key={q.id} onClick={() => { setCurrentIndex(index); setShowSidebar(false) }} style={{ width: '32px', height: '32px', borderRadius: '6px', border: index === currentIndex ? '2px solid #1a3c8f' : 'none', cursor: 'pointer', fontWeight: 700, fontSize: '0.72rem', background: c.bg, color: c.color, fontFamily: 'Poppins, sans-serif' }}>
+                  <button key={q.id} onClick={() => { setCurrentIndex(index); setShowSidebar(false) }} style={{ width: '32px', height: '32px', borderRadius: '6px', border: index === currentIndex ? '2px solid #26075F' : 'none', cursor: 'pointer', fontWeight: 700, fontSize: '0.72rem', background: c.bg, color: c.color, fontFamily: 'Poppins, sans-serif' }}>
                     {index + 1}
                   </button>
                 )
@@ -432,7 +482,7 @@ export default function MockTestExamPage({ params }) {
           <div style={{ position: 'fixed', top: '50%', left: '50%', transform: 'translate(-50%, -50%)', zIndex: 0, opacity: 0.04, pointerEvents: 'none', userSelect: 'none' }}>
             {(test?.logo_url || siteSettings.logo_url)
               ? <img src={test?.logo_url || siteSettings.logo_url} alt="" style={{ width: '280px', height: '280px', objectFit: 'contain' }} />
-              : <div style={{ fontSize: '5rem', fontWeight: 900, color: '#1a3c8f', whiteSpace: 'nowrap' }}>StudentBrief</div>
+              : <div style={{ fontSize: '5rem', fontWeight: 900, color: '#26075F', whiteSpace: 'nowrap' }}>StudentBrief</div>
             }
           </div>
 
@@ -456,8 +506,8 @@ export default function MockTestExamPage({ params }) {
                 {/* Options */}
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                   {currentQuestion.options.map((option) => (
-                    <button key={option.key} onClick={() => handleAnswer(currentQuestion.id, option.key)} style={{ textAlign: 'left', padding: '10px 12px', borderRadius: '10px', border: `2px solid ${answers[currentQuestion.id] === option.key ? '#1a3c8f' : '#e2e8f0'}`, background: answers[currentQuestion.id] === option.key ? '#dbeafe' : 'white', color: answers[currentQuestion.id] === option.key ? '#1e40af' : '#374151', fontWeight: 600, fontSize: '0.85rem', cursor: 'pointer', fontFamily: 'Poppins, sans-serif', display: 'flex', alignItems: 'center', gap: '10px', transition: 'all 0.15s', width: '100%' }}>
-                      <span style={{ width: '28px', height: '28px', borderRadius: '50%', background: answers[currentQuestion.id] === option.key ? '#1a3c8f' : '#f1f5f9', color: answers[currentQuestion.id] === option.key ? 'white' : '#64748b', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: '0.75rem', flexShrink: 0 }}>{option.key}</span>
+                    <button key={option.key} onClick={() => handleAnswer(currentQuestion.id, option.key)} style={{ textAlign: 'left', padding: '10px 12px', borderRadius: '10px', border: `2px solid ${answers[currentQuestion.id] === option.key ? '#26075F' : '#e2e8f0'}`, background: answers[currentQuestion.id] === option.key ? '#dbeafe' : 'white', color: answers[currentQuestion.id] === option.key ? '#1e40af' : '#374151', fontWeight: 600, fontSize: '0.85rem', cursor: 'pointer', fontFamily: 'Poppins, sans-serif', display: 'flex', alignItems: 'center', gap: '10px', transition: 'all 0.15s', width: '100%' }}>
+                      <span style={{ width: '28px', height: '28px', borderRadius: '50%', background: answers[currentQuestion.id] === option.key ? '#26075F' : '#f1f5f9', color: answers[currentQuestion.id] === option.key ? 'white' : '#64748b', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: '0.75rem', flexShrink: 0 }}>{option.key}</span>
                       {option.img ? (
                         <div style={{ flex: 1, display: 'flex', justifyContent: 'center', padding: '4px 0' }}>
                           <img src={option.img} alt={option.key} style={{ maxWidth: '100%', maxHeight: '80px', objectFit: 'contain' }} />
@@ -472,18 +522,18 @@ export default function MockTestExamPage({ params }) {
 
               {/* Bottom Navigation */}
               <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-                <button onClick={() => setCurrentIndex(prev => Math.max(0, prev - 1))} disabled={currentIndex === 0} style={{ flex: 1, minWidth: '80px', padding: '10px', background: 'white', color: '#1a3c8f', border: '2px solid #1a3c8f', borderRadius: '10px', fontWeight: 700, cursor: currentIndex === 0 ? 'not-allowed' : 'pointer', fontFamily: 'Poppins, sans-serif', fontSize: '0.8rem', opacity: currentIndex === 0 ? 0.4 : 1 }}>
+                <button onClick={() => setCurrentIndex(prev => Math.max(0, prev - 1))} disabled={currentIndex === 0} style={{ flex: 1, minWidth: '80px', padding: '10px', background: 'white', color: '#26075F', border: '2px solid #26075F', borderRadius: '10px', fontWeight: 700, cursor: currentIndex === 0 ? 'not-allowed' : 'pointer', fontFamily: 'Poppins, sans-serif', fontSize: '0.8rem', opacity: currentIndex === 0 ? 0.4 : 1 }}>
                   ← Previous
                 </button>
                 <button onClick={handleMarkReview} style={{ flex: 1, minWidth: '120px', padding: '10px', background: markedReview[currentQuestion.id] ? '#7c3aed' : 'white', color: markedReview[currentQuestion.id] ? 'white' : '#7c3aed', border: '2px solid #7c3aed', borderRadius: '10px', fontWeight: 700, cursor: 'pointer', fontFamily: 'Poppins, sans-serif', fontSize: '0.8rem' }}>
                   🚩 {markedReview[currentQuestion.id] ? 'Unmark' : 'Mark Review'}
                 </button>
                 {currentIndex === questions.length - 1 ? (
-                  <button onClick={handleSubmit} style={{ flex: 1, minWidth: '100px', padding: '10px', background: 'linear-gradient(135deg, #f97316, #fb923c)', color: 'white', border: 'none', borderRadius: '10px', fontWeight: 700, cursor: 'pointer', fontFamily: 'Poppins, sans-serif', fontSize: '0.8rem' }}>
+                  <button onClick={handleSubmit} style={{ flex: 1, minWidth: '100px', padding: '10px', background: 'linear-gradient(135deg, #F4640B, #FDB10D)', color: 'white', border: 'none', borderRadius: '10px', fontWeight: 700, cursor: 'pointer', fontFamily: 'Poppins, sans-serif', fontSize: '0.8rem' }}>
                     Submit ✓
                   </button>
                 ) : (
-                  <button onClick={() => setCurrentIndex(prev => Math.min(questions.length - 1, prev + 1))} style={{ flex: 1, minWidth: '100px', padding: '10px', background: 'linear-gradient(135deg, #1a3c8f, #2952c4)', color: 'white', border: 'none', borderRadius: '10px', fontWeight: 700, cursor: 'pointer', fontFamily: 'Poppins, sans-serif', fontSize: '0.8rem' }}>
+                  <button onClick={() => setCurrentIndex(prev => Math.min(questions.length - 1, prev + 1))} style={{ flex: 1, minWidth: '100px', padding: '10px', background: 'linear-gradient(135deg, #26075F, #590981)', color: 'white', border: 'none', borderRadius: '10px', fontWeight: 700, cursor: 'pointer', fontFamily: 'Poppins, sans-serif', fontSize: '0.8rem' }}>
                     Save & Next →
                   </button>
                 )}
