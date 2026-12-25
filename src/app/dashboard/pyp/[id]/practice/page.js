@@ -308,7 +308,7 @@ export default function PypPracticePage({ params }) {
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '5px' }}>
               {questions.map((q, index) => {
                 const status = getQStatus(q, index)
-                const colors = { 'answered': { bg: '#22c55e', color: 'white' }, 'review': { bg: '#7c3aed', color: 'white' }, 'review-answered': { bg: '#7c3aed', color: 'white' }, 'skipped': { bg: '#ef4444', color: 'white' }, 'unattempted': { bg: '#f1f5f9', color: '#64748b' } }
+                const colors = { 'answered': { bg: '#22c55e', color: 'white' }, 'review': { bg: '#7c3aed', color: 'white' }, 'review-answered': { bg: '#7c3aed', color: 'white' }, 'skipped': { bg: '#ef4444', color: 'white' }, 'unattempted': { bg: '#F8F5FB', color: '#64748b' } }
                 const c = colors[status]
                 return (
                   <button key={q.id} onClick={() => { setCurrentIndex(index); setShowSidebar(false) }} style={{ width: '32px', height: '32px', borderRadius: '6px', border: index === currentIndex ? '2px solid #26075F' : 'none', cursor: 'pointer', fontWeight: 700, fontSize: '0.72rem', background: c.bg, color: c.color, fontFamily: 'Poppins, sans-serif' }}>
@@ -353,7 +353,7 @@ export default function PypPracticePage({ params }) {
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                   {currentQuestion.options.map((option) => (
                     <button key={option.key} onClick={() => handleAnswer(currentQuestion.id, option.key)} style={{ textAlign: 'left', padding: '12px 14px', borderRadius: '10px', border: `2px solid ${answers[currentQuestion.id] === option.key ? '#26075F' : '#e2e8f0'}`, background: answers[currentQuestion.id] === option.key ? '#dbeafe' : 'white', color: answers[currentQuestion.id] === option.key ? '#1e40af' : '#374151', fontWeight: 600, fontSize: '0.85rem', cursor: 'pointer', fontFamily: 'Poppins, sans-serif', display: 'flex', alignItems: 'center', gap: '10px', transition: 'all 0.15s' }}>
-                      <span style={{ width: '26px', height: '26px', borderRadius: '50%', background: answers[currentQuestion.id] === option.key ? '#26075F' : '#f1f5f9', color: answers[currentQuestion.id] === option.key ? 'white' : '#64748b', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: '0.75rem', flexShrink: 0 }}>{option.key}</span>
+                      <span style={{ width: '26px', height: '26px', borderRadius: '50%', background: answers[currentQuestion.id] === option.key ? '#26075F' : '#F8F5FB', color: answers[currentQuestion.id] === option.key ? 'white' : '#64748b', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: '0.75rem', flexShrink: 0 }}>{option.key}</span>
                       <span style={{ flex: 1 }}>{option.value}</span>
                       {option.img && <img src={option.img} alt={option.key} style={{ width: '36px', height: '28px', objectFit: 'contain', borderRadius: '4px' }} />}
                     </button>
