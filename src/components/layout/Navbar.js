@@ -132,8 +132,8 @@ export default function Navbar() {
     if (item.type === 'result') return `/results/${item.section}/${item.id}`
     if (item.type === 'answerkey') return `/answerkey/${item.section}/${item.id}`
     if (item.type === 'admitcard') return `/admitcard/${item.section}/${item.id}`
-    if (item.type === 'mock_test') return `/dashboard/mock-test/instructions?id=${item.id}&title=${encodeURIComponent(item.title)}`
-    if (item.type === 'pyp') return `/dashboard/pyp`
+    if (item.type === 'mock_test') return `/mock-test`
+    if (item.type === 'pyp') return `/pyqs`
     return `/${item.section}`
   }
 
