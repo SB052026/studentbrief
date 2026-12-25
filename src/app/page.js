@@ -4,6 +4,7 @@ import { createClient } from '@/lib/supabase/client'
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import Footer from '@/components/layout/Footer'
+import Navbar from '@/components/layout/Navbar'
 
 export default function Home() {
   const [pageLoading, setPageLoading] = useState(true)
@@ -44,6 +45,7 @@ export default function Home() {
 
   return (
     <div className="page-wrapper home-page">
+      <Navbar />
 
       {/* HERO SECTION */}
       <section style={{
