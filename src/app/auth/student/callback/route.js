@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 
-const PROFILE_FIELDS = 'name,mobile,age,education,state,district,interested_jobs'
+const PROFILE_FIELDS = 'name,mobile,age,education,state,district,interested_jobs,role'
 
 function hasCompleteProfile(profile) {
   if (!profile) return false
@@ -41,5 +41,5 @@ export async function GET(request) {
     return NextResponse.redirect(new URL('/login?error=profile', url.origin))
   }
 
-  return NextResponse.redirect(new URL(hasCompleteProfile(profile) ? '/dashboard/mock-test' : '/complete-profile', url.origin))
+  if (profile?.role && profile.role !== 'student') {\n    await supabase.auth.signOut()\n    return NextResponse.redirect(new URL('/login?error=wrong-role', url.origin))\n  }\n\n  return NextResponse.redirect(new URL(hasCompleteProfile(profile) ? '/dashboard/mock-test' : '/complete-profile', url.origin))
 }
