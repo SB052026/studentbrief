@@ -27,7 +27,7 @@ export async function GET(request) {
   }
 
   const { data: { user }, error: userError } = await supabase.auth.getUser()
-  if (userError || !user?.id || !user.email) {
+  if (userError || !user?.id || !user.email || user.app_metadata?.provider !== 'google') {
     await supabase.auth.signOut()
     return NextResponse.redirect(new URL('/login?error=account', url.origin))
   }
