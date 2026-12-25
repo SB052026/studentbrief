@@ -29,7 +29,7 @@ export default function CompleteProfilePage() {
       if (profileError) {
         if (active) setError('Profile load नहीं हो पाई। दोबारा कोशिश करें।')
       } else if (existing && ['name','mobile','age','education','state','district','interested_jobs'].every(k => String(existing[k] ?? '').trim())) {
-        router.replace('/dashboard/mock-test')
+        router.replace('/dashboard')
         return
       } else if (active && existing) {
         setForm({ ...initialForm, ...existing, age: existing.age ? String(existing.age) : '' })
@@ -89,7 +89,7 @@ export default function CompleteProfilePage() {
         : supabase.from('users').insert(payload)
       const { error: saveError } = await query
       if (saveError) throw saveError
-      router.replace('/dashboard/mock-test')
+      router.replace('/dashboard')
       router.refresh()
     } catch (err) {
       console.error('Profile save failed:', err)

@@ -1,8 +1,8 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
-import { shuffleArray, calculateScore, formatTime } from '@/lib/utils'
+import { shuffleArray, formatTime } from '@/lib/utils'
 import { useRouter } from 'next/navigation'
 
 export default function MockTestExamPage({ params }) {
@@ -14,6 +14,10 @@ export default function MockTestExamPage({ params }) {
   const [markedReview, setMarkedReview] = useState({})
   const [timeLeft, setTimeLeft] = useState(0)
   const [submitted, setSubmitted] = useState(false)
+  const [attemptId, setAttemptId] = useState(null)
+  const [attemptResult, setAttemptResult] = useState(null)
+  const [submitError, setSubmitError] = useState('')
+  const submittingRef = useRef(false)
   const [score, setScore] = useState(0)
   const [selectedCategory, setSelectedCategory] = useState('General')
   const [testData, setTestData] = useState(null)
@@ -54,6 +58,24 @@ export default function MockTestExamPage({ params }) {
       setTestData(td)
       const { data: questionsData } = await supabase.from('mock_questions').select('*').eq('mock_test_id', testId)
       if (testInfo) {
+        const { data: { user } } = await supabase.auth.getUser()
+        if (!user) {
+          setSubmitError('Student login session नहीं मिली। दोबारा login करें।')
+          setLoading(false)
+          return
+        }
+        const { data: attempt, error: attemptError } = await supabase
+          .from('mock_test_attempts')
+          .insert({ user_id: user.id, test_id: testId })
+          .select('id')
+          .single()
+        if (attemptError || !attempt?.id) {
+          console.error('Mock test attempt start failed:', attemptError?.message)
+          setSubmitError('इस test की tracking शुरू नहीं हो सकी। कृपया dashboard पर लौटकर दोबारा कोशिश करें।')
+          setLoading(false)
+          return
+        }
+        setAttemptId(attempt.id)
         setTest(testInfo)
         setTimeLeft(testInfo.duration_minutes * 60)
         const shuffled = shuffleArray(questionsData || []).map(q => ({
@@ -91,9 +113,30 @@ export default function MockTestExamPage({ params }) {
     setMarkedReview(prev => ({ ...prev, [questions[currentIndex].id]: !prev[questions[currentIndex].id] }))
   }
 
-  function handleSubmit() {
-    const finalScore = calculateScore(questions, answers)
-    setScore(finalScore)
+  async function handleSubmit() {
+    if (submittingRef.current || submitted) return
+    if (!attemptId) {
+      setSubmitError('Test attempt record नहीं मिला। कृपया page refresh करके दोबारा कोशिश करें।')
+      return
+    }
+    submittingRef.current = true
+    setSubmitError('')
+    const supabase = createClient()
+    const { data: savedAttempt, error: saveError } = await supabase
+      .from('mock_test_attempts')
+      .update({ answers, status: 'submitted' })
+      .eq('id', attemptId)
+      .eq('status', 'in_progress')
+      .select('id,correct_count,wrong_count,skipped_count,total_questions,marks_obtained,max_marks,accuracy,duration_seconds,submitted_at')
+      .single()
+    if (saveError || !savedAttempt) {
+      console.error('Mock test submission failed:', saveError?.message)
+      setSubmitError('Result save नहीं हो पाया। Internet connection जाँचकर Submit दोबारा करें।')
+      submittingRef.current = false
+      return
+    }
+    setAttemptResult(savedAttempt)
+    setScore(Number(savedAttempt.correct_count || 0))
     setSubmitted(true)
   }
 
@@ -124,11 +167,10 @@ export default function MockTestExamPage({ params }) {
     const correctAnswers = questions.filter(q => answers[q.id] === q.correct_option)
     const wrongAnswers = questions.filter(q => answers[q.id] && answers[q.id] !== q.correct_option)
     const skipped = questions.filter(q => !answers[q.id])
-    const percentage = Math.round((score / questions.length) * 100)
     const marksPerQ = testData?.total_marks ? testData.total_marks / questions.length : 1
-    const obtainedMarks = testData?.negative_marking > 0
+    const obtainedMarks = attemptResult ? Number(attemptResult.marks_obtained || 0) : (testData?.negative_marking > 0
       ? (score * marksPerQ) - (wrongAnswers.length * testData.negative_marking * marksPerQ)
-      : score * marksPerQ
+      : score * marksPerQ)
     const totalMarks = testData?.total_marks || questions.length
 
     function getAnswerText(q, key) {
@@ -194,6 +236,8 @@ export default function MockTestExamPage({ params }) {
               </div>
             )}
           </div>
+
+          {attemptResult && <p style={{ color: '#64748b', fontSize: '0.8rem', marginBottom: '1rem', textAlign: 'center' }}>Time spent: {formatTime(attemptResult.duration_seconds || 0)} · Accuracy: {attemptResult.accuracy}%</p>}
 
           {/* Summary */}
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '0.75rem', marginBottom: '1rem' }}>
@@ -391,6 +435,8 @@ export default function MockTestExamPage({ params }) {
               : <div style={{ fontSize: '5rem', fontWeight: 900, color: '#1a3c8f', whiteSpace: 'nowrap' }}>StudentBrief</div>
             }
           </div>
+
+          {submitError && <div role="alert" style={{ background: '#fff7ed', color: '#9a3412', border: '1px solid #fed7aa', borderRadius: 10, padding: 12, marginBottom: 12, fontSize: 13 }}>{submitError}</div>}
 
           {currentQuestion && (
             <div style={{ position: 'relative', zIndex: 1 }}>

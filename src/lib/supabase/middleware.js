@@ -67,6 +67,13 @@ export async function updateSession(request) {
   }
 
   if (isStudentRoute) {
+    if (isAdmin) {
+      const destination = request.nextUrl.clone()
+      destination.pathname = '/admin'
+      destination.search = ''
+      return redirectWithCookies(destination, response)
+    }
+
     if (error || !user || user.app_metadata?.provider !== 'google') {
       const destination = request.nextUrl.clone()
       destination.pathname = '/login'

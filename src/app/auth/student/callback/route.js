@@ -27,6 +27,10 @@ export async function GET(request) {
   }
 
   const { data: { user }, error: userError } = await supabase.auth.getUser()
+  const configuredAdmin = process.env.ADMIN_EMAIL?.trim().toLowerCase()
+  if (!userError && user?.email && configuredAdmin && user.email.toLowerCase() === configuredAdmin) {
+    return NextResponse.redirect(new URL('/admin', url.origin))
+  }
   if (userError || !user?.id || !user.email || user.app_metadata?.provider !== 'google') {
     await supabase.auth.signOut()
     return NextResponse.redirect(new URL('/login?error=account', url.origin))
@@ -48,5 +52,5 @@ export async function GET(request) {
     return NextResponse.redirect(new URL('/login?error=wrong-role', url.origin))
   }
 
-  return NextResponse.redirect(new URL(hasCompleteProfile(profile) ? '/dashboard/mock-test' : '/complete-profile', url.origin))
+  return NextResponse.redirect(new URL(hasCompleteProfile(profile) ? '/dashboard' : '/complete-profile', url.origin))
 }

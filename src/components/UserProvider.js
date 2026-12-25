@@ -67,14 +67,23 @@ export function UserProvider({ children }) {
       })
     })
 
-    return () => {
+    async function signOut() {
+    const supabase = createClient()
+    const { error } = await supabase.auth.signOut({ scope: 'local' })
+    if (error) throw error
+    setUser(null)
+    setDbUser(null)
+    setLoading(false)
+  }
+
+  return () => {
       mounted = false
       subscription.unsubscribe()
     }
   }, [])
 
   return (
-    <UserContext.Provider value={{ user, dbUser, loading }}>
+    <UserContext.Provider value={{ user, dbUser, loading, signOut }}>
       {children}
     </UserContext.Provider>
   )
