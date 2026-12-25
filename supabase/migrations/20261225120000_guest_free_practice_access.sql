@@ -21,7 +21,7 @@ grant select on public.mock_tests, public.pyp to anon, authenticated;
 
 create or replace view public.guest_mock_questions as
 select id, mock_test_id, question, option_a, option_b, option_c, option_d,
-       created_at, explanation, question_image,
+       created_at, question_image,
        option_a_image, option_b_image, option_c_image, option_d_image
 from public.mock_questions;
 
@@ -51,7 +51,7 @@ declare
   v_correct_answers jsonb := '{}'::jsonb;
   v_max_marks numeric := 0;
 begin
-  if p_kind not in ('mock', 'pyp')
+  if p_kind is null or p_kind not in ('mock', 'pyp')
      or p_test_id is null
      or jsonb_typeof(coalesce(p_answers, '{}'::jsonb)) <> 'object'
      or pg_column_size(coalesce(p_answers, '{}'::jsonb)) > 32768 then
