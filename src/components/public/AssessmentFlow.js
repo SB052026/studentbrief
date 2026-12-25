@@ -17,13 +17,13 @@ export function FlowHeading({ title, subtitle, backHref, backLabel = 'Back' }) {
   </header>
 }
 
-export function LevelQuestionGrid({ flow, counts = [20,40,100], base = '/test-instructions' }) {
+export function LevelQuestionGrid({ flow, counts = [20,40,100], base = '/test-instructions', backHref = '/mock-test' }) {
   const levels = ['Easy','Moderate','Hard']
   return <section className="assessment-options">
     <h2>Choose Level</h2>
     <div className="assessment-level-grid">{levels.map(level => <div className="assessment-option-group" key={level}>
       <strong>{level}</strong>
-      <div className="assessment-count-grid">{counts.map(count => <Link key={count} href={`${base}?flow=${encodeURIComponent(flow)}&level=${encodeURIComponent(level.toLowerCase())}&questions=${count}`}>{count} Questions</Link>)}</div>
+      <div className="assessment-count-grid">{counts.map(count => <Link key={count} href={`${base}?flow=${encodeURIComponent(flow)}&level=${encodeURIComponent(level.toLowerCase())}&questions=${count}&back=${encodeURIComponent(backHref)}`}>{count} Questions</Link>)}</div>
     </div>)}</div>
   </section>
 }
