@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { createServerClient } from '@supabase/ssr'
 
-const PROFILE_FIELDS = 'name,mobile,age,education,state,district,interested_jobs'
+const PROFILE_FIELDS = 'name,mobile,age,education,state,district,interested_jobs,role'
 
 function isProfileComplete(profile) {
   if (!profile) return false
@@ -40,7 +40,7 @@ export async function middleware(request) {
     .eq('id', user.id)
     .maybeSingle()
 
-  if (profileError || !isProfileComplete(profile)) {
+  if (profileError || profile?.role !== 'student' || !isProfileComplete(profile)) {
     return NextResponse.redirect(new URL('/complete-profile', request.url))
   }
 
