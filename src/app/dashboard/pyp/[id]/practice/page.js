@@ -15,6 +15,7 @@ export default function PypPracticePage({ params }) {
   const [submitted, setSubmitted] = useState(false)
   const [score, setScore] = useState(0)
   const [isGuest, setIsGuest] = useState(false)
+  const [guestResult, setGuestResult] = useState(null)
   const [loading, setLoading] = useState(true)
   const [timeLeft, setTimeLeft] = useState(1800)
   const [siteSettings, setSiteSettings] = useState({ logo_url: '' })
@@ -95,7 +96,7 @@ export default function PypPracticePage({ params }) {
         console.error('Guest PYP grading failed:', error?.message)
         return
       }
-      setQuestions(previous => previous.map(q => ({ ...q, correct_option: result.correct_answers?.[q.id] || null })))
+      setGuestResult(result)
       setScore(Number(result.correct_count || 0))
       try {
         const key = 'sb_guest_pyp_history'
@@ -148,9 +149,9 @@ export default function PypPracticePage({ params }) {
   }
 
   if (submitted) {
-    const correctAnswers = questions.filter(q => answers[q.id] === q.correct_option)
-    const wrongAnswers = questions.filter(q => answers[q.id] && answers[q.id] !== q.correct_option)
-    const skipped = questions.filter(q => !answers[q.id])
+    const correctAnswers = isGuest ? Array(score).fill(null) : questions.filter(q => answers[q.id] === q.correct_option)
+    const wrongAnswers = isGuest ? Array(Number(guestResult?.wrong_count || 0)).fill(null) : questions.filter(q => answers[q.id] && answers[q.id] !== q.correct_option)
+    const skipped = isGuest ? Array(Number(guestResult?.skipped_count || 0)).fill(null) : questions.filter(q => !answers[q.id])
     const obtainedMarks = Math.round(score * marksPerQ)
 
     function getAnswerText(q, key) {
@@ -202,7 +203,7 @@ export default function PypPracticePage({ params }) {
             </div>
           </div>
 
-          <div style={{ background: 'white', borderRadius: '16px', padding: '1.25rem', boxShadow: '0 4px 20px rgba(0,0,0,0.06)', marginBottom: '1rem' }}>
+          {!isGuest && (<div style={{ background: 'white', borderRadius: '16px', padding: '1.25rem', boxShadow: '0 4px 20px rgba(0,0,0,0.06)', marginBottom: '1rem' }}>
             <h3 style={{ fontWeight: 800, color: '#26075F', fontSize: '0.95rem', marginBottom: '1rem' }}>📊 Answer Review</h3>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
               {questions.map((q, i) => {
@@ -231,7 +232,7 @@ export default function PypPracticePage({ params }) {
                 )
               })}
             </div>
-          </div>
+          </div>)}
 
           <button onClick={() => router.push('/dashboard/pyp')} style={{ width: '100%', background: 'linear-gradient(135deg, #26075F, #590981)', color: 'white', padding: '14px', borderRadius: '12px', fontWeight: 700, border: 'none', cursor: 'pointer', fontFamily: 'Poppins, sans-serif', fontSize: '0.95rem' }}>
             ← Back to PYP
