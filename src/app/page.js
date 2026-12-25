@@ -155,7 +155,7 @@ export default function Home() {
               </div>
             </Link>
 
-            <Link href="/dashboard/mock-test" style={{ textDecoration: 'none' }}>
+            <Link href="/mock-test" style={{ textDecoration: 'none' }}>
               <div style={{ background: 'linear-gradient(135deg, #7c3aed, #9c5cf0)' }} className="home-card">
                 <div className="home-card-icon">📝</div>
                 <h3 style={{ fontWeight: 800, color: 'white', fontSize: '0.85rem', marginBottom: '2px' }}>Mock Test</h3>
@@ -165,7 +165,7 @@ export default function Home() {
               </div>
             </Link>
 
-            <Link href="/dashboard/pyp" style={{ textDecoration: 'none' }}>
+            <Link href="/pyqs" style={{ textDecoration: 'none' }}>
               <div style={{ background: 'linear-gradient(135deg, #0891b2, #06b6d4)' }} className="home-card">
                 <div className="home-card-icon">📄</div>
                 <h3 style={{ fontWeight: 800, color: 'white', fontSize: '0.85rem', marginBottom: '2px' }}>PYP</h3>
