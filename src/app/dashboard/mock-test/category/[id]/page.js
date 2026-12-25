@@ -27,7 +27,7 @@ export default function MockSubCategoryPage({ params }) {
   return (
     <div className="page-wrapper">
       <Navbar />
-      <main style={{ flex: 1, maxWidth: '900px', margin: '0 auto', width: '100%', padding: '1.5rem 1rem' }}>
+      <main className="sb-assessment-list" style={{ flex: 1, maxWidth: '900px', margin: '0 auto', width: '100%', padding: '1.5rem 1rem' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.75rem', marginBottom: '1rem' }}>
           <Link href="/dashboard/mock-test" style={{ color: '#1a3c8f', textDecoration: 'none' }}>Mock Test</Link>
           <span style={{ color: '#94a3b8' }}>→</span>

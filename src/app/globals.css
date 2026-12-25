@@ -1060,3 +1060,66 @@ button, a, input, select, textarea {
   .sb-assessment-list { padding: 18px 12px !important; }
   .sb-assessment-active .desktop-sidebar-pyp { max-width: min(280px, 86vw) !important; }
 }
+
+
+/* PDF-aligned admin workspace, shared across admin routes */
+.sb-admin-shell {
+  background: #f5f7fa !important;
+  color: #172b45 !important;
+}
+.sb-admin-shell > nav {
+  background: #142b49 !important;
+  border-bottom: 3px solid #e97836 !important;
+  box-shadow: 0 2px 10px rgba(20,43,73,.1) !important;
+}
+.sb-admin-shell > nav button {
+  border-radius: 8px !important;
+}
+.sb-admin-shell .admin-sidebar {
+  background: #fff !important;
+  border-right: 1px solid #e1e7ef !important;
+}
+.sb-admin-shell .admin-sidebar a {
+  transition: background-color .15s ease, color .15s ease;
+}
+.sb-admin-shell main {
+  background: #f5f7fa !important;
+}
+.sb-admin-shell main h1,
+.sb-admin-shell main h2,
+.sb-admin-shell main h3 {
+  color: #142b49 !important;
+}
+.sb-admin-shell main [style*="boxShadow"] {
+  border: 1px solid #e1e7ef !important;
+  box-shadow: 0 3px 12px rgba(20,43,73,.045) !important;
+}
+.sb-admin-shell main input,
+.sb-admin-shell main select,
+.sb-admin-shell main textarea {
+  border-color: #d9e1eb !important;
+  border-radius: 8px !important;
+}
+.sb-admin-shell main button {
+  border-radius: 8px;
+}
+.sb-admin-login {
+  background: #f5f7fa !important;
+  font-family: 'Poppins', 'Noto Sans Devanagari', sans-serif !important;
+}
+.sb-admin-login > section {
+  max-width: 420px !important;
+  border: 1px solid #e1e7ef !important;
+  border-top: 3px solid #e97836 !important;
+  border-radius: 12px !important;
+  box-shadow: 0 8px 28px rgba(20,43,73,.07) !important;
+}
+.sb-admin-login h1 { color: #142b49 !important; }
+.sb-admin-login button {
+  background: #142b49 !important;
+  border-radius: 8px !important;
+}
+@media (max-width: 767px) {
+  .sb-admin-shell main { padding: 16px 12px !important; }
+  .sb-admin-shell .admin-sidebar { display: none !important; }
+}
