@@ -93,7 +93,7 @@ export default function PYPInstructionsPage({ params }) {
   return (
     <div className="page-wrapper">
       <Navbar />
-      <main style={{ flex: 1, maxWidth: '700px', margin: '0 auto', width: '100%', padding: '1.5rem 1rem' }}>
+      <main className="sb-assessment-instructions" style={{ flex: 1, maxWidth: '700px', margin: '0 auto', width: '100%', padding: '1.5rem 1rem' }}>
         <div style={{ background: 'linear-gradient(135deg, #0891b2, #06b6d4)', borderRadius: '16px', padding: '1.25rem', marginBottom: '1rem' }}>
           <h1 style={{ fontSize: '1.2rem', fontWeight: 900, color: 'white', marginBottom: '4px' }}>{pyp?.exam_name}</h1>
           <span style={{ background: 'rgba(255,255,255,0.2)', color: 'white', padding: '3px 10px', borderRadius: '9999px', fontSize: '0.72rem', fontWeight: 700 }}>📄 Previous Year Paper</span>

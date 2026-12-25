@@ -138,7 +138,7 @@ export default function PypPracticePage({ params }) {
     }
 
     return (
-      <div style={{ fontFamily: 'Poppins, sans-serif', background: '#f0f4ff', minHeight: '100vh' }}>
+      <div className="sb-assessment-shell sb-assessment-result sb-pyp-assessment" style={{ fontFamily: 'Poppins, sans-serif', background: '#f0f4ff', minHeight: '100vh' }}>
         <div style={{ background: 'linear-gradient(135deg, #1a3c8f, #2952c4)', padding: '12px 20px', display: 'flex', alignItems: 'center', gap: '12px' }}>
           {(paper?.logo_url || siteSettings.logo_url) && <img src={paper?.logo_url || siteSettings.logo_url} alt="Logo" style={{ width: '36px', height: '36px', borderRadius: '8px', objectFit: 'cover' }} />}
           <span style={{ fontWeight: 900, color: 'white', fontSize: '1.1rem' }}>Student<span style={{ color: '#f97316' }}>Brief</span></span>
@@ -218,7 +218,7 @@ export default function PypPracticePage({ params }) {
   const currentQuestion = questions[currentIndex]
 
   return (
-    <div style={{ fontFamily: 'Poppins, sans-serif', background: '#f0f4ff', minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
+    <div className="sb-assessment-shell sb-assessment-active sb-pyp-assessment" style={{ fontFamily: 'Poppins, sans-serif', background: '#f0f4ff', minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
       {/* TOP HEADER */}
       <div style={{ background: 'linear-gradient(135deg, #1a3c8f, #2952c4)', padding: '0 16px', height: '52px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', boxShadow: '0 2px 8px rgba(0,0,0,0.2)', position: 'sticky', top: 0, zIndex: 100 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
@@ -301,7 +301,7 @@ export default function PypPracticePage({ params }) {
         {showSidebar && <div onClick={() => setShowSidebar(false)} className="mobile-overlay-pyp" style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.3)', zIndex: 98, top: '52px' }} />}
 
         {/* MAIN QUESTION AREA */}
-        <div style={{ flex: 1, padding: '16px', maxWidth: '800px', margin: '0 auto', width: '100%', position: 'relative' }}>
+        <div className="sb-question-stage" style={{ flex: 1, padding: '16px', maxWidth: '800px', margin: '0 auto', width: '100%', position: 'relative' }}>
           {/* Watermark */}
           <div style={{ position: 'fixed', top: '50%', left: '50%', transform: 'translate(-50%, -50%)', zIndex: 0, opacity: 0.04, pointerEvents: 'none', userSelect: 'none' }}>
             {(paper?.logo_url || siteSettings.logo_url)

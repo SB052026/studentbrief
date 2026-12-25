@@ -93,7 +93,7 @@ function InstructionsContent() {
   )
 
   return (
-    <main style={{ flex: 1, maxWidth: '700px', margin: '0 auto', width: '100%', padding: '1.5rem 1rem' }}>
+    <main className="sb-assessment-instructions" style={{ flex: 1, maxWidth: '700px', margin: '0 auto', width: '100%', padding: '1.5rem 1rem' }}>
       <div style={{ background: 'linear-gradient(135deg, #1a3c8f, #2952c4)', borderRadius: '16px', padding: '1.25rem', marginBottom: '1rem' }}>
         <h1 style={{ fontSize: '1.2rem', fontWeight: 900, color: 'white', marginBottom: '4px' }}>{testTitle || test?.title}</h1>
         <div style={{ display: 'flex', gap: '1rem', marginTop: '0.5rem' }}>
