@@ -14,6 +14,7 @@ export default function PypPracticePage({ params }) {
   const [markedReview, setMarkedReview] = useState({})
   const [submitted, setSubmitted] = useState(false)
   const [score, setScore] = useState(0)
+  const [isGuest, setIsGuest] = useState(false)
   const [loading, setLoading] = useState(true)
   const [timeLeft, setTimeLeft] = useState(1800)
   const [siteSettings, setSiteSettings] = useState({ logo_url: '' })
@@ -41,7 +42,11 @@ export default function PypPracticePage({ params }) {
       setPypId(resolvedParams.id)
       const supabase = createClient()
       const { data: paperData } = await supabase.from('pyp').select('*').eq('id', resolvedParams.id).single()
-      const { data: questionsData } = await supabase.from('pyp_questions').select('*').eq('pyp_id', resolvedParams.id)
+      const { data: { user } } = await supabase.auth.getUser()
+      setIsGuest(!user)
+      const questionSource = user ? 'pyp_questions' : 'guest_pyp_questions'
+      const { data: questionsData, error: questionsError } = await supabase.from(questionSource).select('*').eq('pyp_id', resolvedParams.id)
+      if (questionsError) console.error('PYP questions load failed:', questionsError.message)
       setPaper(paperData)
       if (paperData?.total_marks) setTimeLeft(paperData.total_marks * 60 / 100 * 60)
       const shuffled = shuffleArray(questionsData || []).map(q => ({
@@ -78,9 +83,30 @@ export default function PypPracticePage({ params }) {
     setMarkedReview(prev => ({ ...prev, [questions[currentIndex].id]: !prev[questions[currentIndex].id] }))
   }
 
-  function handleSubmit() {
-    const finalScore = calculateScore(questions, answers)
-    setScore(finalScore)
+  async function handleSubmit() {
+    if (isGuest) {
+      const supabase = createClient()
+      const { data: result, error } = await supabase.rpc('grade_guest_practice', {
+        p_kind: 'pyp',
+        p_test_id: pypId,
+        p_answers: answers,
+      })
+      if (error || !result) {
+        console.error('Guest PYP grading failed:', error?.message)
+        return
+      }
+      setQuestions(previous => previous.map(q => ({ ...q, correct_option: result.correct_answers?.[q.id] || null })))
+      setScore(Number(result.correct_count || 0))
+      try {
+        const key = 'sb_guest_pyp_history'
+        const history = JSON.parse(localStorage.getItem(key) || '[]')
+        history.push({ pyp_id: pypId, answers, created_at: new Date().toISOString() })
+        localStorage.setItem(key, JSON.stringify(history.slice(-30)))
+      } catch {}
+    } else {
+      const finalScore = calculateScore(questions, answers)
+      setScore(finalScore)
+    }
     setSubmitted(true)
   }
 
@@ -100,10 +126,10 @@ export default function PypPracticePage({ params }) {
 
   if (loading) {
     return (
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100vh', background: '#f0f4ff' }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100vh', background: '#F8F5FB' }}>
         <div style={{ textAlign: 'center' }}>
           <div className="loader" style={{ margin: '0 auto 1rem' }}></div>
-          <p style={{ color: '#1a3c8f', fontWeight: 600, fontFamily: 'Poppins, sans-serif' }}>Loading paper...</p>
+          <p style={{ color: '#26075F', fontWeight: 600, fontFamily: 'Poppins, sans-serif' }}>Loading paper...</p>
         </div>
       </div>
     )
@@ -111,11 +137,11 @@ export default function PypPracticePage({ params }) {
 
   if (questions.length === 0) {
     return (
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100vh', background: '#f0f4ff', fontFamily: 'Poppins, sans-serif' }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100vh', background: '#F8F5FB', fontFamily: 'Poppins, sans-serif' }}>
         <div style={{ textAlign: 'center' }}>
           <span style={{ fontSize: '3rem', display: 'block', marginBottom: '1rem' }}>📄</span>
-          <h2 style={{ fontWeight: 800, color: '#1a3c8f', marginBottom: '0.5rem' }}>No Questions Available</h2>
-          <button onClick={() => router.push('/dashboard/pyp')} style={{ background: '#1a3c8f', color: 'white', padding: '12px 28px', borderRadius: '12px', fontWeight: 700, border: 'none', cursor: 'pointer', fontFamily: 'Poppins, sans-serif', marginTop: '1rem' }}>← Back to PYP</button>
+          <h2 style={{ fontWeight: 800, color: '#26075F', marginBottom: '0.5rem' }}>No Questions Available</h2>
+          <button onClick={() => router.push('/dashboard/pyp')} style={{ background: '#26075F', color: 'white', padding: '12px 28px', borderRadius: '12px', fontWeight: 700, border: 'none', cursor: 'pointer', fontFamily: 'Poppins, sans-serif', marginTop: '1rem' }}>← Back to PYP</button>
         </div>
       </div>
     )
@@ -138,24 +164,24 @@ export default function PypPracticePage({ params }) {
     }
 
     return (
-      <div className="sb-assessment-shell sb-assessment-result sb-pyp-assessment" style={{ fontFamily: 'Poppins, sans-serif', background: '#f0f4ff', minHeight: '100vh' }}>
-        <div style={{ background: 'linear-gradient(135deg, #1a3c8f, #2952c4)', padding: '12px 20px', display: 'flex', alignItems: 'center', gap: '12px' }}>
+      <div className="sb-assessment-shell sb-assessment-result sb-pyp-assessment" style={{ fontFamily: 'Poppins, sans-serif', background: '#F8F5FB', minHeight: '100vh' }}>
+        <div style={{ background: 'linear-gradient(135deg, #26075F, #590981)', padding: '12px 20px', display: 'flex', alignItems: 'center', gap: '12px' }}>
           {(paper?.logo_url || siteSettings.logo_url) && <img src={paper?.logo_url || siteSettings.logo_url} alt="Logo" style={{ width: '36px', height: '36px', borderRadius: '8px', objectFit: 'cover' }} />}
-          <span style={{ fontWeight: 900, color: 'white', fontSize: '1.1rem' }}>Student<span style={{ color: '#f97316' }}>Brief</span></span>
+          <span style={{ fontWeight: 900, color: 'white', fontSize: '1.1rem' }}>Student<span style={{ color: '#F4640B' }}>Brief</span></span>
           <span style={{ color: 'rgba(255,255,255,0.7)', fontSize: '0.8rem', marginLeft: 'auto' }}>{paper?.exam_name}</span>
         </div>
 
         <div style={{ maxWidth: '800px', margin: '0 auto', padding: '1.5rem 1rem' }}>
-          <div style={{ background: 'linear-gradient(135deg, #1a3c8f, #2952c4)', borderRadius: '16px', padding: '1.5rem', marginBottom: '1rem', textAlign: 'center', boxShadow: '0 8px 25px rgba(26,60,143,0.3)' }}>
+          <div style={{ background: 'linear-gradient(135deg, #26075F, #590981)', borderRadius: '16px', padding: '1.5rem', marginBottom: '1rem', textAlign: 'center', boxShadow: '0 8px 25px rgba(26,60,143,0.3)' }}>
             <span style={{ fontSize: '2.5rem', display: 'block', marginBottom: '0.5rem' }}>🎉</span>
             <h2 style={{ fontSize: '1.3rem', fontWeight: 900, color: 'white', marginBottom: '1rem' }}>Practice Complete!</h2>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
               <div style={{ background: 'rgba(255,255,255,0.1)', borderRadius: '12px', padding: '1rem' }}>
-                <div style={{ fontSize: '2rem', fontWeight: 900, color: '#f97316' }}>{score}/{questions.length}</div>
+                <div style={{ fontSize: '2rem', fontWeight: 900, color: '#F4640B' }}>{score}/{questions.length}</div>
                 <p style={{ color: 'rgba(191,219,254,0.8)', fontSize: '0.75rem' }}>Questions Correct</p>
               </div>
               <div style={{ background: 'rgba(255,255,255,0.1)', borderRadius: '12px', padding: '1rem' }}>
-                <div style={{ fontSize: '2rem', fontWeight: 900, color: '#f97316' }}>{obtainedMarks}/{totalMarks}</div>
+                <div style={{ fontSize: '2rem', fontWeight: 900, color: '#F4640B' }}>{obtainedMarks}/{totalMarks}</div>
                 <p style={{ color: 'rgba(191,219,254,0.8)', fontSize: '0.75rem' }}>Marks Obtained</p>
               </div>
             </div>
@@ -177,7 +203,7 @@ export default function PypPracticePage({ params }) {
           </div>
 
           <div style={{ background: 'white', borderRadius: '16px', padding: '1.25rem', boxShadow: '0 4px 20px rgba(0,0,0,0.06)', marginBottom: '1rem' }}>
-            <h3 style={{ fontWeight: 800, color: '#1a3c8f', fontSize: '0.95rem', marginBottom: '1rem' }}>📊 Answer Review</h3>
+            <h3 style={{ fontWeight: 800, color: '#26075F', fontSize: '0.95rem', marginBottom: '1rem' }}>📊 Answer Review</h3>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
               {questions.map((q, i) => {
                 const isCorrect = answers[q.id] === q.correct_option
@@ -196,7 +222,7 @@ export default function PypPracticePage({ params }) {
                         {q[`option_${q.correct_option.toLowerCase()}_image`] && <img src={q[`option_${q.correct_option.toLowerCase()}_image`]} alt="correct" style={{ width: '32px', height: '24px', objectFit: 'contain', borderRadius: '4px' }} />}
                       </div>
                       {q.explanation && (
-                        <div style={{ background: 'rgba(255,255,255,0.8)', padding: '6px 8px', borderRadius: '6px', borderLeft: '3px solid #f97316' }}>
+                        <div style={{ background: 'rgba(255,255,255,0.8)', padding: '6px 8px', borderRadius: '6px', borderLeft: '3px solid #F4640B' }}>
                           <p style={{ fontSize: '0.72rem', color: '#475569', lineHeight: 1.5 }}>💡 {q.explanation}</p>
                         </div>
                       )}
@@ -207,7 +233,7 @@ export default function PypPracticePage({ params }) {
             </div>
           </div>
 
-          <button onClick={() => router.push('/dashboard/pyp')} style={{ width: '100%', background: 'linear-gradient(135deg, #1a3c8f, #2952c4)', color: 'white', padding: '14px', borderRadius: '12px', fontWeight: 700, border: 'none', cursor: 'pointer', fontFamily: 'Poppins, sans-serif', fontSize: '0.95rem' }}>
+          <button onClick={() => router.push('/dashboard/pyp')} style={{ width: '100%', background: 'linear-gradient(135deg, #26075F, #590981)', color: 'white', padding: '14px', borderRadius: '12px', fontWeight: 700, border: 'none', cursor: 'pointer', fontFamily: 'Poppins, sans-serif', fontSize: '0.95rem' }}>
             ← Back to PYP
           </button>
         </div>
@@ -218,13 +244,13 @@ export default function PypPracticePage({ params }) {
   const currentQuestion = questions[currentIndex]
 
   return (
-    <div className="sb-assessment-shell sb-assessment-active sb-pyp-assessment" style={{ fontFamily: 'Poppins, sans-serif', background: '#f0f4ff', minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
+    <div className="sb-assessment-shell sb-assessment-active sb-pyp-assessment" style={{ fontFamily: 'Poppins, sans-serif', background: '#F8F5FB', minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
       {/* TOP HEADER */}
-      <div style={{ background: 'linear-gradient(135deg, #1a3c8f, #2952c4)', padding: '0 16px', height: '52px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', boxShadow: '0 2px 8px rgba(0,0,0,0.2)', position: 'sticky', top: 0, zIndex: 100 }}>
+      <div style={{ background: 'linear-gradient(135deg, #26075F, #590981)', padding: '0 16px', height: '52px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', boxShadow: '0 2px 8px rgba(0,0,0,0.2)', position: 'sticky', top: 0, zIndex: 100 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
           {siteSettings.logo_url
             ? <img src={siteSettings.logo_url} alt="Logo" style={{ width: '32px', height: '32px', borderRadius: '8px', border: '2px solid rgba(255,255,255,0.3)' }} />
-            : <div style={{ width: '32px', height: '32px', borderRadius: '8px', background: '#f97316', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 900, color: 'white', fontSize: '0.8rem' }}>SB</div>
+            : <div style={{ width: '32px', height: '32px', borderRadius: '8px', background: '#F4640B', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 900, color: 'white', fontSize: '0.8rem' }}>SB</div>
           }
         </div>
         <div style={{ textAlign: 'center', flex: 1, padding: '0 12px' }}>
@@ -232,7 +258,7 @@ export default function PypPracticePage({ params }) {
           <p style={{ color: 'rgba(191,219,254,0.8)', fontSize: '0.62rem' }}>Q {currentIndex + 1}/{questions.length}</p>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <div style={{ background: timeLeft < 300 ? '#ef4444' : timeLeft < 600 ? '#f97316' : 'rgba(255,255,255,0.15)', color: 'white', padding: '5px 12px', borderRadius: '8px', fontWeight: 800, fontSize: '0.85rem', border: '1px solid rgba(255,255,255,0.2)', minWidth: '70px', textAlign: 'center' }}>
+          <div style={{ background: timeLeft < 300 ? '#ef4444' : timeLeft < 600 ? '#F4640B' : 'rgba(255,255,255,0.15)', color: 'white', padding: '5px 12px', borderRadius: '8px', fontWeight: 800, fontSize: '0.85rem', border: '1px solid rgba(255,255,255,0.2)', minWidth: '70px', textAlign: 'center' }}>
             ⏱ {formatTime(timeLeft)}
           </div>
           <button onClick={() => setShowSidebar(!showSidebar)} className="mobile-menu-btn-pyp" style={{ background: 'rgba(255,255,255,0.15)', border: '1px solid rgba(255,255,255,0.2)', color: 'white', width: '34px', height: '34px', borderRadius: '8px', cursor: 'pointer', fontSize: '1rem', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>☰</button>
@@ -278,14 +304,14 @@ export default function PypPracticePage({ params }) {
               </div>
             </div>
 
-            <p style={{ fontSize: '0.68rem', fontWeight: 700, color: '#1a3c8f', marginBottom: '8px' }}>Questions</p>
+            <p style={{ fontSize: '0.68rem', fontWeight: 700, color: '#26075F', marginBottom: '8px' }}>Questions</p>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '5px' }}>
               {questions.map((q, index) => {
                 const status = getQStatus(q, index)
                 const colors = { 'answered': { bg: '#22c55e', color: 'white' }, 'review': { bg: '#7c3aed', color: 'white' }, 'review-answered': { bg: '#7c3aed', color: 'white' }, 'skipped': { bg: '#ef4444', color: 'white' }, 'unattempted': { bg: '#f1f5f9', color: '#64748b' } }
                 const c = colors[status]
                 return (
-                  <button key={q.id} onClick={() => { setCurrentIndex(index); setShowSidebar(false) }} style={{ width: '32px', height: '32px', borderRadius: '6px', border: index === currentIndex ? '2px solid #1a3c8f' : 'none', cursor: 'pointer', fontWeight: 700, fontSize: '0.72rem', background: c.bg, color: c.color, fontFamily: 'Poppins, sans-serif' }}>
+                  <button key={q.id} onClick={() => { setCurrentIndex(index); setShowSidebar(false) }} style={{ width: '32px', height: '32px', borderRadius: '6px', border: index === currentIndex ? '2px solid #26075F' : 'none', cursor: 'pointer', fontWeight: 700, fontSize: '0.72rem', background: c.bg, color: c.color, fontFamily: 'Poppins, sans-serif' }}>
                     {index + 1}
                   </button>
                 )
@@ -306,7 +332,7 @@ export default function PypPracticePage({ params }) {
           <div style={{ position: 'fixed', top: '50%', left: '50%', transform: 'translate(-50%, -50%)', zIndex: 0, opacity: 0.04, pointerEvents: 'none', userSelect: 'none' }}>
             {(paper?.logo_url || siteSettings.logo_url)
               ? <img src={paper?.logo_url || siteSettings.logo_url} alt="" style={{ width: '280px', height: '280px', objectFit: 'contain' }} />
-              : <div style={{ fontSize: '5rem', fontWeight: 900, color: '#1a3c8f', whiteSpace: 'nowrap' }}>StudentBrief</div>
+              : <div style={{ fontSize: '5rem', fontWeight: 900, color: '#26075F', whiteSpace: 'nowrap' }}>StudentBrief</div>
             }
           </div>
 
@@ -326,8 +352,8 @@ export default function PypPracticePage({ params }) {
 
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                   {currentQuestion.options.map((option) => (
-                    <button key={option.key} onClick={() => handleAnswer(currentQuestion.id, option.key)} style={{ textAlign: 'left', padding: '12px 14px', borderRadius: '10px', border: `2px solid ${answers[currentQuestion.id] === option.key ? '#1a3c8f' : '#e2e8f0'}`, background: answers[currentQuestion.id] === option.key ? '#dbeafe' : 'white', color: answers[currentQuestion.id] === option.key ? '#1e40af' : '#374151', fontWeight: 600, fontSize: '0.85rem', cursor: 'pointer', fontFamily: 'Poppins, sans-serif', display: 'flex', alignItems: 'center', gap: '10px', transition: 'all 0.15s' }}>
-                      <span style={{ width: '26px', height: '26px', borderRadius: '50%', background: answers[currentQuestion.id] === option.key ? '#1a3c8f' : '#f1f5f9', color: answers[currentQuestion.id] === option.key ? 'white' : '#64748b', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: '0.75rem', flexShrink: 0 }}>{option.key}</span>
+                    <button key={option.key} onClick={() => handleAnswer(currentQuestion.id, option.key)} style={{ textAlign: 'left', padding: '12px 14px', borderRadius: '10px', border: `2px solid ${answers[currentQuestion.id] === option.key ? '#26075F' : '#e2e8f0'}`, background: answers[currentQuestion.id] === option.key ? '#dbeafe' : 'white', color: answers[currentQuestion.id] === option.key ? '#1e40af' : '#374151', fontWeight: 600, fontSize: '0.85rem', cursor: 'pointer', fontFamily: 'Poppins, sans-serif', display: 'flex', alignItems: 'center', gap: '10px', transition: 'all 0.15s' }}>
+                      <span style={{ width: '26px', height: '26px', borderRadius: '50%', background: answers[currentQuestion.id] === option.key ? '#26075F' : '#f1f5f9', color: answers[currentQuestion.id] === option.key ? 'white' : '#64748b', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: '0.75rem', flexShrink: 0 }}>{option.key}</span>
                       <span style={{ flex: 1 }}>{option.value}</span>
                       {option.img && <img src={option.img} alt={option.key} style={{ width: '36px', height: '28px', objectFit: 'contain', borderRadius: '4px' }} />}
                     </button>
@@ -336,18 +362,18 @@ export default function PypPracticePage({ params }) {
               </div>
 
               <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-                <button onClick={() => setCurrentIndex(prev => Math.max(0, prev - 1))} disabled={currentIndex === 0} style={{ flex: 1, minWidth: '80px', padding: '10px', background: 'white', color: '#1a3c8f', border: '2px solid #1a3c8f', borderRadius: '10px', fontWeight: 700, cursor: currentIndex === 0 ? 'not-allowed' : 'pointer', fontFamily: 'Poppins, sans-serif', fontSize: '0.8rem', opacity: currentIndex === 0 ? 0.4 : 1 }}>
+                <button onClick={() => setCurrentIndex(prev => Math.max(0, prev - 1))} disabled={currentIndex === 0} style={{ flex: 1, minWidth: '80px', padding: '10px', background: 'white', color: '#26075F', border: '2px solid #26075F', borderRadius: '10px', fontWeight: 700, cursor: currentIndex === 0 ? 'not-allowed' : 'pointer', fontFamily: 'Poppins, sans-serif', fontSize: '0.8rem', opacity: currentIndex === 0 ? 0.4 : 1 }}>
                   ← Previous
                 </button>
                 <button onClick={handleMarkReview} style={{ flex: 1, minWidth: '120px', padding: '10px', background: markedReview[currentQuestion.id] ? '#7c3aed' : 'white', color: markedReview[currentQuestion.id] ? 'white' : '#7c3aed', border: '2px solid #7c3aed', borderRadius: '10px', fontWeight: 700, cursor: 'pointer', fontFamily: 'Poppins, sans-serif', fontSize: '0.8rem' }}>
                   🚩 {markedReview[currentQuestion.id] ? 'Unmark' : 'Mark Review'}
                 </button>
                 {currentIndex === questions.length - 1 ? (
-                  <button onClick={handleSubmit} style={{ flex: 1, minWidth: '100px', padding: '10px', background: 'linear-gradient(135deg, #f97316, #fb923c)', color: 'white', border: 'none', borderRadius: '10px', fontWeight: 700, cursor: 'pointer', fontFamily: 'Poppins, sans-serif', fontSize: '0.8rem' }}>
+                  <button onClick={handleSubmit} style={{ flex: 1, minWidth: '100px', padding: '10px', background: 'linear-gradient(135deg, #F4640B, #FDB10D)', color: 'white', border: 'none', borderRadius: '10px', fontWeight: 700, cursor: 'pointer', fontFamily: 'Poppins, sans-serif', fontSize: '0.8rem' }}>
                     Submit ✓
                   </button>
                 ) : (
-                  <button onClick={() => setCurrentIndex(prev => Math.min(questions.length - 1, prev + 1))} style={{ flex: 1, minWidth: '100px', padding: '10px', background: 'linear-gradient(135deg, #1a3c8f, #2952c4)', color: 'white', border: 'none', borderRadius: '10px', fontWeight: 700, cursor: 'pointer', fontFamily: 'Poppins, sans-serif', fontSize: '0.8rem' }}>
+                  <button onClick={() => setCurrentIndex(prev => Math.min(questions.length - 1, prev + 1))} style={{ flex: 1, minWidth: '100px', padding: '10px', background: 'linear-gradient(135deg, #26075F, #590981)', color: 'white', border: 'none', borderRadius: '10px', fontWeight: 700, cursor: 'pointer', fontFamily: 'Poppins, sans-serif', fontSize: '0.8rem' }}>
                     Save & Next →
                   </button>
                 )}
