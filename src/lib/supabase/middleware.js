@@ -87,7 +87,9 @@ export async function updateSession(request) {
   // Serve the existing admin route tree internally while keeping the private URL visible.
   if (isAdminPanelRoute && isAdmin) {
     const destination = request.nextUrl.clone()
-    destination.pathname = '/admin' + pathname.slice(ADMIN_PANEL_PATH.length)
+    const adminRelativePath = pathname.slice(ADMIN_PANEL_PATH.length)
+    destination.pathname = adminRelativePath ? `/admin${adminRelativePath}` : '/admin'
+    destination.search = request.nextUrl.search
     return rewriteWithCookies(destination, response)
   }
 
