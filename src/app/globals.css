@@ -1022,3 +1022,45 @@ button, a, input, select, textarea {
     max-width: none;
   }
 }
+
+
+/* Assessment flow: stable viewport positioning and PDF-style nested navigation */
+.assessment-page { min-height: 100vh; min-height: 100svh; display: flex; flex-direction: column; overflow-x: clip; }
+.assessment-page > nav { position: sticky !important; top: 0 !important; z-index: 100 !important; flex: 0 0 auto; }
+.assessment-content { width: min(1080px, calc(100% - 32px)); margin: 0 auto; padding: clamp(18px, 3vw, 30px) 0 48px; flex: 1 0 auto; }
+.assessment-flow-heading { margin: 0 0 22px; }
+.assessment-back-link { display: inline-flex; align-items: center; min-height: 38px; padding: 0 13px; margin-bottom: 18px; border: 1px solid #d9e0e9; border-radius: 999px; background: #fff; color: #26075F; text-decoration: none; font-size: .84rem; font-weight: 650; }
+.assessment-flow-heading h1 { margin: 0; color: #26075F; font-size: clamp(1.45rem, 4vw, 2rem); line-height: 1.2; font-weight: 850; }
+.assessment-flow-heading p { margin: 7px 0 0; color: #64748b; font-size: .9rem; line-height: 1.5; }
+.assessment-demo-note { display: inline-flex; margin-top: 12px; padding: 5px 9px; border-radius: 999px; background: #fff1e6; color: #9a4313; font-size: .68rem; font-weight: 800; letter-spacing: .035em; }
+.assessment-flow-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 13px; }
+.assessment-flow-card { min-width: 0; display: flex; align-items: center; gap: 12px; padding: 16px; border: 1px solid #e1e7ef; border-radius: 13px; background: #fff; box-shadow: 0 3px 12px rgba(38,7,95,.045); text-decoration: none; color: #1e293b; transition: border-color .16s, transform .16s, box-shadow .16s; }
+.assessment-flow-card:hover { border-color: #b7a5d1; box-shadow: 0 8px 22px rgba(38,7,95,.09); transform: translateY(-1px); }
+.assessment-flow-icon { width: 44px; height: 44px; flex: 0 0 44px; display: grid; place-items: center; border-radius: 11px; background: #f2edf8; font-size: 21px; }
+.assessment-flow-copy { flex: 1; min-width: 0; }
+.assessment-flow-copy strong { display: block; color: #26075F; font-size: .94rem; line-height: 1.35; overflow-wrap: anywhere; }
+.assessment-flow-copy small { display: block; margin-top: 4px; color: #64748b; font-size: .78rem; line-height: 1.45; }
+.assessment-flow-arrow { color: #F4640B; font-size: 1.25rem; font-weight: 800; }
+.assessment-options { margin-top: 8px; }
+.assessment-options h2 { margin: 0 0 13px; color: #26075F; font-size: 1.05rem; }
+.assessment-level-grid { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 12px; }
+.assessment-option-group { min-width: 0; padding: 14px; background: #fff; border: 1px solid #e1e7ef; border-radius: 12px; }
+.assessment-option-group > strong { display: block; color: #26075F; margin-bottom: 10px; }
+.assessment-count-grid { display: grid; gap: 8px; }
+.assessment-count-grid a { display: flex; align-items: center; justify-content: center; min-height: 42px; padding: 8px; border-radius: 8px; background: #f4eff9; color: #26075F; border: 1px solid #e4d9f0; text-align: center; text-decoration: none; font-size: .8rem; font-weight: 700; }
+.assessment-count-grid a:hover { background: #26075F; color: #fff; }
+.assessment-instructions { max-width: 720px; padding: 20px; border: 1px solid #e1e7ef; border-radius: 14px; background: #fff; }
+.assessment-instructions h2 { color: #26075F; font-size: 1.15rem; margin-bottom: 15px; }
+.assessment-instructions dl { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 10px; margin: 0 0 18px; }
+.assessment-instructions dl div { padding: 12px; border-radius: 9px; background: #f7f3fb; }
+.assessment-instructions dt { color: #64748b; font-size: .72rem; }
+.assessment-instructions dd { margin: 4px 0 0; color: #26075F; font-weight: 800; font-size: .9rem; overflow-wrap: anywhere; }
+.assessment-instructions ul { padding-left: 20px; color: #475569; font-size: .87rem; line-height: 1.8; }
+.assessment-start-button { display: inline-flex; align-items: center; justify-content: center; min-height: 46px; margin-top: 12px; padding: 0 18px; border-radius: 9px; background: #26075F; color: #fff; text-decoration: none; font-weight: 750; }
+@media (max-width: 640px) {
+ .assessment-content { width: calc(100% - 28px); padding-top: 18px; }
+ .assessment-flow-grid { grid-template-columns: minmax(0,1fr); gap: 10px; }
+ .assessment-flow-card { padding: 14px; }
+ .assessment-level-grid { grid-template-columns: minmax(0,1fr); }
+ .assessment-instructions dl { grid-template-columns: minmax(0,1fr); }
+}
