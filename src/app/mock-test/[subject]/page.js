@@ -1,10 +1,10 @@
-import Navbar from '@/components/layout/Navbar'
-import Footer from '@/components/layout/Footer'
-import { demoTopics } from '@/lib/public-demo-data'
-import { PublicCardGrid, PublicPageFrame } from '@/components/public/PublicCatalog'
-
+import AssessmentPageShell from '@/components/public/AssessmentPageShell'
+import { AssessmentFrame, FlowGrid, LevelQuestionGrid } from '@/components/public/AssessmentFlow'
 export default async function MockSubjectPage({ params }) {
  const { subject } = await params
- const topics = demoTopics.map((name, i) => ({ slug: ['number-system','hcf-lcm','algebra','simplification','mixture-alligation','geometry','percentage'][i], name, description: 'Topic practice · 10, 15 or 20 questions' }))
- return <div className="page-wrapper"><Navbar /><PublicPageFrame title={subject.replaceAll('-',' ').replace(/\b\w/g,c=>c.toUpperCase())} subtitle="Select a topic to continue." backHref="/mock-test" backLabel="Mock Test"><PublicCardGrid items={topics} getHref={(x) => `/mock-test/${subject}/${x.slug}`} /></PublicPageFrame><Footer /></div>
+ if (subject === 'mixed-all-subjects') return <AssessmentPageShell><AssessmentFrame title="Mixed All Subjects" subtitle="Choose difficulty and test length." backHref="/mock-test" backLabel="Mock Test"><LevelQuestionGrid flow="Mock Test · Mixed All Subjects" counts={[20,40,100]}/></AssessmentFrame></AssessmentPageShell>
+ return <AssessmentPageShell><AssessmentFrame title="Subject Wise" subtitle="Choose a Hindi practice format." backHref="/mock-test" backLabel="Mock Test"><FlowGrid items={[
+ {title:'Hindi (Separate Topics Wise)',description:'Choose a grammar topic such as Sandhi.',icon:'📖',href:'/mock-test/subject-wise/hindi-separate-topics-wise'},
+ {title:'Hindi (Mix All Topics)',description:'Practice a mix of Hindi topics.',icon:'📚',href:'/mock-test/subject-wise/hindi-mix-all-topics'}
+ ]}/></AssessmentFrame></AssessmentPageShell>
 }
