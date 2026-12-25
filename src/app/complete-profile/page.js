@@ -89,8 +89,7 @@ export default function CompleteProfilePage() {
         : supabase.from('users').insert(payload)
       const { error: saveError } = await query
       if (saveError) throw saveError
-      router.replace('/dashboard')
-      router.refresh()
+      window.location.replace('/dashboard')
     } catch (err) {
       console.error('Profile save failed:', err)
       setError('Profile save नहीं हुई। कृपया फिर कोशिश करें।')
