@@ -18,14 +18,14 @@ export default function PYPInstructionsPage({ params }) {
     async function fetchData() {
       const { id } = await params
       const supabase = createClient()
-      const [{ data: pypData }, { data: instrData }, { data: questionRows }] = await Promise.all([
+      const [{ data: pypData }, { data: instrData }, { count: questionCount }] = await Promise.all([
         supabase.from('pyp').select('*').eq('id', id).single(),
         supabase.from('site_settings').select('value').eq('key', 'pyp_instructions').single(),
-        supabase.from('guest_pyp_questions').select('id').eq('pyp_id', id),
+        supabase.from('guest_pyp_questions').select('id', { count: 'exact', head: true }).eq('pyp_id', id),
       ])
       setPyp(pypData)
       let instr = instrData?.value || ''
-      instr = instr.replace('{questions}', questionRows?.length || '?')
+      instr = instr.replace('{questions}', questionCount ?? '?')
       setInstructions(instr)
       setLoading(false)
     }
