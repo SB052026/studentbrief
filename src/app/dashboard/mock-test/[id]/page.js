@@ -156,7 +156,7 @@ export default function MockTestExamPage({ params }) {
       try {
         const key = 'sb_guest_mock_attempts'
         const pending = JSON.parse(localStorage.getItem(key) || '[]')
-        pending.push({ test_id: testId, answers, attemptId: null, created_at: new Date().toISOString() })
+        pending.push({ test_id: testId, answers, duration_seconds: result.duration_seconds, attemptId: null, created_at: new Date().toISOString() })
         localStorage.setItem(key, JSON.stringify(pending.slice(-30)))
       } catch (storageError) {
         console.warn('Guest attempt could not be saved locally:', storageError)
