@@ -34,14 +34,14 @@ export default function MockTestListPage({ params }) {
       <Navbar />
       <main className="sb-assessment-list" style={{ flex: 1, maxWidth: '900px', margin: '0 auto', width: '100%', padding: '1.5rem 1rem' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.75rem', marginBottom: '1rem', flexWrap: 'wrap' }}>
-          <Link href="/dashboard/mock-test" style={{ color: '#1a3c8f', textDecoration: 'none' }}>Mock Test</Link>
+          <Link href="/dashboard/mock-test" style={{ color: '#26075F', textDecoration: 'none' }}>Mock Test</Link>
           <span style={{ color: '#94a3b8' }}>→</span>
-          <Link href={`/dashboard/mock-test/category/${category?.id}`} style={{ color: '#1a3c8f', textDecoration: 'none' }}>{category?.name}</Link>
+          <Link href={`/dashboard/mock-test/category/${category?.id}`} style={{ color: '#26075F', textDecoration: 'none' }}>{category?.name}</Link>
           <span style={{ color: '#94a3b8' }}>→</span>
           <span style={{ color: '#64748b' }}>{subcategory?.name}</span>
         </div>
 
-        <h1 style={{ fontSize: '1.5rem', fontWeight: 900, color: '#1a3c8f', marginBottom: '0.25rem' }}>
+        <h1 style={{ fontSize: '1.5rem', fontWeight: 900, color: '#26075F', marginBottom: '0.25rem' }}>
           {subcategory?.icon} {subcategory?.name}
         </h1>
         <p style={{ color: '#64748b', fontSize: '0.9rem', marginBottom: '1.5rem' }}>Available Mock Tests</p>
@@ -58,7 +58,7 @@ export default function MockTestListPage({ params }) {
                 </div>
                 <p style={{ fontSize: '0.78rem', color: '#64748b', marginBottom: '1rem' }}>⏱️ {test.duration_minutes} minutes</p>
                 <div style={{ display: 'flex', gap: '0.75rem' }}>
-                  <Link href={`/dashboard/mock-test/instructions?id=${test.id}&title=${encodeURIComponent(test.title)}`} style={{ flex: 2, display: 'block', textAlign: 'center', background: `linear-gradient(135deg, ${category?.color || '#1a3c8f'}, ${category?.color || '#1a3c8f'}dd)`, color: 'white', padding: '10px', borderRadius: '10px', fontWeight: 700, fontSize: '0.85rem', textDecoration: 'none' }}>
+                  <Link href={`/dashboard/mock-test/instructions?id=${test.id}&title=${encodeURIComponent(test.title)}`} style={{ flex: 2, display: 'block', textAlign: 'center', background: `linear-gradient(135deg, ${category?.color || '#26075F'}, ${category?.color || '#26075F'}dd)`, color: 'white', padding: '10px', borderRadius: '10px', fontWeight: 700, fontSize: '0.85rem', textDecoration: 'none' }}>
                     📝 Practice
                   </Link>
                   {test.pdf_url ? (
@@ -66,7 +66,7 @@ export default function MockTestListPage({ params }) {
                       ⬇️ PDF
                     </a>
                   ) : (
-                    <div style={{ flex: 1, textAlign: 'center', background: '#f1f5f9', color: '#94a3b8', padding: '10px', borderRadius: '10px', fontSize: '0.82rem' }}>
+                    <div style={{ flex: 1, textAlign: 'center', background: '#F8F5FB', color: '#94a3b8', padding: '10px', borderRadius: '10px', fontSize: '0.82rem' }}>
                       PDF N/A
                     </div>
                   )}
