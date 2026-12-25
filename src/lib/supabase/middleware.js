@@ -44,7 +44,7 @@ export async function updateSession(request) {
   const pathname = request.nextUrl.pathname
   const isAdminRoute = pathname === '/admin' || pathname.startsWith('/admin/')
   const isAdminLogin = pathname === ADMIN_LOGIN_PATH
-  const isStudentRoute = pathname === '/dashboard' || pathname.startsWith('/dashboard/')
+  const isStudentRoute = pathname === '/dashboard'
 
   if (!isAdminRoute && !isAdminLogin && !isStudentRoute) return response
 
