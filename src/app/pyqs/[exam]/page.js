@@ -1,11 +1,6 @@
-import Navbar from '@/components/layout/Navbar'
-import Footer from '@/components/layout/Footer'
-import { demoExamCategories, demoSscExams } from '@/lib/public-demo-data'
-import { PublicCardGrid, PublicPageFrame } from '@/components/public/PublicCatalog'
-
+import AssessmentPageShell from '@/components/public/AssessmentPageShell'
+import { AssessmentFrame, FlowGrid } from '@/components/public/AssessmentFlow'
 export default async function PyqExamPage({ params }) {
  const { exam } = await params
- const category = demoExamCategories.find(x => x.slug === exam) || demoExamCategories[0]
- const exams = exam === 'ssc' ? demoSscExams : [{slug:'main',name:category.name,description:category.description}]
- return <div className="page-wrapper"><Navbar /><PublicPageFrame title={category.name + ' PYQs'} subtitle="Select the exam." backHref="/pyqs" backLabel="PYQs"><PublicCardGrid items={exams} getHref={(x) => `/pyqs/${exam}/${x.slug}`} /></PublicPageFrame><Footer /></div>
+ return <AssessmentPageShell><AssessmentFrame title={exam.toUpperCase() + ' PYQs'} subtitle="Select the examination." backHref="/pyqs" backLabel="PYQs"><FlowGrid items={[{title:'SSC CGL',description:'Combined Graduate Level Examination',icon:'📘',href:`/pyqs/${exam}/cgl`}]} /></AssessmentFrame></AssessmentPageShell>
 }
