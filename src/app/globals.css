@@ -559,7 +559,7 @@ button, a, input, select, textarea {
   background: #eef2f7 !important;
 }
 .home-page > section:first-of-type {
-  background: #f0f3f7 !important;
+  background: #f7f2fa !important;
   padding: clamp(3rem, 7vw, 6.5rem) 1.25rem 4rem !important;
   min-height: 390px;
 }
@@ -603,7 +603,7 @@ button, a, input, select, textarea {
   display: none !important;
 }
 .home-page > section:nth-of-type(2) {
-  background: #f5f7fa !important;
+  background: #fff8f1 !important;
   padding: 3.5rem 1.25rem !important;
 }
 .home-page > section:nth-of-type(2) h2 {
@@ -707,6 +707,7 @@ button, a, input, select, textarea {
 }
 @media (max-width: 640px) {
   .home-page > section:first-of-type {
+    background: #f7f2fa !important;
     padding: 2.75rem 1rem 2.5rem !important;
     min-height: 0;
   }
@@ -714,6 +715,7 @@ button, a, input, select, textarea {
     font-size: clamp(1.9rem, 8vw, 2.6rem) !important;
   }
   .home-page > section:nth-of-type(2) {
+    background: #fff8f1 !important;
     padding: 2.5rem 1rem !important;
   }
   .home-cards-grid {
