@@ -3,7 +3,6 @@ import { createClient } from '@/lib/supabase/client'
 
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
-import Navbar from '@/components/layout/Navbar'
 import Footer from '@/components/layout/Footer'
 
 export default function Home() {
@@ -45,7 +44,6 @@ export default function Home() {
 
   return (
     <div className="page-wrapper home-page">
-      <Navbar />
 
       {/* HERO SECTION */}
       <section style={{
@@ -100,25 +98,6 @@ export default function Home() {
           </p>
 
 
-          <div style={{
-            display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)',
-            gap: '0.75rem', maxWidth: '400px', margin: '0 auto',
-          }}>
-            {[
-              { num: '500+', label: 'Jobs' },
-              { num: '200+', label: 'Results' },
-              { num: '50+', label: 'Tests' },
-            ].map((stat, i) => (
-              <div key={i} style={{
-                background: 'rgba(255,255,255,0.1)', backdropFilter: 'blur(10px)',
-                border: '1px solid rgba(255,255,255,0.2)', borderRadius: '14px',
-                padding: '0.75rem', textAlign: 'center',
-              }}>
-                <div style={{ fontSize: '1.5rem', fontWeight: 900, color: 'white' }}>{stat.num}</div>
-                <div style={{ fontSize: '0.7rem', color: 'rgba(191,219,254,0.8)', marginTop: '2px' }}>{stat.label}</div>
-              </div>
-            ))}
-          </div>
         </div>
 
         <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0 }}>
