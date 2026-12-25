@@ -14,6 +14,7 @@ export default function LoginPage() {
     else if (reason === 'account') setError('Google account की जानकारी verify नहीं हो सकी।')
     else if (reason === 'profile') setError('Student profile जाँची नहीं जा सकी।')
     else if (reason === 'wrong-role') setError('यह account student account नहीं है। Admin login अलग से करें।')
+    else if (reason === 'invalid-id') setError('Invalid ID: यह Admin account है। Student login के लिए दूसरा Google account इस्तेमाल करें।')
   }, [])
 
   async function continueWithGoogle() {
