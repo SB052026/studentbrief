@@ -32,7 +32,7 @@ export async function middleware(request) {
   const { data: { user }, error } = await supabase.auth.getUser()
   const loginUrl = new URL('/login', request.url)
   loginUrl.searchParams.set('next', request.nextUrl.pathname + request.nextUrl.search)
-  if (error || !user) return NextResponse.redirect(loginUrl)
+  if (error || !user || user.app_metadata?.provider !== 'google') return NextResponse.redirect(loginUrl)
 
   const { data: profile, error: profileError } = await supabase
     .from('users')
