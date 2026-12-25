@@ -1,0 +1,45 @@
+import { NextResponse } from 'next/server'
+import { createClient } from '@/lib/supabase/server'
+
+const PROFILE_FIELDS = 'name,mobile,age,education,state,district,interested_jobs'
+
+function hasCompleteProfile(profile) {
+  if (!profile) return false
+  return ['name', 'mobile', 'education', 'state', 'district', 'interested_jobs'].every(
+    field => typeof profile[field] === 'string' && profile[field].trim().length > 0
+  ) && Number.isInteger(Number(profile.age)) && Number(profile.age) >= 13 && Number(profile.age) <= 100
+}
+
+export async function GET(request) {
+  const url = new URL(request.url)
+  const code = url.searchParams.get('code')
+  const supabase = await createClient()
+
+  if (!code) {
+    return NextResponse.redirect(new URL('/login?error=oauth', url.origin))
+  }
+
+  const { error: exchangeError } = await supabase.auth.exchangeCodeForSession(code)
+  if (exchangeError) {
+    return NextResponse.redirect(new URL('/login?error=oauth', url.origin))
+  }
+
+  const { data: { user }, error: userError } = await supabase.auth.getUser()
+  if (userError || !user?.id || !user.email) {
+    await supabase.auth.signOut()
+    return NextResponse.redirect(new URL('/login?error=account', url.origin))
+  }
+
+  const { data: profile, error: profileError } = await supabase
+    .from('users')
+    .select(PROFILE_FIELDS)
+    .eq('id', user.id)
+    .maybeSingle()
+
+  if (profileError) {
+    await supabase.auth.signOut()
+    return NextResponse.redirect(new URL('/login?error=profile', url.origin))
+  }
+
+  return NextResponse.redirect(new URL(hasCompleteProfile(profile) ? '/dashboard/mock-test' : '/complete-profile', url.origin))
+}
