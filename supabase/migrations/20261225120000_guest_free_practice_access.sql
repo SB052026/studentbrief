@@ -100,8 +100,7 @@ begin
     'skipped_count', v_skipped,
     'accuracy', round((v_correct::numeric / v_total) * 100, 2),
     'marks_obtained', round((v_correct::numeric / v_total) * v_max_marks, 2),
-    'max_marks', v_max_marks,
-    'correct_answers', v_correct_answers
+    'max_marks', v_max_marks
   );
 end;
 $function$;
