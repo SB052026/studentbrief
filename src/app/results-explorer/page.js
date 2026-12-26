@@ -21,7 +21,7 @@ export default async function ResultsExplorerPage() {
   const supabase = await createClient()
   const { data: items } = await supabase
     .from('results')
-    .select('id, title, result_date, result_categories(name)')
+    .select('id, title, exam_date, result_date, result_categories(name)')
     .order('created_at', { ascending: false })
 
   return (
@@ -29,7 +29,7 @@ export default async function ResultsExplorerPage() {
       <Navbar />
       <main className="sb-page-container">
         <ExplorerHeading title="📊 Latest Results" subtitle="Select an update to view full details" />
-        <ResourceList items={items || []} getHref={(item) => "/results-explorer/" + item.id} getMeta={(item) => (item.result_categories?.name || 'Result') + (item.result_date ? ' · Result: ' + formatDate(item.result_date) : '')} emptyLabel="No updates found" />
+        <ResourceList items={items || []} getHref={(item) => "/results-explorer/" + item.id} getMeta={(item) => item.result_categories?.name || 'Result'} getDates={(item) => ({ startDate: formatDate(item.exam_date), lastDate: formatDate(item.result_date) })} emptyLabel="No updates found" />
       </main>
       <Footer />
     </div>
