@@ -85,6 +85,8 @@ export default function PYPInstructionsPage({ params }) {
     router.push(`/dashboard/pyp/${id}/practice${examSlug ? `?exam=${encodeURIComponent(examSlug)}` : ''}`)
   }
 
+  if (!loading && !pyp) return <div className="page-wrapper"><Navbar /><main className="sb-page-container"><h1>Previous year paper not available for this exam.</h1></main><Footer /></div>
+
   if (loading) return (
     <div className="page-wrapper">
       <Navbar />
