@@ -281,7 +281,7 @@ export default function AdminMockTestPage() {
           </div>
 
           <label style={labelStyle}>📁 Category *</label>
-          <select style={inputStyle} value={testForm.mock_category_id} onChange={e => { setTestForm(p => ({ ...p, mock_category_id: e.target.value, mock_subcategory_id: '' })); if(e.target.value){ fetchMockSubcategories(e.target.value) } else { setMockSubcategories([]) } }}>
+          <select style={inputStyle} value={testForm.mock_category_id} onChange={e => { setTestForm(p => ({ ...p, mock_category_id: e.target.value, mock_subcategory_id: '', exam_slug: '' })); if(e.target.value){ fetchMockSubcategories(e.target.value) } else { setMockSubcategories([]) } }}>
             <option value="">Category Select Karo (Railway, SSC, Army...)</option>
             {mockCategories.map(c => <option key={c.id} value={c.id}>{c.icon} {c.name}</option>)}
           </select>
