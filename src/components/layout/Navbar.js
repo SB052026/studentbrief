@@ -128,13 +128,14 @@ export default function Navbar() {
   }
 
   function getSearchLink(item) {
-    if (item.type === 'job') return `/jobs/${item.section}/${item.id}`
-    if (item.type === 'result') return `/results/${item.section}/${item.id}`
-    if (item.type === 'answerkey') return `/answerkey/${item.section}/${item.id}`
-    if (item.type === 'admitcard') return `/admitcard/${item.section}/${item.id}`
+    if (item.type === 'job') return `/jobs-explorer/${item.id}`
+    if (item.type === 'result') return `/results-explorer/${item.id}`
+    if (item.type === 'answerkey') return `/answerkey-explorer/${item.id}`
+    if (item.type === 'admitcard') return `/admitcard-explorer/${item.id}`
     if (item.type === 'mock_test') return `/mock-test`
     if (item.type === 'pyp') return `/pyqs`
-    return `/${item.section}`
+    if (item.type === 'syllabus') return '/syllabus-explorer'
+    return '/'
   }
 
   function getTypeIcon(type) {
