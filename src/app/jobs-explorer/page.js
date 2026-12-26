@@ -1,7 +1,8 @@
 import Navbar from '@/components/layout/Navbar'
 import Footer from '@/components/layout/Footer'
 import { createClient } from '@/lib/supabase/server'
-import { ExplorerHeading, CategoryGrid } from '@/components/public/ExplorerShell'
+import { formatDate } from '@/lib/utils'
+import { ExplorerHeading, ResourceList } from '@/components/public/ExplorerShell'
 
 export const metadata = {
   title: 'Latest Govt Jobs 2026 - Railway, SSC, Bank, Army | StudentBrief',
@@ -18,17 +19,17 @@ export const metadata = {
 
 export default async function JobsExplorerPage() {
   const supabase = await createClient()
-  const { data: categories } = await supabase
-    .from('job_categories')
-    .select('*')
-    .order('name')
+  const { data: items } = await supabase
+    .from('jobs')
+    .select('id, title, last_date, job_categories(name)')
+    .order('created_at', { ascending: false })
 
   return (
     <div className="page-wrapper">
       <Navbar />
       <main className="sb-page-container">
-        <ExplorerHeading title="💼 Latest Jobs" subtitle="Select exam category" />
-        <CategoryGrid categories={categories || []} basePath="/jobs-explorer" />
+        <ExplorerHeading title="💼 Latest Jobs" subtitle="Select an update to view full details" />
+        <ResourceList items={items || []} getHref={(item) => "/jobs-explorer/" + item.id} getMeta={(item) => (item.job_categories?.name || 'Job') + (item.last_date ? ' · Last Date: ' + formatDate(item.last_date) : '')} emptyLabel="No updates found" />
       </main>
       <Footer />
     </div>
