@@ -9,6 +9,8 @@ export default function AdminSyllabusPage() {
   const [loading, setLoading] = useState(true)
   const [showForm, setShowForm] = useState(false)
   const [saving, setSaving] = useState(false)
+  const [uploading, setUploading] = useState(false)
+  const [pdfFileName, setPdfFileName] = useState('')
   const [editId, setEditId] = useState(null)
   const [form, setForm] = useState({ title: '', exam_name: '', exam_slug: '', resource_type: 'syllabus', syllabus_link: '', description: '', content: '' })
 
@@ -23,26 +25,72 @@ export default function AdminSyllabusPage() {
 
   function resetForm() {
     setForm({ title: '', exam_name: '', department_slug: '', exam_slug: '', resource_type: 'syllabus', syllabus_link: '', description: '', content: '' })
+    setPdfFileName('')
     setEditId(null)
     setShowForm(false)
   }
 
+  async function uploadPdf(file) {
+    if (!file) return
+    const maxSize = 50 * 1024 * 1024
+    if (file.type !== 'application/pdf' || !file.name.toLowerCase().endsWith('.pdf')) {
+      alert('Sirf valid PDF file upload karein.')
+      return
+    }
+    if (file.size <= 0 || file.size > maxSize) {
+      alert('PDF ka size 50 MB se kam hona chahiye.')
+      return
+    }
+    setUploading(true)
+    try {
+      const supabase = createClient()
+      const safeName = file.name.toLowerCase().replace(/[^a-z0-9._-]+/g, '-').replace(/^-+|-+$/g, '')
+      const storagePath = `syllabus/${crypto.randomUUID()}-${safeName || 'document.pdf'}`
+      const { error } = await supabase.storage.from('pdfs').upload(storagePath, file, {
+        contentType: 'application/pdf',
+        cacheControl: '3600',
+        upsert: false,
+      })
+      if (error) throw error
+      const { data } = supabase.storage.from('pdfs').getPublicUrl(storagePath)
+      setForm(p => ({ ...p, syllabus_link: data.publicUrl }))
+      setPdfFileName(file.name)
+    } catch (error) {
+      alert('PDF upload nahi hui: ' + (error?.message || 'Unknown error'))
+    } finally {
+      setUploading(false)
+    }
+  }
+
   async function handleSave() {
     if (!form.title) return alert('Title zaroori hai!')
+    if (uploading) return alert('PDF upload poori hone dein.')
     setSaving(true)
-    const supabase = createClient()
-    const departmentSlug = form.department_slug.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')
-    const examSlug = form.exam_slug.trim().toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '')
-    if (!departmentSlug || !examSlug) {
+    try {
+      const supabase = createClient()
+      const departmentSlug = String(form.department_slug || '').trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')
+      const examSlug = String(form.exam_slug || '').trim().toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '')
+      if (!departmentSlug || !examSlug) throw new Error('Department Slug aur Exam Slug dono zaroori hain!')
+      const data = {
+        title: form.title.trim(),
+        exam_name: form.exam_name.trim() || null,
+        exam_slug: `${departmentSlug}__${examSlug}`,
+        resource_type: form.resource_type,
+        file_url: form.syllabus_link || null,
+        description: form.description || null,
+        content: form.content || null,
+      }
+      const result = editId
+        ? await supabase.from('syllabus').update(data).eq('id', editId)
+        : await supabase.from('syllabus').insert(data)
+      if (result.error) throw result.error
+      await fetchData()
+      resetForm()
+    } catch (error) {
+      alert('Save nahi hua: ' + (error?.message || 'Unknown error'))
+    } finally {
       setSaving(false)
-      return alert('Department Slug aur Exam Slug dono zaroori hain!')
     }
-    const data = { title: form.title, exam_name: form.exam_name || null, exam_slug: `${departmentSlug}__${examSlug}`, resource_type: form.resource_type, file_url: form.syllabus_link || null, description: form.description || null, content: form.content || null }
-    if (editId) await supabase.from('syllabus').update(data).eq('id', editId)
-    else await supabase.from('syllabus').insert(data)
-    await fetchData()
-    resetForm()
-    setSaving(false)
   }
 
   async function handleDelete(id) {
@@ -53,6 +101,7 @@ export default function AdminSyllabusPage() {
 
   function handleEdit(item) {
     setForm({ title: item.title || '', exam_name: item.exam_name || '', department_slug: (item.exam_slug || '').split('__')[0] || '', exam_slug: (item.exam_slug || '').split('__').slice(1).join('__') || item.exam_slug || '', resource_type: item.resource_type || 'syllabus', syllabus_link: item.file_url || '', description: item.description || '', content: item.content || '' })
+    setPdfFileName(item.file_url ? item.file_url.split('/').pop().split('?')[0] : '')
     setEditId(item.id)
     setShowForm(true)
   }
@@ -80,8 +129,12 @@ export default function AdminSyllabusPage() {
             <option value="syllabus">Syllabus</option>
             <option value="exam_pattern">Exam Pattern</option>
           </select>
-          <label style={labelStyle}>Syllabus Link (PDF)</label>
-          <input style={inputStyle} value={form.syllabus_link} onChange={e => setForm(p => ({ ...p, syllabus_link: e.target.value }))} placeholder="https://..." />
+          <label style={labelStyle}>📥 Upload PDF (Optional, max 50 MB)</label>
+          <input type="file" accept="application/pdf,.pdf" disabled={uploading} style={{ ...inputStyle, padding: '8px' }} onChange={e => { uploadPdf(e.target.files?.[0]); e.target.value = '' }} />
+          {uploading && <p style={{ fontSize: '0.75rem', color: '#1a3c8f', marginBottom: '0.5rem' }}>PDF upload ho rahi hai...</p>}
+          {pdfFileName && <p style={{ fontSize: '0.75rem', color: '#15803d', marginBottom: '0.5rem' }}>Uploaded: {pdfFileName}</p>}
+          <label style={labelStyle}>Existing PDF URL (optional)</label>
+          <input style={inputStyle} value={form.syllabus_link} onChange={e => { setForm(p => ({ ...p, syllabus_link: e.target.value })); setPdfFileName('') }} placeholder="https://.../document.pdf" />
           <label style={labelStyle}>Description</label>
           <textarea style={{ ...inputStyle, height: '60px', resize: 'vertical' }} value={form.description} onChange={e => setForm(p => ({ ...p, description: e.target.value }))} />
           
@@ -97,7 +150,7 @@ export default function AdminSyllabusPage() {
             reader.readAsText(file, 'UTF-8')
           }} />
           <div style={{ display: 'flex', gap: '0.75rem', marginTop: '0.5rem' }}>
-            <button onClick={handleSave} disabled={saving} style={{ ...btnPrimary, flex: 1 }}>{saving ? 'Saving...' : editId ? 'Update' : 'Save'}</button>
+            <button onClick={handleSave} disabled={saving || uploading} style={{ ...btnPrimary, flex: 1 }}>{saving ? 'Saving...' : editId ? 'Update' : 'Save'}</button>
             <button onClick={resetForm} style={{ ...btnSecondary, flex: 1 }}>Cancel</button>
           </div>
         </div>

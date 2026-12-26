@@ -10,30 +10,16 @@ function makeExamSlug(value) {
 function belongsToCategory(examSlug, department) {
   const slug = String(examSlug || '').toLowerCase()
   const normalizedDepartment = String(department || '').toLowerCase()
-  return Boolean(slug && normalizedDepartment && slug.startsWith(`${normalizedDepartment}_`))
+  return Boolean(slug && normalizedDepartment && (slug.startsWith(`${normalizedDepartment}__`) || slug.startsWith(`${normalizedDepartment}_`)))
 }
 
-function getSafeHttpsUrl(value) {
+function getSafePdfUrl(value) {
   try {
     const url = new URL(value)
-    return url.protocol === 'https:' ? url : null
+    return url.protocol === 'https:' && url.pathname.toLowerCase().endsWith('.pdf') ? url : null
   } catch {
     return null
   }
-}
-
-function textAttachment(content, title, resourceType) {
-  const safeTitle = makeExamSlug(title) || 'studentbrief-resource'
-  const suffix = resourceType === 'exam_pattern' ? 'exam-pattern' : 'syllabus'
-
-  return new Response(content, {
-    headers: {
-      'Content-Type': 'text/plain; charset=utf-8',
-      'Content-Disposition': `attachment; filename="${safeTitle}-${suffix}.txt"`,
-      'Cache-Control': 'no-store',
-      'X-Content-Type-Options': 'nosniff',
-    },
-  })
 }
 
 export async function GET(request, { params }) {
@@ -55,7 +41,7 @@ export async function GET(request, { params }) {
   // New dashboard URLs use the syllabus table's own record ID.
   const { data: directResource } = await supabase
     .from('syllabus')
-    .select('id, title, exam_slug, content, file_url, resource_type')
+    .select('id, title, exam_slug, file_url, resource_type')
     .eq('id', id)
     .maybeSingle()
 
@@ -84,7 +70,7 @@ export async function GET(request, { params }) {
     const expectedExam = exam || makeExamSlug(job.title)
     const { data: legacySyllabus } = await supabase
       .from('syllabus')
-      .select('id, title, content, file_url, resource_type')
+      .select('id, title, file_url, resource_type')
       .eq('exam_slug', `${department}__${expectedExam}`)
       .eq('resource_type', 'syllabus')
       .order('created_at', { ascending: false })
@@ -96,17 +82,20 @@ export async function GET(request, { params }) {
 
   if (!resource) return NextResponse.json({ error: 'Resource not found' }, { status: 404 })
 
-  const fileUrl = getSafeHttpsUrl(resource.file_url)
-  if (fileUrl) {
-    const response = NextResponse.redirect(fileUrl)
-    response.headers.set('Cache-Control', 'no-store')
-    response.headers.set('X-Content-Type-Options', 'nosniff')
-    return response
+  const fileUrl = getSafePdfUrl(resource.file_url)
+  if (!fileUrl) {
+    return NextResponse.json({ error: 'Uploaded PDF is not available' }, { status: 404 })
   }
 
-  if (!resource.content) {
-    return NextResponse.json({ error: 'Resource file is not available' }, { status: 404 })
+  const safeTitle = makeExamSlug(resource.title) || 'studentbrief-resource'
+  const suffix = resource.resource_type === 'exam_pattern' ? 'exam-pattern' : 'syllabus'
+  const fileName = `${safeTitle}-${suffix}.pdf`
+  if (fileUrl.hostname.endsWith('.supabase.co')) {
+    fileUrl.searchParams.set('download', fileName)
   }
 
-  return textAttachment(resource.content, resource.title, resource.resource_type)
+  const response = NextResponse.redirect(fileUrl)
+  response.headers.set('Cache-Control', 'no-store')
+  response.headers.set('X-Content-Type-Options', 'nosniff')
+  return response
 }

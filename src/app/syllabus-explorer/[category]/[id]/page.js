@@ -17,13 +17,13 @@ function makeExamSlug(value) {
 function belongsToCategory(examSlug, category) {
   const slug = String(examSlug || '').toLowerCase()
   const normalizedCategory = String(category || '').toLowerCase()
-  return Boolean(slug && normalizedCategory && slug.startsWith(`${normalizedCategory}_`))
+  return Boolean(slug && normalizedCategory && (slug.startsWith(`${normalizedCategory}__`) || slug.startsWith(`${normalizedCategory}_`)))
 }
 
-function getSafeHttpsUrl(value) {
+function getSafePdfUrl(value) {
   try {
     const url = new URL(value)
-    return url.protocol === 'https:' ? url.toString() : null
+    return url.protocol === 'https:' && url.pathname.toLowerCase().endsWith('.pdf') ? url.toString() : null
   } catch {
     return null
   }
@@ -94,11 +94,11 @@ export default async function SyllabusDetailPage({ params, searchParams }) {
 
   const resourceType = resource?.resource_type || 'syllabus'
   const resourceLabel = resourceType === 'exam_pattern' ? 'Exam Pattern' : 'Syllabus'
-  const hasResource = Boolean(resource?.content || getSafeHttpsUrl(resource?.file_url))
-  const safeFileUrl = getSafeHttpsUrl(resource?.file_url)
-  const downloadHref = resource
+  const hasViewContent = Boolean(resource?.content?.trim())
+  const hasDownloadPdf = Boolean(getSafePdfUrl(resource?.file_url))
+  const downloadHref = hasDownloadPdf
     ? `/api/syllabus/${resource.id}/download?department=${encodeURIComponent(category)}`
-    : '#'
+    : undefined
   const detailHref = `/syllabus-explorer/${category}/${id}`
 
   return (
@@ -122,19 +122,17 @@ export default async function SyllabusDetailPage({ params, searchParams }) {
           <section style={{ background: '#fff', border: '1px solid #e3e8ef', borderRadius: '14px', padding: '1.1rem' }}>
             <h2 style={{ fontSize: '1rem', fontWeight: 800, marginBottom: '.75rem', color: '#17365d' }}>{resource?.title || `${examTitle} ${resourceLabel}`}</h2>
             {resource?.description ? <p style={{ color: '#617187', lineHeight: 1.7, marginBottom: '.75rem' }}>{resource.description}</p> : null}
-            {resource?.content ? <div style={{ whiteSpace: 'pre-wrap', lineHeight: 1.8, color: '#26364a' }}>{resource.content}</div> : null}
-            {safeFileUrl ? <iframe title={`${resourceLabel} document`} src={safeFileUrl} style={{ width: '100%', height: '75vh', minHeight: '480px', border: '1px solid #e3e8ef', borderRadius: '10px', marginTop: '1rem' }} /> : null}
-            {!hasResource ? <p style={{ color: '#64748b' }}>{resourceLabel} content abhi upload nahi hua hai.</p> : null}
+            {hasViewContent ? <div style={{ whiteSpace: 'pre-wrap', lineHeight: 1.8, color: '#26364a' }}>{resource.content}</div> : <p style={{ color: '#64748b' }}>{resourceLabel} ka written content abhi add nahi hua hai.</p>}
             <Link href={detailHref} style={{ display: 'inline-flex', marginTop: '1rem', color: '#17365d', fontWeight: 700, textDecoration: 'none' }}>← Back to {resourceLabel}</Link>
           </section>
         ) : (
           <section style={{ background: '#fff', border: '1px solid #e3e8ef', borderRadius: '14px', padding: '1.1rem' }}>
             <h2 style={{ fontSize: '1rem', fontWeight: 800, color: '#17365d' }}>{resourceLabel}</h2>
             {resource?.description ? <p style={{ color: '#617187', lineHeight: 1.7, marginTop: '.5rem' }}>{resource.description}</p> : null}
-            {!hasResource ? <p style={{ color: '#64748b', marginTop: '.6rem', fontSize: '.85rem' }}>{resourceLabel} content abhi upload nahi hua hai.</p> : null}
+            {!hasViewContent && !hasDownloadPdf ? <p style={{ color: '#64748b', marginTop: '.6rem', fontSize: '.85rem' }}>{resourceLabel} ka text aur PDF abhi add nahi hue hain.</p> : null}
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '.75rem', marginTop: '1rem' }}>
-              <Link href={`${detailHref}?view=1`} aria-disabled={!hasResource} style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', minHeight: '44px', padding: '.7rem 1.1rem', borderRadius: '9px', background: hasResource ? '#17365d' : '#94a3b8', color: '#fff', textDecoration: 'none', fontWeight: 700, pointerEvents: hasResource ? 'auto' : 'none' }}>View {resourceLabel}</Link>
-              <a href={hasResource ? downloadHref : undefined} aria-disabled={!hasResource} style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', minHeight: '44px', padding: '.7rem 1.1rem', borderRadius: '9px', background: hasResource ? '#e97836' : '#94a3b8', color: '#fff', textDecoration: 'none', fontWeight: 700, pointerEvents: hasResource ? 'auto' : 'none' }}>Download {resourceLabel}</a>
+              <Link href={hasViewContent ? `${detailHref}?view=1` : detailHref} aria-disabled={!hasViewContent} style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', minHeight: '44px', padding: '.7rem 1.1rem', borderRadius: '9px', background: hasViewContent ? '#17365d' : '#94a3b8', color: '#fff', textDecoration: 'none', fontWeight: 700, pointerEvents: hasViewContent ? 'auto' : 'none' }}>View {resourceLabel}</Link>
+              <a href={downloadHref} aria-disabled={!hasDownloadPdf} style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', minHeight: '44px', padding: '.7rem 1.1rem', borderRadius: '9px', background: hasDownloadPdf ? '#e97836' : '#94a3b8', color: '#fff', textDecoration: 'none', fontWeight: 700, pointerEvents: hasDownloadPdf ? 'auto' : 'none' }}>Download PDF</a>
             </div>
           </section>
         )}
