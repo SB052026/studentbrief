@@ -136,13 +136,23 @@ export default function MockTestExamPage({ params, searchParams }) {
     const supabase = createClient()
 
     if (isGuest) {
-      const { data: guestResult, error: guestError } = await supabase.rpc('grade_guest_practice', {
-        p_kind: 'mock',
-        p_test_id: testId,
-        p_answers: answers,
-      })
-      if (guestError || !guestResult) {
-        console.error('Guest mock test grading failed:', guestError?.message)
+      let guestResult
+      try {
+        const response = await fetch('/api/guest-practice/grade', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          cache: 'no-store',
+          body: JSON.stringify({ kind: 'mock', testId, answers }),
+        })
+        const payload = await response.json().catch(() => ({}))
+        if (!response.ok || !payload.ok || !payload.result) {
+          setSubmitError(payload.error || 'Result calculate नहीं हो पाया। कृपया बाद में दोबारा कोशिश करें।')
+          submittingRef.current = false
+          return
+        }
+        guestResult = payload.result
+      } catch (error) {
+        console.error('Guest mock test grading request failed:', error)
         setSubmitError('Result calculate नहीं हो पाया। Internet connection जाँचें और दोबारा Submit करें।')
         submittingRef.current = false
         return
