@@ -17,13 +17,40 @@ export async function GET(request) {
   if (code) {
     const { error } = await supabase.auth.exchangeCodeForSession(code)
     if (error) {
+      console.warn('[admin-auth-diagnostic]', {
+        stage: 'code_exchange',
+        success: false,
+        errorCode: typeof error.code === 'string' ? error.code : null,
+        errorName: typeof error.name === 'string' ? error.name : null,
+      })
       return NextResponse.redirect(new URL(`${ADMIN_LOGIN_PATH}?error=oauth`, requestUrl.origin))
     }
+
+    console.info('[admin-auth-diagnostic]', {
+      stage: 'code_exchange',
+      success: true,
+    })
   }
 
   const { data: { user }, error: userError } = await supabase.auth.getUser()
   const adminEmail = process.env.ADMIN_EMAIL?.trim().toLowerCase()
-  const authorized = !userError && Boolean(user?.email && adminEmail && user.email.toLowerCase() === adminEmail)
+  const userEmailPresent = Boolean(user?.email)
+  const adminEmailConfigured = Boolean(adminEmail)
+  const emailMatches = Boolean(userEmailPresent && adminEmailConfigured && user.email.toLowerCase() === adminEmail)
+
+  // Temporary diagnostics: record only booleans and non-sensitive error identifiers.
+  console.info('[admin-auth-diagnostic]', {
+    stage: 'authorization_check',
+    hasCode: Boolean(code),
+    userLookupFailed: Boolean(userError),
+    userLookupErrorCode: typeof userError?.code === 'string' ? userError.code : null,
+    userFound: Boolean(user),
+    userEmailPresent,
+    adminEmailConfigured,
+    emailMatches,
+  })
+
+  const authorized = !userError && emailMatches
 
   if (!authorized) {
     await supabase.auth.signOut()
