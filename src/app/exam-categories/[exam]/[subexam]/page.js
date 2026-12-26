@@ -62,7 +62,7 @@ function matchesSelectedExam(item, aliases) {
 
 function buildExamSearchFilter(aliases, textFields) {
   const filters = aliases.flatMap((alias) => {
-    const slugAlias = alias.replace(/\\s+/g, '_')
+    const slugAlias = alias.replace(/\s+/g, '_')
     return [
       `exam_slug.ilike.%${slugAlias}%`,
       ...textFields.map((field) => `${field}.ilike.%${alias}%`),
