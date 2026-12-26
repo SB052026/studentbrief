@@ -93,13 +93,22 @@ export default function PypPracticePage({ params, searchParams }) {
   async function handleSubmit() {
     if (isGuest) {
       const supabase = createClient()
-      const { data: result, error } = await supabase.rpc('grade_guest_practice', {
-        p_kind: 'pyp',
-        p_test_id: pypId,
-        p_answers: answers,
-      })
-      if (error || !result) {
-        console.error('Guest PYP grading failed:', error?.message)
+      let result
+      try {
+        const response = await fetch('/api/guest-practice/grade', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          cache: 'no-store',
+          body: JSON.stringify({ kind: 'pyp', testId: pypId, answers }),
+        })
+        const payload = await response.json().catch(() => ({}))
+        if (!response.ok || !payload.ok || !payload.result) {
+          console.error('Guest PYP grading failed:', payload.error || response.status)
+          return
+        }
+        result = payload.result
+      } catch (error) {
+        console.error('Guest PYP grading request failed:', error)
         return
       }
       setGuestResult(result)
