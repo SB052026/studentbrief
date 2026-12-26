@@ -11,7 +11,7 @@ export default function AdminAdmitCardsPage() {
   const [showForm, setShowForm] = useState(false)
   const [saving, setSaving] = useState(false)
   const [editId, setEditId] = useState(null)
-  const [form, setForm] = useState({ category_id: '', title: '', exam_date: '', admit_card_link: '', description: '' })
+  const [form, setForm] = useState({ category_id: '', exam_slug: '', title: '', exam_date: '', admit_card_link: '', description: '' })
 
   async function fetchData() {
     const supabase = createClient()
@@ -36,7 +36,7 @@ export default function AdminAdmitCardsPage() {
     if (!form.title || !form.category_id) return alert('Title aur Category zaroori hai!')
     setSaving(true)
     const supabase = createClient()
-    const data = { category_id: form.category_id, title: form.title, exam_date: form.exam_date || null, admit_card_link: form.admit_card_link || null, description: form.description || null }
+    const data = { category_id: form.category_id, exam_slug: form.exam_slug.trim() || null, title: form.title, exam_date: form.exam_date || null, admitcard_link: form.admit_card_link || null, description: form.description || null }
     if (editId) await supabase.from('admitcards').update(data).eq('id', editId)
     else await supabase.from('admitcards').insert(data)
     await fetchData()
@@ -51,7 +51,7 @@ export default function AdminAdmitCardsPage() {
   }
 
   function handleEdit(item) {
-    setForm({ category_id: item.category_id || '', title: item.title || '', exam_date: item.exam_date || '', admit_card_link: item.admit_card_link || '', description: item.description || '' })
+    setForm({ category_id: item.category_id || '', exam_slug: item.exam_slug || '', title: item.title || '', exam_date: item.exam_date || '', admit_card_link: item.admitcard_link || '', description: item.description || '' })
     setEditId(item.id)
     setShowForm(true)
   }
@@ -71,6 +71,8 @@ export default function AdminAdmitCardsPage() {
             <option value="">Select</option>
             {categories.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select>
+          <label style={labelStyle}>Exam Slug (e.g. ssc_cgl)</label>
+          <input style={inputStyle} value={form.exam_slug} onChange={e => setForm(p => ({ ...p, exam_slug: e.target.value }))} placeholder="ssc_cgl" />
           <label style={labelStyle}>Title *</label>
           <input style={inputStyle} value={form.title} onChange={e => setForm(p => ({ ...p, title: e.target.value }))} placeholder="Admit card title" />
           <label style={labelStyle}>Exam Date</label>
