@@ -119,6 +119,15 @@ export default function Home() {
             Browse jobs, exam updates and practice resources.
           </p>
           <div className="home-cards-grid">
+            <Link href="/live-test" style={{ textDecoration: 'none' }}>
+              <div style={{ background: 'linear-gradient(135deg, #26075F, #590981)' }} className="home-card">
+                <div className="home-card-icon">⚡</div>
+                <h3 style={{ fontWeight: 800, color: 'white', fontSize: '0.85rem', marginBottom: '4px' }}>Live Test</h3>
+                <p style={{ color: 'rgba(191,219,254,0.8)', fontSize: '0.65rem', marginBottom: '0.6rem' }}>Take live examinations</p>
+                <span className="badge">Start Now →</span>
+              </div>
+            </Link>
+
             <Link href="/jobs-explorer" style={{ textDecoration: 'none' }}>
               <div style={{ background: 'linear-gradient(135deg, #26075F, #590981)' }} className="home-card">
                 <div className="home-card-icon">💼</div>
@@ -137,6 +146,15 @@ export default function Home() {
               </div>
             </Link>
 
+            <Link href="/admitcard-explorer" style={{ textDecoration: 'none' }}>
+              <div style={{ background: 'linear-gradient(135deg, #C22805, #f59e0b)' }} className="home-card">
+                <div className="home-card-icon">🎫</div>
+                <h3 style={{ fontWeight: 800, color: 'white', fontSize: '0.85rem', marginBottom: '4px' }}>Admit Cards</h3>
+                <p style={{ color: 'rgba(254,243,199,0.8)', fontSize: '0.65rem', marginBottom: '0.6rem' }}>View Latest Admit Cards</p>
+                <span className="badge">View →</span>
+              </div>
+            </Link>
+
             <Link href="/answerkey-explorer" style={{ textDecoration: 'none' }}>
               <div style={{ background: 'linear-gradient(135deg, #C22805, #ec4899)' }} className="home-card">
                 <div className="home-card-icon">📝</div>
@@ -146,12 +164,13 @@ export default function Home() {
               </div>
             </Link>
 
-            <Link href="/admitcard-explorer" style={{ textDecoration: 'none' }}>
-              <div style={{ background: 'linear-gradient(135deg, #C22805, #f59e0b)' }} className="home-card">
-                <div className="home-card-icon">🎫</div>
-                <h3 style={{ fontWeight: 800, color: 'white', fontSize: '0.85rem', marginBottom: '4px' }}>Admit Cards</h3>
-                <p style={{ color: 'rgba(254,243,199,0.8)', fontSize: '0.65rem', marginBottom: '0.6rem' }}>View Latest Admit Cards</p>
-                <span className="badge">View →</span>
+            <Link href="/pyqs" style={{ textDecoration: 'none' }}>
+              <div style={{ background: 'linear-gradient(135deg, #0891b2, #06b6d4)' }} className="home-card">
+                <div className="home-card-icon">📄</div>
+                <h3 style={{ fontWeight: 800, color: 'white', fontSize: '0.85rem', marginBottom: '2px' }}>PYQs</h3>
+                <span style={{ background: '#F4640B', color: 'white', fontSize: '0.55rem', fontWeight: 800, padding: '2px 7px', borderRadius: '9999px', letterSpacing: '0.5px' }}>FREE</span>
+                <p style={{ color: 'rgba(207,250,254,0.8)', fontSize: '0.65rem', marginBottom: '0.6rem' }}>Previous Year Papers</p>
+                <span className="badge">View Papers →</span>
               </div>
             </Link>
 
@@ -165,16 +184,6 @@ export default function Home() {
               </div>
             </Link>
 
-            <Link href="/pyqs" style={{ textDecoration: 'none' }}>
-              <div style={{ background: 'linear-gradient(135deg, #0891b2, #06b6d4)' }} className="home-card">
-                <div className="home-card-icon">📄</div>
-                <h3 style={{ fontWeight: 800, color: 'white', fontSize: '0.85rem', marginBottom: '2px' }}>PYP</h3>
-                <span style={{ background: '#F4640B', color: 'white', fontSize: '0.55rem', fontWeight: 800, padding: '2px 7px', borderRadius: '9999px', letterSpacing: '0.5px' }}>FREE</span>
-                <p style={{ color: 'rgba(207,250,254,0.8)', fontSize: '0.65rem', marginBottom: '0.6rem' }}>Previous Year Papers</p>
-                <span className="badge">Download →</span>
-              </div>
-            </Link>
-
             <Link href="/syllabus-explorer" style={{ textDecoration: 'none' }}>
               <div style={{ background: 'linear-gradient(135deg, #0f766e, #14b8a6)' }} className="home-card">
                 <div className="home-card-icon">📚</div>
@@ -184,15 +193,15 @@ export default function Home() {
               </div>
             </Link>
 
-            <Link href="/dashboard/subject-mock" style={{ textDecoration: 'none' }}>
-              <div style={{ background: 'linear-gradient(135deg, #be185d, #ec4899)' }} className="home-card">
-                <div className="home-card-icon">🎯</div>
-                <h3 style={{ fontWeight: 800, color: 'white', fontSize: '0.85rem', marginBottom: '2px' }}>Subject Mock</h3>
-                <span style={{ background: '#F4640B', color: 'white', fontSize: '0.55rem', fontWeight: 800, padding: '2px 7px', borderRadius: '9999px', letterSpacing: '0.5px' }}>FREE</span>
-                <p style={{ color: 'rgba(251,207,232,0.8)', fontSize: '0.65rem', marginBottom: '0.6rem' }}>Subject Wise Practice</p>
-                <span className="badge">Start Now →</span>
+            <Link href="/exam-categories" style={{ textDecoration: 'none' }}>
+              <div style={{ background: 'linear-gradient(135deg, #590981, #26075F)' }} className="home-card">
+                <div className="home-card-icon">🎓</div>
+                <h3 style={{ fontWeight: 800, color: 'white', fontSize: '0.85rem', marginBottom: '4px' }}>Exam Categories</h3>
+                <p style={{ color: 'rgba(237,233,254,0.8)', fontSize: '0.65rem', marginBottom: '0.6rem' }}>Browse exams by category</p>
+                <span className="badge">Explore →</span>
               </div>
             </Link>
+
           </div>
         </div>
       </section>
