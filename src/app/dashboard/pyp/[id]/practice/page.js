@@ -18,7 +18,7 @@ export default function PypPracticePage({ params, searchParams }) {
   const [isGuest, setIsGuest] = useState(false)
   const [guestResult, setGuestResult] = useState(null)
   const [loading, setLoading] = useState(true)
-  const [timeLeft, setTimeLeft] = useState(1800)
+  const [timeLeft, setTimeLeft] = useState(0)
   const [siteSettings, setSiteSettings] = useState({ logo_url: '' })
   const [showSidebar, setShowSidebar] = useState(false)
   const router = useRouter()
@@ -55,7 +55,7 @@ export default function PypPracticePage({ params, searchParams }) {
       const { data: questionsData, error: questionsError } = await supabase.from(questionSource).select('*').eq('pyp_id', resolvedParams.id)
       if (questionsError) console.error('PYP questions load failed:', questionsError.message)
       setPaper(paperData)
-      if (paperData?.total_marks) setTimeLeft(paperData.total_marks * 60 / 100 * 60)
+      setTimeLeft(Math.max(1, Number(paperData.duration_minutes) || 90) * 60)
       const shuffled = shuffleArray(questionsData || []).map(q => ({
         ...q,
         options: shuffleArray([
@@ -72,7 +72,7 @@ export default function PypPracticePage({ params, searchParams }) {
   }, [params, searchParams])
 
   useEffect(() => {
-    if (submitted || loading) return
+    if (submitted || loading || timeLeft <= 0) return
     const timer = setInterval(() => {
       setTimeLeft(prev => {
         if (prev <= 1) { clearInterval(timer); handleSubmit(); return 0 }
@@ -80,7 +80,7 @@ export default function PypPracticePage({ params, searchParams }) {
       })
     }, 1000)
     return () => clearInterval(timer)
-  }, [submitted, loading])
+  }, [submitted, loading, timeLeft])
 
   function handleAnswer(questionId, optionKey) {
     setAnswers(prev => ({ ...prev, [questionId]: optionKey }))

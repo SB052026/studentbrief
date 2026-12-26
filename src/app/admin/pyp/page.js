@@ -15,7 +15,7 @@ export default function AdminPYPPage() {
   const [saving, setSaving] = useState(false)
   const [uploading, setUploading] = useState(false)
   const [editId, setEditId] = useState(null)
-  const [form, setForm] = useState({ exam_name: '', exam_slug: '', year: '', pdf_url: '', description: '', total_marks: '100', logo_url: '' })
+  const [form, setForm] = useState({ exam_name: '', exam_slug: '', year: '', pdf_url: '', description: '', total_marks: '100', duration_minutes: '90', logo_url: '' })
   const [qForm, setQForm] = useState({ question: '', option_a: '', option_b: '', option_c: '', option_d: '', correct_option: 'A', explanation: '', question_image: '', option_a_image: '', option_b_image: '', option_c_image: '', option_d_image: '' })
 
   async function fetchData() {
@@ -34,7 +34,7 @@ export default function AdminPYPPage() {
   useEffect(() => { fetchData() }, [])
 
   function resetForm() {
-    setForm({ exam_name: '', exam_slug: '', year: '', pdf_url: '', description: '', total_marks: '100', logo_url: '' })
+    setForm({ exam_name: '', exam_slug: '', year: '', pdf_url: '', description: '', total_marks: '100', duration_minutes: '90', logo_url: '' })
     setEditId(null)
     setShowForm(false)
   }
@@ -48,7 +48,9 @@ export default function AdminPYPPage() {
     if (!form.exam_name) return alert('Exam name zaroori hai!')
     setSaving(true)
     const supabase = createClient()
-    const data = { exam_name: form.exam_name, exam_slug: form.exam_slug.trim().toLowerCase().replace(/[\s-]+/g, '_') || null, year: form.year ? parseInt(form.year) : null, file_url: form.pdf_url || null }
+    const durationMinutes = Number.parseInt(form.duration_minutes, 10)
+    if (!Number.isInteger(durationMinutes) || durationMinutes < 1 || durationMinutes > 600) { alert('Duration 1 se 600 minutes ke beech honi chahiye.'); setSaving(false); return }
+    const data = { exam_name: form.exam_name, exam_slug: form.exam_slug.trim().toLowerCase().replace(/[\s-]+/g, '_') || null, year: form.year ? parseInt(form.year) : null, file_url: form.pdf_url || null, duration_minutes: durationMinutes }
     if (editId) {
       const { error } = await supabase.from('pyp').update(data).eq('id', editId)
       if (error) { alert('Error: ' + error.message); setSaving(false); return }
@@ -68,7 +70,7 @@ export default function AdminPYPPage() {
   }
 
   function handleEdit(item) {
-    setForm({ exam_name: item.exam_name || '', exam_slug: item.exam_slug || '', year: item.year || '', pdf_url: item.file_url || '', description: item.description || '', total_marks: String(item.total_marks || 100), logo_url: item.logo_url || '' })
+    setForm({ exam_name: item.exam_name || '', exam_slug: item.exam_slug || '', year: item.year || '', pdf_url: item.file_url || '', description: item.description || '', total_marks: String(item.total_marks || 100), duration_minutes: String(item.duration_minutes || 90), logo_url: item.logo_url || '' })
     setEditId(item.id)
     setShowForm(true)
   }
@@ -264,6 +266,8 @@ export default function AdminPYPPage() {
               <input style={inputStyle} value={form.exam_slug} onChange={e => setForm(p => ({ ...p, exam_slug: e.target.value }))} placeholder="ssc_cgl" />
               <label style={labelStyle}>Year</label>
               <input style={inputStyle} value={form.year} onChange={e => setForm(p => ({ ...p, year: e.target.value }))} placeholder="e.g. 2023" />
+              <label style={labelStyle}>⏱️ Test Duration (Minutes)</label>
+              <input style={inputStyle} type="number" min="1" max="600" step="1" value={form.duration_minutes} onChange={e => setForm(p => ({ ...p, duration_minutes: e.target.value }))} placeholder="90" />
               <label style={labelStyle}>🖼️ Exam Logo (Optional)</label>
               <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '0.6rem' }}>
                 <input type="file" accept={PUBLIC_IMAGE_ACCEPT} style={{ flex: 1, fontSize: '0.78rem' }}

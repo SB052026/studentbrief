@@ -59,10 +59,19 @@ export async function generateMetadata() {
 }
 
 export default async function RootLayout({ children }) {
-  const nonce = (await headers()).get('x-nonce') || undefined
+  const requestHeaders = await headers()
+  const nonce = requestHeaders.get('x-nonce') || undefined
+  const pathname = requestHeaders.get('x-sb-path') || '/'
+  const search = requestHeaders.get('x-sb-search') || ''
+  const query = new URLSearchParams(search.startsWith('?') ? search.slice(1) : search)
+  const htmlLanguage = pathname.startsWith('/practice-demo')
+    ? (query.get('language') === 'hi' ? 'hi' : 'en')
+    : (pathname.startsWith('/dashboard/mock-test/') || pathname.startsWith('/dashboard/pyp/'))
+      ? 'en'
+      : 'hi'
 
   return (
-    <html lang="hi">
+    <html lang={htmlLanguage}>
       <head>
         <link rel="preconnect" href="https://baccijzgsxiuyuyiqdgm.supabase.co" />
         <link rel="icon" type="image/png" href="/favicon.png" />

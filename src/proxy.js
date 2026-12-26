@@ -22,6 +22,8 @@ export async function proxy(request) {
 
   const requestHeaders = new Headers(request.headers)
   requestHeaders.set('x-nonce', nonce)
+  requestHeaders.set('x-sb-path', request.nextUrl.pathname)
+  requestHeaders.set('x-sb-search', request.nextUrl.search)
   requestHeaders.set('Content-Security-Policy', contentSecurityPolicy)
 
   const requestWithNonce = new NextRequest(request, { headers: requestHeaders })
