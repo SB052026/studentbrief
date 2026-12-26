@@ -6,7 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "check:browser-use": "node scripts/browser-use-check.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.0",
@@ -27,6 +28,7 @@
     "@types/react-dom": "^19",
     "eslint": "^9",
     "eslint-config-next": "16.2.9",
+    "playwright": "1.66.0",
     "tailwindcss": "^4",
     "typescript": "^5"
   }
