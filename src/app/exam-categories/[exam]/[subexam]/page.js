@@ -109,7 +109,6 @@ export default async function ExamFeaturePage({ params }) {
   const selected = availableExams.find((item) => item.slug === subexam)
   if (!selected) notFound()
 
-  const examSlug = `${exam.replace(/-/g, '_')}_${subexam.replace(/-/g, '_')}`
   const examName = `${category.name} ${selected.name}`
   const examAliases = buildExamAliases(exam, subexam, category, selected)
   const supabase = await createClient()
