@@ -50,8 +50,8 @@ export default async function AnswerKeyDetailPage({ params }) {
         </div>
         <aside className="sb-detail-aside"><div className="sb-action-panel">
           <h2>Important Links</h2>
-          {item.answer_key_link
-            ? <a className="sb-primary-action" href={item.answer_key_link} target="_blank" rel="noopener noreferrer">Download Answer Key <span>→</span></a>
+          {item.answerkey_link
+            ? <a className="sb-primary-action" href={item.answerkey_link} target="_blank" rel="noopener noreferrer">Download Answer Key <span>→</span></a>
             : <p className="sb-no-action">Download link is not available for this sample entry.</p>}
           <div className="sb-howto-panel"><h3>Before you proceed</h3><p>Check the official notice and objection deadline before submitting any challenge.</p></div>
         </div></aside></div>
