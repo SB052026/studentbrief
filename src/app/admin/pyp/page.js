@@ -48,7 +48,7 @@ export default function AdminPYPPage() {
     if (!form.exam_name) return alert('Exam name zaroori hai!')
     setSaving(true)
     const supabase = createClient()
-    const data = { exam_name: form.exam_name, exam_slug: form.exam_slug.trim() || null, year: form.year ? parseInt(form.year) : null, file_url: form.pdf_url || null }
+    const data = { exam_name: form.exam_name, exam_slug: form.exam_slug.trim().toLowerCase().replace(/[\\s-]+/g, '_') || null, year: form.year ? parseInt(form.year) : null, file_url: form.pdf_url || null }
     if (editId) {
       const { error } = await supabase.from('pyp').update(data).eq('id', editId)
       if (error) { alert('Error: ' + error.message); setSaving(false); return }
