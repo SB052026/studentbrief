@@ -3,10 +3,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { shuffleArray, formatTime } from '@/lib/utils'
-import { useRouter, useSearchParams } from 'next/navigation'
+import { useRouter } from 'next/navigation'
 
-export default function MockTestExamPage({ params }) {
+export default function MockTestExamPage({ params, searchParams }) {
   const [testId, setTestId] = useState(null)
+  const [examSlug, setExamSlug] = useState(null)
   const [test, setTest] = useState(null)
   const [questions, setQuestions] = useState([])
   const [currentIndex, setCurrentIndex] = useState(0)
@@ -27,16 +28,15 @@ export default function MockTestExamPage({ params }) {
   const [siteSettings, setSiteSettings] = useState({ logo_url: '' })
   const [showSidebar, setShowSidebar] = useState(false)
   const router = useRouter()
-  const searchParams = useSearchParams()
-  const examSlug = searchParams.get('exam')
 
   useEffect(() => {
     async function loadParams() {
-      const resolvedParams = await params
+      const [resolvedParams, resolvedSearchParams] = await Promise.all([params, searchParams || Promise.resolve({})])
       setTestId(resolvedParams.id)
+      setExamSlug(resolvedSearchParams.exam || null)
     }
     loadParams()
-  }, [params])
+  }, [params, searchParams])
 
   useEffect(() => {
     async function fetchSettings() {
