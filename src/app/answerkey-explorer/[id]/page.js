@@ -5,12 +5,12 @@ import { createClient } from '@/lib/supabase/server'
 import { formatDate } from '@/lib/utils'
 
 export default async function AnswerKeyDetailPage({ params }) {
-  const { category, id } = await params
+  const { id } = await params
   const supabase = await createClient()
   const { data: item } = await supabase.from('answerkeys').select('*, answerkey_categories(name, slug)').eq('id', id).single()
 
   if (!item) {
-    return <div className="page-wrapper"><Navbar /><main className="sb-page-container"><h1>Answer key nahi mili</h1><Link href={`/answerkey-explorer/${category}`}>← Back to Answer Keys</Link></main><Footer /></div>
+    return <div className="page-wrapper"><Navbar /><main className="sb-page-container"><h1>Answer key nahi mili</h1><Link href="/answerkey-explorer">← Back to Answer Keys</Link></main><Footer /></div>
   }
 
   const sectionStyle = { background: 'white', borderRadius: '12px', padding: '1rem', marginBottom: '0.75rem', boxShadow: '0 2px 8px rgba(0,0,0,0.06)' }
@@ -23,8 +23,6 @@ export default async function AnswerKeyDetailPage({ params }) {
       <main className="sb-page-container sb-detail-page">
         <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.75rem', marginBottom: '1rem', flexWrap: 'wrap' }}>
           <Link href="/answerkey-explorer" style={{ color: '#1a3c8f', textDecoration: 'none' }}>Answer Keys</Link>
-          <span style={{ color: '#94a3b8' }}>→</span>
-          <Link href={`/answerkey-explorer/${category}`} style={{ color: '#1a3c8f', textDecoration: 'none' }}>{item.answerkey_categories?.name}</Link>
           <span style={{ color: '#94a3b8' }}>→</span>
           <span style={{ color: '#64748b' }}>{item.title}</span>
         </div>

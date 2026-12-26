@@ -5,7 +5,7 @@ import { createClient } from '@/lib/supabase/server'
 import { formatDate } from '@/lib/utils'
 
 export default async function ResultsDetailPage({ params }) {
-  const { category, id } = await params
+  const { id } = await params
   const supabase = await createClient()
   const { data: result } = await supabase.from('results').select('*, result_categories(name, slug)').eq('id', id).single()
 
@@ -15,7 +15,7 @@ export default async function ResultsDetailPage({ params }) {
         <Navbar />
         <main className="sb-page-container">
           <h1>Result nahi mila</h1>
-          <Link href={`/results-explorer/${category}`}>← Back to Results</Link>
+          <Link href="/results-explorer">← Back to Results</Link>
         </main>
         <Footer />
       </div>
@@ -31,8 +31,6 @@ export default async function ResultsDetailPage({ params }) {
       <main className="sb-page-container sb-detail-page">
         <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.75rem', marginBottom: '1rem', flexWrap: 'wrap' }}>
           <Link href="/results-explorer" style={{ color: '#1a3c8f', textDecoration: 'none' }}>Results</Link>
-          <span style={{ color: '#94a3b8' }}>→</span>
-          <Link href={`/results-explorer/${category}`} style={{ color: '#1a3c8f', textDecoration: 'none' }}>{result.result_categories?.name}</Link>
           <span style={{ color: '#94a3b8' }}>→</span>
           <span style={{ color: '#64748b' }}>{result.title}</span>
         </div>

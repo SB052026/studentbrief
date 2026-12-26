@@ -5,7 +5,7 @@ import { createClient } from '@/lib/supabase/server'
 import { formatDate } from '@/lib/utils'
 
 export default async function JobsExplorerDetailPage({ params }) {
-  const { category, id } = await params
+  const { id } = await params
   const supabase = await createClient()
 
   const { data: job } = await supabase
@@ -13,6 +13,10 @@ export default async function JobsExplorerDetailPage({ params }) {
     .select('*, job_categories(name, slug)')
     .eq('id', id)
     .single()
+
+  if (!job) {
+    return <div className="page-wrapper"><Navbar /><main className="sb-page-container"><h1>Job nahi mila</h1><Link href="/jobs-explorer">← Back to Jobs</Link></main><Footer /></div>
+  }
 
   const sectionStyle = { background: 'white', borderRadius: '12px', padding: '1rem', marginBottom: '0.75rem', boxShadow: '0 2px 8px rgba(0,0,0,0.06)' }
   const thStyle = { padding: '8px 12px', background: '#1a3c8f', color: 'white', fontWeight: 700, textAlign: 'left', fontSize: '0.78rem' }
@@ -25,8 +29,6 @@ export default async function JobsExplorerDetailPage({ params }) {
       <main style={{ flex: 1, maxWidth: '900px', margin: '0 auto', width: '100%', padding: '1rem' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.75rem', marginBottom: '1rem', flexWrap: 'wrap' }}>
           <Link href="/jobs-explorer" style={{ color: '#1a3c8f', textDecoration: 'none' }}>Jobs</Link>
-          <span style={{ color: '#94a3b8' }}>→</span>
-          <Link href={`/jobs-explorer/${category}`} style={{ color: '#1a3c8f', textDecoration: 'none' }}>{job?.job_categories?.name}</Link>
           <span style={{ color: '#94a3b8' }}>→</span>
           <span style={{ color: '#64748b' }}>{job?.title}</span>
         </div>

@@ -5,12 +5,12 @@ import { createClient } from '@/lib/supabase/server'
 import { formatDate } from '@/lib/utils'
 
 export default async function AdmitCardDetailPage({ params }) {
-  const { category, id } = await params
+  const { id } = await params
   const supabase = await createClient()
   const { data: item } = await supabase.from('admitcards').select('*, admitcard_categories(name, slug)').eq('id', id).single()
 
   if (!item) {
-    return <div className="page-wrapper"><Navbar /><main className="sb-page-container"><h1>Admit card nahi mila</h1><Link href={`/admitcard-explorer/${category}`}>← Back to Admit Cards</Link></main><Footer /></div>
+    return <div className="page-wrapper"><Navbar /><main className="sb-page-container"><h1>Admit card nahi mila</h1><Link href="/admitcard-explorer">← Back to Admit Cards</Link></main><Footer /></div>
   }
 
   const sectionStyle = { background: 'white', borderRadius: '12px', padding: '1rem', marginBottom: '0.75rem', boxShadow: '0 2px 8px rgba(0,0,0,0.06)' }
@@ -23,8 +23,6 @@ export default async function AdmitCardDetailPage({ params }) {
       <main className="sb-page-container sb-detail-page">
         <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.75rem', marginBottom: '1rem', flexWrap: 'wrap' }}>
           <Link href="/admitcard-explorer" style={{ color: '#1a3c8f', textDecoration: 'none' }}>Admit Cards</Link>
-          <span style={{ color: '#94a3b8' }}>→</span>
-          <Link href={`/admitcard-explorer/${category}`} style={{ color: '#1a3c8f', textDecoration: 'none' }}>{item.admitcard_categories?.name}</Link>
           <span style={{ color: '#94a3b8' }}>→</span>
           <span style={{ color: '#64748b' }}>{item.title}</span>
         </div>
