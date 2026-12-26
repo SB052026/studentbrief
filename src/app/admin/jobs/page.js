@@ -150,7 +150,7 @@ export default function AdminJobsPage() {
                 <option value="">Select</option>
                 {categories.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
               </select>
-              <ExamCatalogSelect value={form.exam_slug} onChange={(value) => setForm(p => ({ ...p, exam_slug: value }))} />
+              <ExamCatalogSelect categoryId={form.category_id} value={form.exam_slug} onChange={(value) => setForm(p => ({ ...p, exam_slug: value }))} />
               <label style={labelStyle}>Title *</label>
               <input style={inputStyle} value={form.title} onChange={e => setForm(p => ({ ...p, title: e.target.value }))} placeholder="Job title" />
               <label style={labelStyle}>Description</label>
