@@ -27,7 +27,7 @@ export default function AdminAdmitCardsPage() {
   useEffect(() => { fetchData() }, [])
 
   function resetForm() {
-    setForm({ category_id: '', title: '', exam_date: '', admit_card_link: '', description: '' })
+    setForm({ category_id: '', exam_slug: '', title: '', exam_date: '', admit_card_link: '', description: '' })
     setEditId(null)
     setShowForm(false)
   }
