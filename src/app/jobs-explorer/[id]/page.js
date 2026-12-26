@@ -4,15 +4,14 @@ import Footer from '@/components/layout/Footer'
 import { createClient } from '@/lib/supabase/server'
 import { formatDate } from '@/lib/utils'
 
-export default async function JobsExplorerDetailPage({ params }) {
+export default async function JobsExplorerDetailPage({ params, searchParams }) {
   const { id } = await params
+  const { exam } = searchParams ? await searchParams : {}
   const supabase = await createClient()
 
-  const { data: job } = await supabase
-    .from('jobs')
-    .select('*, job_categories(name, slug)')
-    .eq('id', id)
-    .single()
+  let jobQuery = supabase.from('jobs').select('*, job_categories(name, slug)').eq('id', id)
+  if (exam) jobQuery = jobQuery.eq('exam_slug', exam)
+  const { data: job } = await jobQuery.single()
 
   if (!job) {
     return <div className="page-wrapper"><Navbar /><main className="sb-page-container"><h1>Job nahi mila</h1><Link href="/jobs-explorer">← Back to Jobs</Link></main><Footer /></div>

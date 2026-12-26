@@ -5,8 +5,9 @@ import { createClient } from '@/lib/supabase/client'
 import { shuffleArray, formatTime } from '@/lib/utils'
 import { useRouter } from 'next/navigation'
 
-export default function MockTestExamPage({ params }) {
+export default function MockTestExamPage({ params, searchParams }) {
   const [testId, setTestId] = useState(null)
+  const [examSlug, setExamSlug] = useState(null)
   const [test, setTest] = useState(null)
   const [questions, setQuestions] = useState([])
   const [currentIndex, setCurrentIndex] = useState(0)
@@ -30,11 +31,12 @@ export default function MockTestExamPage({ params }) {
 
   useEffect(() => {
     async function loadParams() {
-      const resolvedParams = await params
+      const [resolvedParams, resolvedSearchParams] = await Promise.all([params, searchParams || Promise.resolve({})])
       setTestId(resolvedParams.id)
+      setExamSlug(resolvedSearchParams.exam || null)
     }
     loadParams()
-  }, [params])
+  }, [params, searchParams])
 
   useEffect(() => {
     async function fetchSettings() {
@@ -55,8 +57,13 @@ export default function MockTestExamPage({ params }) {
     if (!testId) return
     async function fetchTest() {
       const supabase = createClient()
-      const { data: testInfo } = await supabase.from('mock_tests').select('*').eq('id', testId).single()
-      const { data: td } = await supabase.from('mock_tests').select('negative_marking, cut_off, total_marks').eq('id', testId).single()
+      let testQuery = supabase.from('mock_tests').select('*').eq('id', testId)
+      if (examSlug) testQuery = testQuery.eq('exam_slug', examSlug)
+      const { data: testInfo } = await testQuery.single()
+      if (!testInfo) { setLoading(false); return }
+      let testDataQuery = supabase.from('mock_tests').select('negative_marking, cut_off, total_marks').eq('id', testId)
+      if (examSlug) testDataQuery = testDataQuery.eq('exam_slug', examSlug)
+      const { data: td } = await testDataQuery.single()
       setTestData(td)
       const { data: { user } } = await supabase.auth.getUser()
       const questionSource = user ? 'mock_questions' : 'guest_mock_questions'
@@ -101,7 +108,7 @@ export default function MockTestExamPage({ params }) {
       setLoading(false)
     }
     fetchTest()
-  }, [testId])
+  }, [testId, examSlug])
 
   useEffect(() => {
     if (submitted || timeLeft <= 0 || loading) return
@@ -200,6 +207,10 @@ export default function MockTestExamPage({ params }) {
   const answeredCount = Object.keys(answers).length
   const markedCount = Object.keys(markedReview).length
   const skippedCount = questions.filter((q, i) => !answers[q.id] && i < currentIndex).length
+
+  if (!loading && !test) {
+    return <div className="page-wrapper"><main className="sb-page-container"><h1>Mock test not available for this exam.</h1></main></div>
+  }
 
   if (loading) {
     return (

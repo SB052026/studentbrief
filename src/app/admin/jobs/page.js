@@ -13,7 +13,7 @@ export default function AdminJobsPage() {
   const [editId, setEditId] = useState(null)
   const [activeSection, setActiveSection] = useState('basic')
   const [form, setForm] = useState({
-    category_id: '', title: '', description: '',
+    category_id: '', exam_slug: '', title: '', description: '',
     published_date: '', last_date: '', exam_date: '',
     physical_date: '', medical_date: '', education: '',
     apply_link: '', documents: '', selection_process: '',
@@ -38,7 +38,7 @@ export default function AdminJobsPage() {
 
   function resetForm() {
     setForm({
-      category_id: '', title: '', description: '',
+      category_id: '', exam_slug: '', title: '', description: '',
       published_date: '', last_date: '', exam_date: '',
       physical_date: '', medical_date: '', education: '',
       apply_link: '', documents: '', selection_process: '',
@@ -57,7 +57,7 @@ export default function AdminJobsPage() {
     setSaving(true)
     const supabase = createClient()
     const data = {
-      category_id: form.category_id, title: form.title,
+      category_id: form.category_id, exam_slug: form.exam_slug.trim().toLowerCase().replace(/[\s-]+/g, '_') || null, title: form.title,
       description: form.description || null,
       published_date: form.published_date || null,
       last_date: form.last_date || null,
@@ -91,6 +91,7 @@ export default function AdminJobsPage() {
   function handleEdit(job) {
     setForm({
       category_id: job.category_id || '',
+      exam_slug: job.exam_slug || '',
       title: job.title || '',
       description: job.description || '',
       published_date: job.published_date || '',
@@ -148,6 +149,8 @@ export default function AdminJobsPage() {
                 <option value="">Select</option>
                 {categories.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
               </select>
+              <label style={labelStyle}>Exam Slug (e.g. ssc_cgl)</label>
+              <input style={inputStyle} value={form.exam_slug} onChange={e => setForm(p => ({ ...p, exam_slug: e.target.value }))} placeholder="ssc_cgl" />
               <label style={labelStyle}>Title *</label>
               <input style={inputStyle} value={form.title} onChange={e => setForm(p => ({ ...p, title: e.target.value }))} placeholder="Job title" />
               <label style={labelStyle}>Description</label>

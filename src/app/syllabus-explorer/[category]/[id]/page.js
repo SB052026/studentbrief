@@ -1,12 +1,40 @@
 import Navbar from '@/components/layout/Navbar'
 import Footer from '@/components/layout/Footer'
 import Link from 'next/link'
+import { notFound } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import PDFDownload from '@/components/PDFDownload'
 
-export default async function SyllabusDetailPage({ params }) {
+export default async function SyllabusDetailPage({ params, searchParams }) {
   const { category, id } = await params
+  const { exam } = searchParams ? await searchParams : {}
   const supabase = await createClient()
+
+  if (exam) {
+    const { data: resource } = await supabase.from('syllabus').select('*').eq('id', id).eq('exam_slug', exam).single()
+    if (!resource) notFound()
+    const heading = resource.resource_type === 'exam_pattern' ? 'Exam Pattern' : 'Syllabus'
+    return (
+      <div className="page-wrapper">
+        <Navbar />
+        <main className="sb-page-container sb-detail-page">
+          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.75rem', marginBottom: '1rem', flexWrap: 'wrap' }}>
+            <Link href={`/exam-categories/${category}`} style={{ color: '#1a3c8f', textDecoration: 'none' }}>Exam Dashboard</Link>
+            <span style={{ color: '#94a3b8' }}>→</span>
+            <span style={{ color: '#64748b' }}>{heading}</span>
+          </div>
+          <div className="sb-detail-hero" style={{ background: '#142b49', borderRadius: '16px', padding: '1.25rem', marginBottom: '1rem' }}>
+            <h1 style={{ fontSize: '1.1rem', fontWeight: 900, color: 'white' }}>{resource.title}</h1>
+            <span style={{ color: 'rgba(255,255,255,0.8)', fontSize: '0.75rem' }}>{heading}</span>
+          </div>
+          {resource.description ? <p style={{ color: '#475569', lineHeight: 1.7, marginBottom: '1rem' }}>{resource.description}</p> : null}
+          {resource.content ? <div style={{ background: 'white', borderRadius: '12px', padding: '1rem', lineHeight: 1.7, whiteSpace: 'pre-wrap' }}>{resource.content}</div> : null}
+          {resource.file_url ? <div style={{ marginTop: '1rem' }}><PDFDownload url={resource.file_url} title={resource.title} type="syllabus" category={heading} /></div> : null}
+        </main>
+        <Footer />
+      </div>
+    )
+  }
 
   const { data: job } = await supabase
     .from('jobs')

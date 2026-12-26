@@ -5,8 +5,9 @@ import { createClient } from '@/lib/supabase/client'
 import { shuffleArray, calculateScore, formatTime } from '@/lib/utils'
 import { useRouter } from 'next/navigation'
 
-export default function PypPracticePage({ params }) {
+export default function PypPracticePage({ params, searchParams }) {
   const [pypId, setPypId] = useState(null)
+  const [examSlug, setExamSlug] = useState(null)
   const [paper, setPaper] = useState(null)
   const [questions, setQuestions] = useState([])
   const [currentIndex, setCurrentIndex] = useState(0)
@@ -39,10 +40,15 @@ export default function PypPracticePage({ params }) {
 
   useEffect(() => {
     async function load() {
-      const resolvedParams = await params
+      const [resolvedParams, resolvedSearchParams] = await Promise.all([params, searchParams || Promise.resolve({})])
+      const selectedExamSlug = resolvedSearchParams.exam || null
+      setExamSlug(selectedExamSlug)
       setPypId(resolvedParams.id)
       const supabase = createClient()
-      const { data: paperData } = await supabase.from('pyp').select('*').eq('id', resolvedParams.id).single()
+      let paperQuery = supabase.from('pyp').select('*').eq('id', resolvedParams.id)
+      if (selectedExamSlug) paperQuery = paperQuery.eq('exam_slug', selectedExamSlug)
+      const { data: paperData } = await paperQuery.single()
+      if (!paperData) { setLoading(false); return }
       const { data: { user } } = await supabase.auth.getUser()
       setIsGuest(!user)
       const questionSource = user ? 'pyp_questions' : 'guest_pyp_questions'
@@ -63,7 +69,7 @@ export default function PypPracticePage({ params }) {
       setLoading(false)
     }
     load()
-  }, [params])
+  }, [params, searchParams])
 
   useEffect(() => {
     if (submitted || loading) return

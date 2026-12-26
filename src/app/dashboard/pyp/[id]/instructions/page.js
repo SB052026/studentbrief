@@ -7,19 +7,23 @@ import { submitPublicEvent } from '@/lib/submitPublicEvent'
 import Navbar from '@/components/layout/Navbar'
 import Footer from '@/components/layout/Footer'
 
-export default function PYPInstructionsPage({ params }) {
+export default function PYPInstructionsPage({ params, searchParams }) {
   const router = useRouter()
   const [pyp, setPyp] = useState(null)
+  const [examSlug, setExamSlug] = useState(null)
   const [instructions, setInstructions] = useState('')
   const [loading, setLoading] = useState(true)
   const [locStatus, setLocStatus] = useState('')
 
   useEffect(() => {
     async function fetchData() {
-      const { id } = await params
+      const [resolvedParams, resolvedSearchParams] = await Promise.all([params, searchParams || Promise.resolve({})])
+      const { id } = resolvedParams
+      const selectedExamSlug = resolvedSearchParams.exam || null
+      setExamSlug(selectedExamSlug)
       const supabase = createClient()
       const [{ data: pypData }, { data: instrData }, { count: questionCount }] = await Promise.all([
-        supabase.from('pyp').select('*').eq('id', id).single(),
+        (() => { let query = supabase.from('pyp').select('*').eq('id', id); if (selectedExamSlug) query = query.eq('exam_slug', selectedExamSlug); return query.single() })(),
         supabase.from('site_settings').select('value').eq('key', 'pyp_instructions').single(),
         supabase.from('guest_pyp_questions').select('id', { count: 'exact', head: true }).eq('pyp_id', id),
       ])
@@ -30,7 +34,7 @@ export default function PYPInstructionsPage({ params }) {
       setLoading(false)
     }
     fetchData()
-  }, [params])
+  }, [params, searchParams])
 
   async function getLocation() {
     return new Promise((resolve) => {
@@ -80,8 +84,10 @@ export default function PYPInstructionsPage({ params }) {
       device,
     })
     setLocStatus('')
-    router.push(`/dashboard/pyp/${id}/practice`)
+    router.push(`/dashboard/pyp/${id}/practice${examSlug ? `?exam=${encodeURIComponent(examSlug)}` : ''}`)
   }
+
+  if (!loading && !pyp) return <div className="page-wrapper"><Navbar /><main className="sb-page-container"><h1>Previous year paper not available for this exam.</h1></main><Footer /></div>
 
   if (loading) return (
     <div className="page-wrapper">

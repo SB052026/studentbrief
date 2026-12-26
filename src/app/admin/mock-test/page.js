@@ -15,7 +15,7 @@ export default function AdminMockTestPage() {
   const [editId, setEditId] = useState(null)
   const [mockCategories, setMockCategories] = useState([])
   const [mockSubcategories, setMockSubcategories] = useState([])
-  const [testForm, setTestForm] = useState({ title: '', duration_minutes: '30', total_questions: '10', total_marks: '100', mock_category_id: '', mock_subcategory_id: '', pdf_url: '', test_type: 'category', negative_marking: '0', cut_off: { General: '', OBC: '', SC: '', ST: '', EWS: '' }, logo_url: '' })
+  const [testForm, setTestForm] = useState({ title: '', exam_slug: '', duration_minutes: '30', total_questions: '10', total_marks: '100', mock_category_id: '', mock_subcategory_id: '', pdf_url: '', test_type: 'category', negative_marking: '0', cut_off: { General: '', OBC: '', SC: '', ST: '', EWS: '' }, logo_url: '' })
   const [qForm, setQForm] = useState({ question: '', option_a: '', option_b: '', option_c: '', option_d: '', correct_option: 'A', explanation: '', question_image: '', option_a_image: '', option_b_image: '', option_c_image: '', option_d_image: '' })
   const [uploading, setUploading] = useState(false)
 
@@ -48,6 +48,7 @@ export default function AdminMockTestPage() {
     const supabase = createClient()
     const data = {
       title: testForm.title,
+      exam_slug: testForm.exam_slug.trim().toLowerCase().replace(/[\s-]+/g, '_') || null,
       duration_minutes: parseInt(testForm.duration_minutes) || 30,
       total_questions: parseInt(testForm.total_questions) || 10,
       mock_category_id: testForm.mock_category_id || null,
@@ -65,7 +66,7 @@ export default function AdminMockTestPage() {
       await supabase.from('mock_tests').insert(data)
     }
     await fetchTests()
-    setTestForm({ title: '', duration_minutes: '30', total_questions: '10', total_marks: '100', mock_category_id: '', mock_subcategory_id: '', pdf_url: '', test_type: 'category', negative_marking: '0', cut_off: { General: '', OBC: '', SC: '', ST: '', EWS: '' }, logo_url: '' })
+    setTestForm({ title: '', exam_slug: '', duration_minutes: '30', total_questions: '10', total_marks: '100', mock_category_id: '', mock_subcategory_id: '', pdf_url: '', test_type: 'category', negative_marking: '0', cut_off: { General: '', OBC: '', SC: '', ST: '', EWS: '' }, logo_url: '' })
     setEditId(null)
     setShowTestForm(false)
     setSaving(false)
@@ -235,6 +236,8 @@ export default function AdminMockTestPage() {
 
           <label style={labelStyle}>📝 Test Title *</label>
           <input style={inputStyle} value={testForm.title} onChange={e => setTestForm(p => ({ ...p, title: e.target.value }))} placeholder="e.g. SSC GD Full Test 1" />
+          <label style={labelStyle}>Exam Slug (e.g. ssc_cgl)</label>
+          <input style={inputStyle} value={testForm.exam_slug} onChange={e => setTestForm(p => ({ ...p, exam_slug: e.target.value }))} placeholder="ssc_cgl" />
 
           <label style={labelStyle}>🖼️ Test Logo (Optional)</label>
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '0.6rem' }}>

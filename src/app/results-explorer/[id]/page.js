@@ -4,10 +4,13 @@ import Footer from '@/components/layout/Footer'
 import { createClient } from '@/lib/supabase/server'
 import { formatDate } from '@/lib/utils'
 
-export default async function ResultsDetailPage({ params }) {
+export default async function ResultsDetailPage({ params, searchParams }) {
   const { id } = await params
+  const { exam } = searchParams ? await searchParams : {}
   const supabase = await createClient()
-  const { data: result } = await supabase.from('results').select('*, result_categories(name, slug)').eq('id', id).single()
+  let resultQuery = supabase.from('results').select('*, result_categories(name, slug)').eq('id', id)
+  if (exam) resultQuery = resultQuery.eq('exam_slug', exam)
+  const { data: result } = await resultQuery.single()
 
   if (!result) {
     return (

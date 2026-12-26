@@ -4,10 +4,13 @@ import Footer from '@/components/layout/Footer'
 import { createClient } from '@/lib/supabase/server'
 import { formatDate } from '@/lib/utils'
 
-export default async function AdmitCardDetailPage({ params }) {
+export default async function AdmitCardDetailPage({ params, searchParams }) {
   const { id } = await params
+  const { exam } = searchParams ? await searchParams : {}
   const supabase = await createClient()
-  const { data: item } = await supabase.from('admitcards').select('*, admitcard_categories(name, slug)').eq('id', id).single()
+  let itemQuery = supabase.from('admitcards').select('*, admitcard_categories(name, slug)').eq('id', id)
+  if (exam) itemQuery = itemQuery.eq('exam_slug', exam)
+  const { data: item } = await itemQuery.single()
 
   if (!item) {
     return <div className="page-wrapper"><Navbar /><main className="sb-page-container"><h1>Admit card nahi mila</h1><Link href="/admitcard-explorer">← Back to Admit Cards</Link></main><Footer /></div>
