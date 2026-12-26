@@ -21,7 +21,7 @@ export default async function JobsExplorerPage() {
   const supabase = await createClient()
   const { data: items } = await supabase
     .from('jobs')
-    .select('id, title, last_date, job_categories(name)')
+    .select('id, title, published_date, last_date, job_categories(name)')
     .order('created_at', { ascending: false })
 
   return (
@@ -29,7 +29,7 @@ export default async function JobsExplorerPage() {
       <Navbar />
       <main className="sb-page-container">
         <ExplorerHeading title="💼 Latest Jobs" subtitle="Select an update to view full details" />
-        <ResourceList items={items || []} getHref={(item) => "/jobs-explorer/" + item.id} getMeta={(item) => (item.job_categories?.name || 'Job') + (item.last_date ? ' · Last Date: ' + formatDate(item.last_date) : '')} emptyLabel="No updates found" />
+        <ResourceList items={items || []} getHref={(item) => "/jobs-explorer/" + item.id} getMeta={(item) => item.job_categories?.name || 'Job'} getDates={(item) => ({ startDate: formatDate(item.published_date), lastDate: formatDate(item.last_date) })} emptyLabel="No updates found" />
       </main>
       <Footer />
     </div>
