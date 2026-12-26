@@ -57,7 +57,7 @@ export default function AdminJobsPage() {
     setSaving(true)
     const supabase = createClient()
     const data = {
-      category_id: form.category_id, exam_slug: form.exam_slug.trim().toLowerCase().replace(/[\\s-]+/g, '_') || null, title: form.title,
+      category_id: form.category_id, exam_slug: form.exam_slug.trim().toLowerCase().replace(/[\s-]+/g, '_') || null, title: form.title,
       description: form.description || null,
       published_date: form.published_date || null,
       last_date: form.last_date || null,
