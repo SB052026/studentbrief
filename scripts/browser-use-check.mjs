@@ -105,7 +105,6 @@ async function createBrowser(apiKey) {
       if (session?.id) {
         return { ...session, missingCdpUrl: true };
       }
-      await reportActiveBrowsers(apiKey);
       throw new Error("Browser creation returned no session ID. The create outcome is unclear; no second browser was created.");
     }
     return session;
@@ -219,6 +218,7 @@ async function withBrowserUsePage(callback) {
     }
   }
 
+  if (stopStatus) console.log(`Browser stop confirmed: ${stopStatus}`);
   if (closeError) throw closeError;
   if (operationError) throw operationError;
   return { result, stopStatus };
@@ -267,7 +267,6 @@ async function main() {
 
     assert.equal(stopStatus, "stopped", "Browser Use did not confirm that the session stopped");
     console.log(`Page title: ${title}`);
-    console.log(`Browser stop confirmed: ${stopStatus}`);
     report = report.replace("Browser test did not complete.", "Page title assertion passed; stop status was confirmed as stopped.");
   } catch (error) {
     report = report.replace("Browser test did not complete.", `Run failed: ${safeText(error.message, apiKey)}`);
