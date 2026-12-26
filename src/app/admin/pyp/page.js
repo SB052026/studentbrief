@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
+import ExamCatalogSelect from '@/components/admin/ExamCatalogSelect'
 import { PUBLIC_IMAGE_ACCEPT, validatePublicImageFile } from '@/lib/imageUpload'
 import { inputStyle, labelStyle, btnPrimary, btnSecondary, btnEdit, btnDelete, pageTitle, emptyState } from '@/lib/adminStyles'
 
@@ -48,7 +49,7 @@ export default function AdminPYPPage() {
     if (!form.exam_name) return alert('Exam name zaroori hai!')
     setSaving(true)
     const supabase = createClient()
-    const data = { exam_name: form.exam_name, exam_slug: form.exam_slug.trim().toLowerCase().replace(/[\s-]+/g, '_') || null, year: form.year ? parseInt(form.year) : null, file_url: form.pdf_url || null }
+    const data = { exam_name: form.exam_name, exam_slug: form.exam_slug || null, year: form.year ? parseInt(form.year) : null, file_url: form.pdf_url || null }
     if (editId) {
       const { error } = await supabase.from('pyp').update(data).eq('id', editId)
       if (error) { alert('Error: ' + error.message); setSaving(false); return }
@@ -259,9 +260,8 @@ export default function AdminPYPPage() {
             <div style={{ background: 'white', borderRadius: '12px', padding: '1.25rem', boxShadow: '0 2px 8px rgba(0,0,0,0.06)', marginBottom: '1.5rem' }}>
               <h2 style={{ fontWeight: 800, color: '#1a3c8f', marginBottom: '1rem', fontSize: '1rem' }}>{editId ? 'Edit' : 'Naya'} PYP</h2>
               <label style={labelStyle}>Exam Name *</label>
-              <input style={inputStyle} value={form.exam_name} onChange={e => setForm(p => ({ ...p, exam_name: e.target.value }))} placeholder="e.g. SSC GD 2023" />
-              <label style={labelStyle}>Exam Slug (e.g. ssc_cgl)</label>
-              <input style={inputStyle} value={form.exam_slug} onChange={e => setForm(p => ({ ...p, exam_slug: e.target.value }))} placeholder="ssc_cgl" />
+              <input style={inputStyle} value={form.exam_name} onChange={e => setForm(p => ({ ...p, exam_name: e.target.value }))} readOnly={Boolean(form.exam_slug)} placeholder="Select an exam below" />
+              <ExamCatalogSelect value={form.exam_slug} onChange={(value) => setForm(p => ({ ...p, exam_slug: value }))} onSelect={(item) => setForm(p => ({ ...p, exam_name: item?.name || '' }))} />
               <label style={labelStyle}>Year</label>
               <input style={inputStyle} value={form.year} onChange={e => setForm(p => ({ ...p, year: e.target.value }))} placeholder="e.g. 2023" />
               <label style={labelStyle}>🖼️ Exam Logo (Optional)</label>

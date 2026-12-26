@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
+import ExamCatalogSelect from '@/components/admin/ExamCatalogSelect'
 import { inputStyle, labelStyle, btnPrimary, btnSecondary, btnEdit, btnDelete, pageTitle, emptyState } from '@/lib/adminStyles'
 
 export default function AdminAnswerKeysPage() {
@@ -11,6 +12,9 @@ export default function AdminAnswerKeysPage() {
   const [showForm, setShowForm] = useState(false)
   const [saving, setSaving] = useState(false)
   const [editId, setEditId] = useState(null)
+  const [examCategoryIds, setExamCategoryIds] = useState([])
+  const [mappingLoading, setMappingLoading] = useState(false)
+  const [mappingError, setMappingError] = useState('')
   const [form, setForm] = useState({ category_id: '', exam_slug: '', title: '', exam_date: '', answer_key_link: '', description: '' })
 
   async function fetchData() {
@@ -26,7 +30,45 @@ export default function AdminAnswerKeysPage() {
 
   useEffect(() => { fetchData() }, [])
 
+  useEffect(() => {
+    let active = true
+
+    async function loadMappedExamCategories() {
+      if (!form.category_id) {
+        setExamCategoryIds([])
+        setMappingError('')
+        setMappingLoading(false)
+        return
+      }
+
+      setExamCategoryIds([])
+      setMappingError('')
+      setMappingLoading(true)
+
+      const { data, error } = await createClient()
+        .from('answerkey_category_exam_category_map')
+        .select('job_category_id')
+        .eq('answerkey_category_id', form.category_id)
+
+      if (!active) return
+
+      if (error) {
+        setMappingError(error.message)
+        setExamCategoryIds([])
+      } else {
+        setExamCategoryIds((data || []).map((item) => item.job_category_id))
+      }
+      setMappingLoading(false)
+    }
+
+    loadMappedExamCategories()
+    return () => { active = false }
+  }, [form.category_id])
+
   function resetForm() {
+    setExamCategoryIds([])
+    setMappingError('')
+    setMappingLoading(false)
     setForm({ category_id: '', exam_slug: '', title: '', exam_date: '', answer_key_link: '', description: '' })
     setEditId(null)
     setShowForm(false)
@@ -36,7 +78,7 @@ export default function AdminAnswerKeysPage() {
     if (!form.title || !form.category_id) return alert('Title aur Category zaroori hai!')
     setSaving(true)
     const supabase = createClient()
-    const data = { category_id: form.category_id, exam_slug: form.exam_slug.trim().toLowerCase().replace(/[\s-]+/g, '_') || null, title: form.title, exam_date: form.exam_date || null, answerkey_link: form.answer_key_link || null, description: form.description || null }
+    const data = { category_id: form.category_id, exam_slug: form.exam_slug || null, title: form.title, exam_date: form.exam_date || null, answerkey_link: form.answer_key_link || null, description: form.description || null }
     if (editId) await supabase.from('answerkeys').update(data).eq('id', editId)
     else await supabase.from('answerkeys').insert(data)
     await fetchData()
@@ -67,12 +109,22 @@ export default function AdminAnswerKeysPage() {
         <div style={{ background: 'white', borderRadius: '12px', padding: '1.25rem', boxShadow: '0 2px 8px rgba(0,0,0,0.06)', marginBottom: '1.5rem' }}>
           <h2 style={{ fontWeight: 800, color: '#1a3c8f', marginBottom: '1rem', fontSize: '1rem' }}>{editId ? 'Edit' : 'Naya'} Answer Key</h2>
           <label style={labelStyle}>Category *</label>
-          <select value={form.category_id} onChange={e => setForm(p => ({ ...p, category_id: e.target.value }))} style={inputStyle}>
+          <select value={form.category_id} onChange={e => { const categoryId = e.target.value; setExamCategoryIds([]); setMappingError(''); setMappingLoading(Boolean(categoryId)); setForm(p => ({ ...p, category_id: categoryId, exam_slug: '' })) }} style={inputStyle}>
             <option value="">Select</option>
             {categories.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select>
-          <label style={labelStyle}>Exam Slug (e.g. ssc_cgl)</label>
-          <input style={inputStyle} value={form.exam_slug} onChange={e => setForm(p => ({ ...p, exam_slug: e.target.value }))} placeholder="ssc_cgl" />
+          <ExamCatalogSelect
+            categoryIds={examCategoryIds}
+            emptyCategoryMessage={mappingLoading ? 'Loading category mapping…' : mappingError ? 'Mapping unavailable' : form.category_id ? 'No linked exam category' : 'Select category first'}
+            value={form.exam_slug}
+            onChange={(value) => setForm(p => ({ ...p, exam_slug: value }))}
+          />
+          {mappingError ? <small role="alert" style={{ color: '#b91c1c' }}>Category mapping load nahi hui: {mappingError}</small> : null}
+          {!mappingLoading && !mappingError && form.category_id && examCategoryIds.length === 0 ? (
+            <small style={{ color: '#64748b', display: 'block', marginTop: '-0.35rem', marginBottom: '0.75rem' }}>
+              Is category ke liye abhi koi Exam Category linked nahi hai.
+            </small>
+          ) : null}
           <label style={labelStyle}>Title *</label>
           <input style={inputStyle} value={form.title} onChange={e => setForm(p => ({ ...p, title: e.target.value }))} placeholder="Answer key title" />
           <label style={labelStyle}>Exam Date</label>
