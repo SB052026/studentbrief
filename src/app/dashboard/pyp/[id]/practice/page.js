@@ -69,7 +69,7 @@ export default function PypPracticePage({ params, searchParams }) {
       setLoading(false)
     }
     load()
-  }, [params, searchParams]
+  }, [params, searchParams])
 
   useEffect(() => {
     if (submitted || loading) return
