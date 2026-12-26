@@ -65,7 +65,7 @@ Deno.serve(async (req: Request) => {
   if (text(payload.website, 200)) return json(200, { success: true }, origin);
 
   const action = text(payload.type || "contact", 30);
-  if (!["contact", "feedback", "pdf_download", "user_activity"].includes(action)) {
+  if (!["contact", "feedback", "pdf_download", "user_activity", "live_test_registration"].includes(action)) {
     return json(400, { error: "Unsupported event type." }, origin);
   }
 
@@ -150,6 +150,27 @@ Deno.serve(async (req: Request) => {
       device: text(payload.device, 40) || null,
       category: text(payload.category, 120) || null,
     };
+  } else if (action === "live_test_registration") {
+    const name = text(payload.name, 100).replace(/\s+/g, " ");
+    const mobile = text(payload.mobile, 16);
+    const testStartAt = text(payload.test_start_at, 64);
+    const deviceTokenHash = text(payload.device_token_hash, 64);
+    if (name.length < 2 || name.length > 100) return json(400, { error: "Invalid name." }, origin);
+    if (!/^\+91[6-9]\d{9}$/.test(mobile)) return json(400, { error: "Invalid mobile number." }, origin);
+    if (payload.age_verified !== true) return json(400, { error: "Age verification is required." }, origin);
+    if (!/^[a-f0-9]{64}$/.test(deviceTokenHash)) return json(400, { error: "Invalid registration token." }, origin);
+    const scheduleResponse = await fetch(`${supabaseUrl}/rest/v1/live_test_schedule?id=eq.1&select=start_at,is_enabled`, {
+      headers: serviceHeaders,
+    });
+    if (!scheduleResponse.ok) return json(503, { error: "Schedule verification failed." }, origin);
+    const schedules = await scheduleResponse.json();
+    const scheduledStart = schedules?.[0]?.start_at;
+    if (!schedules?.[0]?.is_enabled || !scheduledStart || new Date(scheduledStart).getTime() <= Date.now()
+      || new Date(scheduledStart).getTime() !== new Date(testStartAt).getTime()) {
+      return json(409, { error: "Registration closed. Test start hone se pehle hi registration ho sakta hai." }, origin);
+    }
+    table = "live_test_registrations";
+    row = { name, mobile, age_verified: true, test_start_at: scheduledStart, device_token_hash: deviceTokenHash };
   } else {
     const authorization = req.headers.get("authorization") || "";
     const userResponse = await fetch(`${supabaseUrl}/auth/v1/user`, {
@@ -181,7 +202,11 @@ Deno.serve(async (req: Request) => {
     headers: { ...serviceHeaders, Prefer: "return=minimal" },
     body: JSON.stringify(row),
   });
-  if (!insertResponse.ok) return json(500, { error: "Request could not be saved." }, origin);
+  if (!insertResponse.ok) {
+    const failure = await insertResponse.json().catch(() => ({}));
+    if (failure.code === "23505") return json(409, { error: "Is mobile number se is Live Test ke liye registration pehle se hai." }, origin);
+    return json(500, { error: "Request could not be saved." }, origin);
+  }
 
   return json(200, { success: true }, origin);
 });
