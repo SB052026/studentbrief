@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { shuffleArray, formatTime } from '@/lib/utils'
-import { useRouter } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 
 export default function MockTestExamPage({ params }) {
   const [testId, setTestId] = useState(null)
@@ -27,6 +27,8 @@ export default function MockTestExamPage({ params }) {
   const [siteSettings, setSiteSettings] = useState({ logo_url: '' })
   const [showSidebar, setShowSidebar] = useState(false)
   const router = useRouter()
+  const searchParams = useSearchParams()
+  const examSlug = searchParams.get('exam')
 
   useEffect(() => {
     async function loadParams() {
@@ -55,8 +57,13 @@ export default function MockTestExamPage({ params }) {
     if (!testId) return
     async function fetchTest() {
       const supabase = createClient()
-      const { data: testInfo } = await supabase.from('mock_tests').select('*').eq('id', testId).single()
-      const { data: td } = await supabase.from('mock_tests').select('negative_marking, cut_off, total_marks').eq('id', testId).single()
+      let testQuery = supabase.from('mock_tests').select('*').eq('id', testId)
+      if (examSlug) testQuery = testQuery.eq('exam_slug', examSlug)
+      const { data: testInfo } = await testQuery.single()
+      if (!testInfo) { setLoading(false); return }
+      let testDataQuery = supabase.from('mock_tests').select('negative_marking, cut_off, total_marks').eq('id', testId)
+      if (examSlug) testDataQuery = testDataQuery.eq('exam_slug', examSlug)
+      const { data: td } = await testDataQuery.single()
       setTestData(td)
       const { data: { user } } = await supabase.auth.getUser()
       const questionSource = user ? 'mock_questions' : 'guest_mock_questions'
@@ -101,7 +108,7 @@ export default function MockTestExamPage({ params }) {
       setLoading(false)
     }
     fetchTest()
-  }, [testId])
+  }, [testId, examSlug])
 
   useEffect(() => {
     if (submitted || timeLeft <= 0 || loading) return
