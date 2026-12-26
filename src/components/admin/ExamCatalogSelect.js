@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { inputStyle, labelStyle } from '@/lib/adminStyles'
 
-export default function ExamCatalogSelect({ value, onChange, onSelect, categoryId = null }) {
+export default function ExamCatalogSelect({ value, onChange, onSelect, categoryId }) {
   const [exams, setExams] = useState([])
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState('')
@@ -12,18 +12,18 @@ export default function ExamCatalogSelect({ value, onChange, onSelect, categoryI
   useEffect(() => {
     let active = true
     async function loadExams() {
-      if (!categoryId) {
+      if (categoryId !== undefined && !categoryId) {
         setExams([])
         setLoadError('')
         setLoading(false)
         return
       }
       setLoading(true)
-      const { data, error } = await createClient()
+      let query = createClient()
         .from('exam_catalog')
         .select('id,name,slug,job_categories(name)')
-        .eq('category_id', categoryId)
-        .order('name', { ascending: true })
+      if (categoryId !== undefined) query = query.eq('category_id', categoryId)
+      const { data, error } = await query.order('name', { ascending: true })
       if (!active) return
       setExams(data || [])
       setLoadError(error?.message || '')
@@ -36,8 +36,8 @@ export default function ExamCatalogSelect({ value, onChange, onSelect, categoryI
   return (
     <>
       <label style={labelStyle}>Exam (optional)</label>
-      <select value={value || ''} disabled={!categoryId || loading || Boolean(loadError)} onChange={(event) => { const slug = event.target.value; onChange(slug); onSelect?.(exams.find((item) => item.slug === slug) || null) }} style={inputStyle}>
-        <option value="">{!categoryId ? 'Select category first' : loading ? 'Loading exams…' : 'Not assigned'}</option>
+      <select value={value || ''} disabled={categoryId !== undefined && (!categoryId || loading || Boolean(loadError))} onChange={(event) => { const slug = event.target.value; onChange(slug); onSelect?.(exams.find((item) => item.slug === slug) || null) }} style={inputStyle}>
+        <option value="">{categoryId !== undefined && !categoryId ? 'Select category first' : loading ? 'Loading exams…' : 'Not assigned'}</option>
         {exams.map((item) => (
           <option key={item.id} value={item.slug}>
             {item.job_categories?.name ? `${item.job_categories.name} · ` : ''}{item.name}
@@ -45,7 +45,7 @@ export default function ExamCatalogSelect({ value, onChange, onSelect, categoryI
         ))}
       </select>
       {loadError ? <small role="alert" style={{ color: '#b91c1c' }}>Exam list load nahi hui: {loadError}</small> : null}
-      {categoryId && !loading && !loadError && exams.length === 0 ? (
+      {(categoryId === undefined || categoryId) && !loading && !loadError && exams.length === 0 ? (
         <small style={{ color: '#64748b' }}>Admin Exam Catalog mein pehle exam add karein.</small>
       ) : null}
     </>
