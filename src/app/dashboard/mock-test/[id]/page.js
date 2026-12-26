@@ -208,6 +208,10 @@ export default function MockTestExamPage({ params }) {
   const markedCount = Object.keys(markedReview).length
   const skippedCount = questions.filter((q, i) => !answers[q.id] && i < currentIndex).length
 
+  if (!loading && !test) {
+    return <div className="page-wrapper"><main className="sb-page-container"><h1>Mock test not available for this exam.</h1></main></div>
+  }
+
   if (loading) {
     return (
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100vh', background: '#F8F5FB' }}>
