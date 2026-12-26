@@ -36,7 +36,7 @@ export default function AdminAnswerKeysPage() {
     if (!form.title || !form.category_id) return alert('Title aur Category zaroori hai!')
     setSaving(true)
     const supabase = createClient()
-    const data = { category_id: form.category_id, exam_slug: form.exam_slug.trim().toLowerCase().replace(/[\\s-]+/g, '_') || null, title: form.title, exam_date: form.exam_date || null, answerkey_link: form.answer_key_link || null, description: form.description || null }
+    const data = { category_id: form.category_id, exam_slug: form.exam_slug.trim().toLowerCase().replace(/[\s-]+/g, '_') || null, title: form.title, exam_date: form.exam_date || null, answerkey_link: form.answer_key_link || null, description: form.description || null }
     if (editId) await supabase.from('answerkeys').update(data).eq('id', editId)
     else await supabase.from('answerkeys').insert(data)
     await fetchData()
