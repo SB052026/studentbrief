@@ -30,19 +30,28 @@ export function CategoryGrid({ categories = [], basePath, emptyLabel = 'No categ
   )
 }
 
-export function ResourceList({ items = [], getHref, getMeta, emptyLabel = 'No items found' }) {
+export function ResourceList({ items = [], getHref, getMeta, getDates, emptyLabel = 'No items found' }) {
   if (!items.length) return <div className="sb-empty-state">{emptyLabel}</div>
   return (
     <div className="sb-resource-list">
-      {items.map((item) => (
-        <Link className="sb-resource-row" key={item.id} href={getHref(item)}>
-          <span className="sb-resource-row-copy">
-            <strong>{item.title}</strong>
-            {getMeta?.(item) ? <small>{getMeta(item)}</small> : null}
-          </span>
-          <span className="sb-resource-row-arrow" aria-hidden="true">→</span>
-        </Link>
-      ))}
+      {items.map((item) => {
+        const dates = getDates?.(item)
+        return (
+          <Link className="sb-resource-row" key={item.id} href={getHref(item)}>
+            <span className="sb-resource-row-copy">
+              <strong>{item.title}</strong>
+              {getMeta?.(item) ? <small>{getMeta(item)}</small> : null}
+              {dates ? (
+                <small style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 14px', marginTop: '5px', fontSize: '.72rem', lineHeight: 1.5 }}>
+                  <span>Start Date: {dates.startDate}</span>
+                  <span style={{ color: '#dc2626', fontWeight: 800 }}>Last Date: {dates.lastDate}</span>
+                </small>
+              ) : null}
+            </span>
+            <span className="sb-resource-row-arrow" aria-hidden="true">→</span>
+          </Link>
+        )
+      })}
     </div>
   )
 }
