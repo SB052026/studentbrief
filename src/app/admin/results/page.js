@@ -12,6 +12,9 @@ export default function AdminResultsPage() {
   const [showForm, setShowForm] = useState(false)
   const [saving, setSaving] = useState(false)
   const [editId, setEditId] = useState(null)
+  const [examCategoryIds, setExamCategoryIds] = useState([])
+  const [mappingLoading, setMappingLoading] = useState(false)
+  const [mappingError, setMappingError] = useState('')
   const [form, setForm] = useState({
     category_id: '', exam_slug: '', title: '', published_date: '', exam_date: '',
     result_date: '', organization: '', post_name: '',
@@ -30,6 +33,41 @@ export default function AdminResultsPage() {
   }
 
   useEffect(() => { fetchData() }, [])
+
+  useEffect(() => {
+    let active = true
+
+    async function loadMappedExamCategories() {
+      if (!form.category_id) {
+        setExamCategoryIds([])
+        setMappingError('')
+        setMappingLoading(false)
+        return
+      }
+
+      setExamCategoryIds([])
+      setMappingError('')
+      setMappingLoading(true)
+
+      const { data, error } = await createClient()
+        .from('result_category_exam_category_map')
+        .select('job_category_id')
+        .eq('result_category_id', form.category_id)
+
+      if (!active) return
+
+      if (error) {
+        setMappingError(error.message)
+        setExamCategoryIds([])
+      } else {
+        setExamCategoryIds((data || []).map((item) => item.job_category_id))
+      }
+      setMappingLoading(false)
+    }
+
+    loadMappedExamCategories()
+    return () => { active = false }
+  }, [form.category_id])
 
   function resetForm() {
     setForm({ category_id: '', exam_slug: '', title: '', published_date: '', exam_date: '', result_date: '', organization: '', post_name: '', total_vacancies: '', result_status: 'Declared', result_link: '', description: '' })
@@ -96,7 +134,18 @@ export default function AdminResultsPage() {
             {categories.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select>
 
-          <ExamCatalogSelect value={form.exam_slug} onChange={(value) => setForm(p => ({ ...p, exam_slug: value }))} />
+          <ExamCatalogSelect
+            categoryIds={examCategoryIds}
+            emptyCategoryMessage={mappingLoading ? 'Loading category mapping…' : mappingError ? 'Mapping unavailable' : form.category_id ? 'No linked exam category' : 'Select category first'}
+            value={form.exam_slug}
+            onChange={(value) => setForm(p => ({ ...p, exam_slug: value }))}
+          />
+          {mappingError ? <small role="alert" style={{ color: '#b91c1c' }}>Category mapping load nahi hui: {mappingError}</small> : null}
+          {!mappingLoading && !mappingError && form.category_id && examCategoryIds.length === 0 ? (
+            <small style={{ color: '#64748b', display: 'block', marginTop: '-0.35rem', marginBottom: '0.75rem' }}>
+              Is Results Category ke liye abhi koi Exam Category linked nahi hai.
+            </small>
+          ) : null}
 
           <label style={labelStyle}>Title *</label>
           <input style={inputStyle} value={form.title} onChange={e => setForm(p => ({ ...p, title: e.target.value }))} placeholder="Result title" />
