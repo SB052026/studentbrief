@@ -1,6 +1,7 @@
 import Navbar from '@/components/layout/Navbar'
 import Footer from '@/components/layout/Footer'
 import { createClient } from '@/lib/supabase/server'
+import { ExplorerHeading, ResourceList } from '@/components/public/ExplorerShell'
 
 export default async function SyllabusCategoryPage({ params }) {
   const { category } = await params
