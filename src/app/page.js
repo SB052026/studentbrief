@@ -31,12 +31,82 @@ export default function Home() {
   }, [articles])
 
   useEffect(() => {
-    window.addEventListener('beforeinstallprompt', (e) => {
-      e.preventDefault()
-      setInstallPrompt(e)
+    const isAdminRoute = () => {
+      const path = window.location.pathname
+      return path === '/admin' || path.startsWith('/admin/') ||
+        path === '/sb-control-7f3c9a2e' || path.startsWith('/sb-control-7f3c9a2e/')
+    }
+    const isStandalone = () =>
+      window.matchMedia?.('(display-mode: standalone)').matches === true ||
+      window.matchMedia?.('(display-mode: fullscreen)').matches === true ||
+      navigator.standalone === true
+    const markInstalled = () => {
+      try {
+        localStorage.setItem('sb_app_installed', '1')
+      } catch {
+        // Installed mode is still detected for the current session.
+      }
+      setInstallPrompt(null)
+      setShowInstall(false)
+    }
+
+    if (isAdminRoute()) {
+      setShowInstall(false)
+      return
+    }
+
+    let alreadyInstalled = false
+    try {
+      alreadyInstalled = localStorage.getItem('sb_app_installed') === '1'
+    } catch {
+      // Continue with runtime standalone detection when storage is unavailable.
+    }
+    if (alreadyInstalled || isStandalone()) {
+      markInstalled()
+      return
+    }
+
+    function handleBeforeInstallPrompt(event) {
+      event.preventDefault()
+      if (isAdminRoute() || isStandalone()) {
+        markInstalled()
+        return
+      }
+      try {
+        if (localStorage.getItem('sb_app_installed') === '1') return
+      } catch {
+        // The install prompt can still be offered for this session.
+      }
+      setInstallPrompt(event)
       setShowInstall(true)
-    })
+    }
+
+    function handleAppInstalled() {
+      markInstalled()
+    }
+
+    window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt)
+    window.addEventListener('appinstalled', handleAppInstalled)
+    return () => {
+      window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt)
+      window.removeEventListener('appinstalled', handleAppInstalled)
+    }
   }, [])
+
+  async function handleInstall() {
+    const promptEvent = installPrompt
+    setShowInstall(false)
+    setInstallPrompt(null)
+    if (!promptEvent) return
+
+    try {
+      await promptEvent.prompt()
+      await promptEvent.userChoice
+      // Only appinstalled or standalone detection marks the device as installed.
+    } catch {
+      // The prompt may no longer be available; do not mark the app as installed.
+    }
+  }
 
   useEffect(() => {
     const timer = setTimeout(() => setPageLoading(false), 1500)
@@ -216,7 +286,7 @@ export default function Home() {
             <p style={{ fontSize: '0.7rem', color: '#64748b' }}>Add to Home Screen</p>
           </div>
           <div style={{ display: 'flex', gap: '6px' }}>
-            <button onClick={() => { installPrompt?.prompt(); setShowInstall(false) }} style={{ background: '#26075F', color: 'white', border: 'none', padding: '6px 12px', borderRadius: '8px', cursor: 'pointer', fontSize: '0.75rem', fontWeight: 700, fontFamily: 'Poppins, sans-serif' }}>Install</button>
+            <button onClick={handleInstall} style={{ background: '#26075F', color: 'white', border: 'none', padding: '6px 12px', borderRadius: '8px', cursor: 'pointer', fontSize: '0.75rem', fontWeight: 700, fontFamily: 'Poppins, sans-serif' }}>Install</button>
             <button onClick={() => setShowInstall(false)} style={{ background: '#f1f5f9', color: '#64748b', border: 'none', padding: '6px 10px', borderRadius: '8px', cursor: 'pointer', fontSize: '0.75rem', fontFamily: 'Poppins, sans-serif' }}>✕</button>
           </div>
         </div>

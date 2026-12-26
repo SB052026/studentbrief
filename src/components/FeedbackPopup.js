@@ -1,7 +1,21 @@
 'use client'
 
 import { useState, useEffect } from 'react'
+import { usePathname } from 'next/navigation'
 import { submitPublicEvent } from '@/lib/submitPublicEvent'
+
+function isAdminPath(pathname) {
+  return pathname === '/admin' || pathname.startsWith('/admin/') ||
+    pathname === '/sb-control-7f3c9a2e' || pathname.startsWith('/sb-control-7f3c9a2e/')
+}
+
+function hasRatedOnDevice() {
+  try {
+    return localStorage.getItem('sb_feedback_rated') === '1'
+  } catch {
+    return false
+  }
+}
 
 export default function FeedbackPopup() {
   const [show, setShow] = useState(false)
@@ -9,26 +23,32 @@ export default function FeedbackPopup() {
   const [comment, setComment] = useState('')
   const [submitted, setSubmitted] = useState(false)
   const [saving, setSaving] = useState(false)
+  const pathname = usePathname()
 
   useEffect(() => {
-    // Show after 30 seconds
-    const timer = setTimeout(() => {
-      const lastShown = localStorage.getItem('sb_feedback_shown')
-      const dayAgo = Date.now() - 24 * 60 * 60 * 1000
-      if (!lastShown || parseInt(lastShown) < dayAgo) {
-        setShow(true)
-      }
-    }, 30000)
+    const currentPath = window.location.pathname
+    if (isAdminPath(pathname || currentPath) || isAdminPath(currentPath) || hasRatedOnDevice()) {
+      setShow(false)
+      return
+    }
 
-    // Exit intent - mouse leave
-    function handleMouseLeave(e) {
-      if (e.clientY <= 0) {
+    function canShowFeedback() {
+      if (hasRatedOnDevice()) return false
+      try {
         const lastShown = localStorage.getItem('sb_feedback_shown')
         const dayAgo = Date.now() - 24 * 60 * 60 * 1000
-        if (!lastShown || parseInt(lastShown) < dayAgo) {
-          setShow(true)
-        }
+        return !lastShown || Number.parseInt(lastShown, 10) < dayAgo
+      } catch {
+        return true
       }
+    }
+
+    const timer = setTimeout(() => {
+      if (canShowFeedback()) setShow(true)
+    }, 30000)
+
+    function handleMouseLeave(event) {
+      if (event.clientY <= 0 && canShowFeedback()) setShow(true)
     }
 
     document.addEventListener('mouseleave', handleMouseLeave)
@@ -36,7 +56,7 @@ export default function FeedbackPopup() {
       clearTimeout(timer)
       document.removeEventListener('mouseleave', handleMouseLeave)
     }
-  }, [])
+  }, [pathname])
 
   function getDevice() {
     const ua = navigator.userAgent
@@ -63,18 +83,27 @@ export default function FeedbackPopup() {
       return
     }
 
-    localStorage.setItem('sb_feedback_shown', Date.now().toString())
+    try {
+      localStorage.setItem('sb_feedback_rated', '1')
+      localStorage.setItem('sb_feedback_shown', Date.now().toString())
+    } catch {
+      // Storage may be unavailable; keep the successful submission state in memory.
+    }
     setSubmitted(true)
     setTimeout(() => setShow(false), 2500)
     setSaving(false)
   }
 
   function handleClose() {
-    localStorage.setItem('sb_feedback_shown', Date.now().toString())
+    try {
+      localStorage.setItem('sb_feedback_shown', Date.now().toString())
+    } catch {
+      // Ignore unavailable browser storage.
+    }
     setShow(false)
   }
 
-  if (!show) return null
+  if (isAdminPath(pathname || '') || !show) return null
 
   return (
     <div style={{
