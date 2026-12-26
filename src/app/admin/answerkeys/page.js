@@ -93,9 +93,6 @@ export default function AdminAnswerKeysPage() {
   }
 
   function handleEdit(item) {
-    setExamCategoryIds([])
-    setMappingError('')
-    setMappingLoading(Boolean(item.category_id))
     setForm({ category_id: item.category_id || '', exam_slug: item.exam_slug || '', title: item.title || '', exam_date: item.exam_date || '', answer_key_link: item.answerkey_link || '', description: item.description || '' })
     setEditId(item.id)
     setShowForm(true)
@@ -125,7 +122,7 @@ export default function AdminAnswerKeysPage() {
           {mappingError ? <small role="alert" style={{ color: '#b91c1c' }}>Category mapping load nahi hui: {mappingError}</small> : null}
           {!mappingLoading && !mappingError && form.category_id && examCategoryIds.length === 0 ? (
             <small style={{ color: '#64748b', display: 'block', marginTop: '-0.35rem', marginBottom: '0.75rem' }}>
-              Is Answer Keys Category ke liye abhi koi Exam Category linked nahi hai.
+              Is category ke liye abhi koi Exam Category linked nahi hai.
             </small>
           ) : null}
           <label style={labelStyle}>Title *</label>
