@@ -68,7 +68,7 @@ export default function AdminAnswerKeysPage() {
         <div style={{ background: 'white', borderRadius: '12px', padding: '1.25rem', boxShadow: '0 2px 8px rgba(0,0,0,0.06)', marginBottom: '1.5rem' }}>
           <h2 style={{ fontWeight: 800, color: '#1a3c8f', marginBottom: '1rem', fontSize: '1rem' }}>{editId ? 'Edit' : 'Naya'} Answer Key</h2>
           <label style={labelStyle}>Category *</label>
-          <select value={form.category_id} onChange={e => setForm(p => ({ ...p, category_id: e.target.value }))} style={inputStyle}>
+          <select value={form.category_id} onChange={e => setForm(p => ({ ...p, category_id: e.target.value, exam_slug: '' }))} style={inputStyle}>
             <option value="">Select</option>
             {categories.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select>
