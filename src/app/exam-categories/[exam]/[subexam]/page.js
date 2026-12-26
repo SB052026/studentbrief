@@ -27,6 +27,9 @@ function buildExamAliases(exam, subexam, category, selected) {
     aliases.push(category.name)
   } else {
     aliases.push(selected.name)
+    if (selected.description && !['constable recruitment', 'ldc, jsa and deo', 'grade c and d'].includes(normalizeExamText(selected.description))) {
+      aliases.push(selected.description)
+    }
   }
 
   return [...new Set(aliases.map(normalizeExamText).filter(Boolean))]
