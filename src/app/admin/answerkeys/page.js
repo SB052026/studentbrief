@@ -27,7 +27,7 @@ export default function AdminAnswerKeysPage() {
   useEffect(() => { fetchData() }, [])
 
   function resetForm() {
-    setForm({ category_id: '', title: '', exam_date: '', answer_key_link: '', description: '' })
+    setForm({ category_id: '', exam_slug: '', title: '', exam_date: '', answer_key_link: '', description: '' })
     setEditId(null)
     setShowForm(false)
   }
