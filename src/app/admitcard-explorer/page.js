@@ -1,7 +1,8 @@
 import Navbar from '@/components/layout/Navbar'
 import Footer from '@/components/layout/Footer'
 import { createClient } from '@/lib/supabase/server'
-import { ExplorerHeading, CategoryGrid } from '@/components/public/ExplorerShell'
+import { formatDate } from '@/lib/utils'
+import { ExplorerHeading, ResourceList } from '@/components/public/ExplorerShell'
 
 export const metadata = {
   title: 'Latest Admit Cards 2026 - Download Hall Ticket | StudentBrief',
@@ -18,14 +19,17 @@ export const metadata = {
 
 export default async function AdmitCardExplorerPage() {
   const supabase = await createClient()
-  const { data: categories } = await supabase.from('admitcard_categories').select('*').order('name')
+  const { data: items } = await supabase
+    .from('admitcards')
+    .select('id, title, exam_date, admitcard_categories(name)')
+    .order('created_at', { ascending: false })
 
   return (
     <div className="page-wrapper">
       <Navbar />
       <main className="sb-page-container">
-        <ExplorerHeading title="🎫 Admit Cards" subtitle="Select category" />
-        <CategoryGrid categories={categories || []} basePath="/admitcard-explorer" />
+        <ExplorerHeading title="🎫 Admit Cards" subtitle="Select an update to view full details" />
+        <ResourceList items={items || []} getHref={(item) => "/admitcard-explorer/" + item.id} getMeta={(item) => (item.admitcard_categories?.name || 'Admit Card') + (item.exam_date ? ' · Exam: ' + formatDate(item.exam_date) : '')} emptyLabel="No updates found" />
       </main>
       <Footer />
     </div>
