@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { useRouter } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { submitPublicEvent } from '@/lib/submitPublicEvent'
 import Navbar from '@/components/layout/Navbar'
@@ -9,6 +9,8 @@ import Footer from '@/components/layout/Footer'
 
 export default function PYPInstructionsPage({ params }) {
   const router = useRouter()
+  const searchParams = useSearchParams()
+  const examSlug = searchParams.get('exam')
   const [pyp, setPyp] = useState(null)
   const [instructions, setInstructions] = useState('')
   const [loading, setLoading] = useState(true)
@@ -19,7 +21,7 @@ export default function PYPInstructionsPage({ params }) {
       const { id } = await params
       const supabase = createClient()
       const [{ data: pypData }, { data: instrData }, { count: questionCount }] = await Promise.all([
-        supabase.from('pyp').select('*').eq('id', id).single(),
+        (() => { let query = supabase.from('pyp').select('*').eq('id', id); if (examSlug) query = query.eq('exam_slug', examSlug); return query.single() })(),
         supabase.from('site_settings').select('value').eq('key', 'pyp_instructions').single(),
         supabase.from('guest_pyp_questions').select('id', { count: 'exact', head: true }).eq('pyp_id', id),
       ])
@@ -30,7 +32,7 @@ export default function PYPInstructionsPage({ params }) {
       setLoading(false)
     }
     fetchData()
-  }, [params])
+  }, [params, examSlug])
 
   async function getLocation() {
     return new Promise((resolve) => {
@@ -80,7 +82,7 @@ export default function PYPInstructionsPage({ params }) {
       device,
     })
     setLocStatus('')
-    router.push(`/dashboard/pyp/${id}/practice`)
+    router.push(`/dashboard/pyp/${id}/practice${examSlug ? `?exam=${encodeURIComponent(examSlug)}` : ''}`)
   }
 
   if (loading) return (
