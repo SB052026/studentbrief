@@ -21,7 +21,7 @@ export default async function AnswerKeyExplorerPage() {
   const supabase = await createClient()
   const { data: items } = await supabase
     .from('answerkeys')
-    .select('id, title, exam_date, answerkey_categories(name)')
+    .select('id, title, published_date, objection_last_date, answerkey_categories(name)')
     .order('created_at', { ascending: false })
 
   return (
@@ -29,7 +29,7 @@ export default async function AnswerKeyExplorerPage() {
       <Navbar />
       <main className="sb-page-container">
         <ExplorerHeading title="📝 Answer Keys" subtitle="Select an update to view full details" />
-        <ResourceList items={items || []} getHref={(item) => "/answerkey-explorer/" + item.id} getMeta={(item) => (item.answerkey_categories?.name || 'Answer Key') + (item.exam_date ? ' · Exam: ' + formatDate(item.exam_date) : '')} emptyLabel="No updates found" />
+        <ResourceList items={items || []} getHref={(item) => "/answerkey-explorer/" + item.id} getMeta={(item) => item.answerkey_categories?.name || 'Answer Key'} getDates={(item) => ({ startDate: formatDate(item.published_date), lastDate: formatDate(item.objection_last_date) })} emptyLabel="No updates found" />
       </main>
       <Footer />
     </div>
