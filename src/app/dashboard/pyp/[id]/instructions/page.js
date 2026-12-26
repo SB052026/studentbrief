@@ -34,7 +34,7 @@ export default function PYPInstructionsPage({ params, searchParams }) {
       setLoading(false)
     }
     fetchData()
-  }, [params, searchParams]
+  }, [params, searchParams])
 
   async function getLocation() {
     return new Promise((resolve) => {
