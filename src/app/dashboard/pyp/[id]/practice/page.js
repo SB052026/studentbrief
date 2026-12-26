@@ -92,7 +92,6 @@ export default function PypPracticePage({ params, searchParams }) {
 
   async function handleSubmit() {
     if (isGuest) {
-      const supabase = createClient()
       let result
       try {
         const response = await fetch('/api/guest-practice/grade', {
