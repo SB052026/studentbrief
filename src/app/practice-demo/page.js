@@ -3,6 +3,7 @@ import { cookies } from 'next/headers'
 import Navbar from '@/components/layout/Navbar'
 import Footer from '@/components/layout/Footer'
 import { createClient } from '@/lib/supabase/server'
+import { createClient as createSupabaseClient } from '@supabase/supabase-js'
 import { LiveTestWaitingClient, BlockedLiveTestNotice } from '@/components/LiveTestScheduleClient'
 import PracticeDemoClient from './PracticeDemoClient'
 
@@ -67,11 +68,21 @@ export default async function PracticeDemoPage({ searchParams }) {
   const cookieStore = await cookies()
   const token = cookieStore.get('sb_live_test_admission')?.value
   const tokenHash = token ? createHash('sha256').update(token).digest('hex') : null
-  const { data: admitted, error: admissionError } = tokenHash
-    ? await supabase.rpc('verify_live_test_admission', { p_token_hash: tokenHash })
-    : { data: false, error: null }
+  const admissionClient = tokenHash
+    ? createSupabaseClient(
+        process.env.NEXT_PUBLIC_SUPABASE_URL,
+        process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
+        {
+          auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+          global: { headers: { 'x-live-test-admission-hash': tokenHash } },
+        }
+      )
+    : null
+  const { data: admissionRecord, error: admissionError } = admissionClient
+    ? await admissionClient.from('live_test_admissions').select('token_hash').eq('token_hash', tokenHash).maybeSingle()
+    : { data: null, error: null }
 
-  if (admissionError || admitted !== true) {
+  if (admissionError || !admissionRecord) {
     return (
       <div className="page-wrapper">
         <Navbar />

@@ -38,7 +38,7 @@ export async function POST() {
     return NextResponse.json({ ok: false, error: 'Secure waiting-room entry could not be created.' }, { status: 503 })
   }
 
-  const response = NextResponse.json({ ok: true, startAt, endAt })
+  const response = NextResponse.json({ ok: true, startAt, endAt, serverNow: now })
   response.cookies.set(COOKIE_NAME, token, {
     httpOnly: true,
     secure: process.env.NODE_ENV === 'production',

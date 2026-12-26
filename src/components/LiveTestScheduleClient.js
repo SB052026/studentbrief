@@ -14,6 +14,7 @@ function formatCountdown(milliseconds) {
 function useLiveTestCountdown(schedule, onStart) {
   const [ticketReady, setTicketReady] = useState(false)
   const [entryError, setEntryError] = useState('')
+  const [clockOffset, setClockOffset] = useState(0)
   const [remaining, setRemaining] = useState(Math.max(0, new Date(schedule.start_at).getTime() - Date.now()))
   const startedRef = useRef(false)
 
@@ -23,7 +24,7 @@ function useLiveTestCountdown(schedule, onStart) {
       .then(async response => {
         const result = await response.json().catch(() => ({}))
         if (!response.ok || !result.ok) throw new Error(result.error || 'Waiting-room entry could not be secured.')
-        if (active) setTicketReady(true)
+        if (active) { setClockOffset(result.serverNow - Date.now()); setTicketReady(true) }
       })
       .catch(error => {
         if (active) setEntryError(error.message || 'Entry could not be secured. Reload before the test starts.')
@@ -33,7 +34,7 @@ function useLiveTestCountdown(schedule, onStart) {
 
   useEffect(() => {
     const tick = () => {
-      const next = Math.max(0, new Date(schedule.start_at).getTime() - Date.now())
+      const next = Math.max(0, new Date(schedule.start_at).getTime() - (Date.now() + clockOffset))
       setRemaining(next)
       if (next === 0 && ticketReady && !startedRef.current) {
         startedRef.current = true
@@ -43,7 +44,7 @@ function useLiveTestCountdown(schedule, onStart) {
     tick()
     const interval = setInterval(tick, 250)
     return () => clearInterval(interval)
-  }, [schedule.start_at, ticketReady, onStart])
+  }, [schedule.start_at, ticketReady, clockOffset, onStart])
 
   return { ticketReady, entryError, remaining }
 }
