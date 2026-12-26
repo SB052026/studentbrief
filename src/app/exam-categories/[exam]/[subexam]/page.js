@@ -23,7 +23,9 @@ function buildExamAliases(exam, subexam, category, selected) {
     `${category.name} ${selected.name}`,
   ]
 
-  if (!['primary', 'latest'].includes(subexam)) {
+  if (['primary', 'latest'].includes(subexam)) {
+    aliases.push(category.name)
+  } else {
     aliases.push(selected.name)
   }
 
