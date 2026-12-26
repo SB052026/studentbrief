@@ -12,7 +12,7 @@ export default function AdminResultsPage() {
   const [saving, setSaving] = useState(false)
   const [editId, setEditId] = useState(null)
   const [form, setForm] = useState({
-    category_id: '', title: '', published_date: '', exam_date: '',
+    category_id: '', exam_slug: '', title: '', published_date: '', exam_date: '',
     result_date: '', organization: '', post_name: '',
     total_vacancies: '', result_status: 'Declared', result_link: '', description: ''
   })
@@ -31,7 +31,7 @@ export default function AdminResultsPage() {
   useEffect(() => { fetchData() }, [])
 
   function resetForm() {
-    setForm({ category_id: '', title: '', published_date: '', exam_date: '', result_date: '', organization: '', post_name: '', total_vacancies: '', result_status: 'Declared', result_link: '', description: '' })
+    setForm({ category_id: '', exam_slug: '', title: '', published_date: '', exam_date: '', result_date: '', organization: '', post_name: '', total_vacancies: '', result_status: 'Declared', result_link: '', description: '' })
     setEditId(null)
     setShowForm(false)
   }
@@ -41,7 +41,7 @@ export default function AdminResultsPage() {
     setSaving(true)
     const supabase = createClient()
     const data = {
-      category_id: form.category_id, title: form.title,
+      category_id: form.category_id, exam_slug: form.exam_slug.trim() || null, title: form.title,
       published_date: form.published_date || null,
       exam_date: form.exam_date || null,
       result_date: form.result_date || null,
@@ -67,7 +67,7 @@ export default function AdminResultsPage() {
 
   function handleEdit(r) {
     setForm({
-      category_id: r.category_id || '', title: r.title || '',
+      category_id: r.category_id || '', exam_slug: r.exam_slug || '', title: r.title || '',
       published_date: r.published_date || '', exam_date: r.exam_date || '',
       result_date: r.result_date || '', organization: r.organization || '',
       post_name: r.post_name || '', total_vacancies: r.total_vacancies || '',
@@ -94,6 +94,9 @@ export default function AdminResultsPage() {
             <option value="">Select</option>
             {categories.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select>
+
+          <label style={labelStyle}>Exam Slug (e.g. ssc_cgl)</label>
+          <input style={inputStyle} value={form.exam_slug} onChange={e => setForm(p => ({ ...p, exam_slug: e.target.value }))} placeholder="ssc_cgl" />
 
           <label style={labelStyle}>Title *</label>
           <input style={inputStyle} value={form.title} onChange={e => setForm(p => ({ ...p, title: e.target.value }))} placeholder="Result title" />
