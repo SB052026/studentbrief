@@ -31,7 +31,7 @@ export default function AdminSyllabusPage() {
     if (!form.title) return alert('Title zaroori hai!')
     setSaving(true)
     const supabase = createClient()
-    const data = { title: form.title, exam_name: form.exam_name || null, exam_slug: form.exam_slug.trim().toLowerCase().replace(/[\\s-]+/g, '_') || null, resource_type: form.resource_type, file_url: form.syllabus_link || null, description: form.description || null, content: form.content || null }
+    const data = { title: form.title, exam_name: form.exam_name || null, exam_slug: form.exam_slug.trim().toLowerCase().replace(/[\s-]+/g, '_') || null, resource_type: form.resource_type, file_url: form.syllabus_link || null, description: form.description || null, content: form.content || null }
     if (editId) await supabase.from('syllabus').update(data).eq('id', editId)
     else await supabase.from('syllabus').insert(data)
     await fetchData()
