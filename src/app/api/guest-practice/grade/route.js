@@ -1,0 +1,112 @@
+import { createHash } from 'node:crypto'
+import { NextResponse } from 'next/server'
+import { createClient } from '@supabase/supabase-js'
+
+export const runtime = 'nodejs'
+export const dynamic = 'force-dynamic'
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
+
+function jsonError(message, status) {
+  return NextResponse.json({ ok: false, error: message }, {
+    status,
+    headers: { 'Cache-Control': 'no-store' },
+  })
+}
+
+export async function POST(request) {
+  const origin = request.headers.get('origin')
+  const host = request.headers.get('x-forwarded-host') || request.headers.get('host')
+  if (!origin || !host) return jsonError('Invalid request origin.', 403)
+
+  try {
+    if (new URL(origin).host.toLowerCase() !== host.toLowerCase()) {
+      return jsonError('Cross-origin request blocked.', 403)
+    }
+  } catch {
+    return jsonError('Invalid request origin.', 403)
+  }
+
+  // Vercel supplies x-real-ip at the edge. Never accept a client-provided
+  // forwarded-for value as the primary rate-limit identity.
+  const clientIp = request.headers.get('x-real-ip')?.trim()
+  if (!clientIp || clientIp.length > 64) {
+    return jsonError('Request could not be securely rate limited.', 503)
+  }
+
+  const contentLength = Number(request.headers.get('content-length') || 0)
+  if (contentLength > 32768) return jsonError('Submission is too large.', 413)
+
+  let body
+  try {
+    const raw = await request.text()
+    if (raw.length > 32768) return jsonError('Submission is too large.', 413)
+    body = JSON.parse(raw)
+  } catch {
+    return jsonError('Invalid JSON submission.', 400)
+  }
+
+  const kind = body?.kind
+  const testId = body?.testId
+  const answers = body?.answers
+  if (!['mock', 'pyp'].includes(kind) || typeof testId !== 'string' || !UUID_RE.test(testId)) {
+    return jsonError('Invalid practice reference.', 400)
+  }
+  if (!answers || typeof answers !== 'object' || Array.isArray(answers)) {
+    return jsonError('Invalid answer payload.', 400)
+  }
+
+  const entries = Object.entries(answers)
+  if (entries.length > 200 || entries.some(([id, answer]) =>
+    !UUID_RE.test(id) || !['A', 'B', 'C', 'D'].includes(answer)
+  )) {
+    return jsonError('Invalid answer payload.', 400)
+  }
+
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
+  const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY
+  if (!supabaseUrl || !serviceRoleKey) {
+    console.error('Guest practice server credentials are not configured.')
+    return jsonError('Practice service is temporarily unavailable.', 503)
+  }
+
+  const admin = createClient(supabaseUrl, serviceRoleKey, {
+    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+  })
+  const ipHash = createHash('sha256')
+    .update(serviceRoleKey)
+    .update(':')
+    .update(clientIp)
+    .digest('hex')
+
+  const { data: allowed, error: rateError } = await admin.rpc('consume_guest_practice_rate_limit', {
+    p_ip_hash: ipHash,
+    p_kind: kind,
+    p_test_id: testId,
+  })
+  if (rateError) {
+    console.error('Guest practice rate-limit check failed:', rateError.message)
+    return jsonError('Practice service is temporarily unavailable.', 503)
+  }
+  if (allowed !== true) {
+    return NextResponse.json({ ok: false, error: 'Too many practice submissions. Please try again later.' }, {
+      status: 429,
+      headers: { 'Cache-Control': 'no-store', 'Retry-After': '86400' },
+    })
+  }
+
+  const { data: result, error } = await admin.rpc('grade_guest_practice_secure', {
+    p_kind: kind,
+    p_test_id: testId,
+    p_answers: answers,
+  })
+  if (error || !result) {
+    console.error('Guest practice grading failed:', error?.message || 'Empty result')
+    const status = error?.code === 'P0002' ? 404 : error?.code === '22023' ? 400 : 503
+    return jsonError(status === 404 ? 'Practice paper not found.' : status === 400 ? 'Invalid submission.' : 'Result could not be calculated.', status)
+  }
+
+  return NextResponse.json({ ok: true, result }, {
+    headers: { 'Cache-Control': 'no-store' },
+  })
+}
