@@ -1,7 +1,8 @@
 import Navbar from '@/components/layout/Navbar'
 import Footer from '@/components/layout/Footer'
 import { createClient } from '@/lib/supabase/server'
-import { ExplorerHeading, CategoryGrid } from '@/components/public/ExplorerShell'
+import { formatDate } from '@/lib/utils'
+import { ExplorerHeading, ResourceList } from '@/components/public/ExplorerShell'
 
 export const metadata = {
   title: 'Latest Answer Keys 2026 - SSC, Railway, Bank | StudentBrief',
@@ -18,14 +19,17 @@ export const metadata = {
 
 export default async function AnswerKeyExplorerPage() {
   const supabase = await createClient()
-  const { data: categories } = await supabase.from('answerkey_categories').select('*').order('name')
+  const { data: items } = await supabase
+    .from('answerkeys')
+    .select('id, title, exam_date, answerkey_categories(name)')
+    .order('created_at', { ascending: false })
 
   return (
     <div className="page-wrapper">
       <Navbar />
       <main className="sb-page-container">
-        <ExplorerHeading title="📝 Answer Keys" subtitle="Select category" />
-        <CategoryGrid categories={categories || []} basePath="/answerkey-explorer" />
+        <ExplorerHeading title="📝 Answer Keys" subtitle="Select an update to view full details" />
+        <ResourceList items={items || []} getHref={(item) => "/answerkey-explorer/" + item.id} getMeta={(item) => (item.answerkey_categories?.name || 'Answer Key') + (item.exam_date ? ' · Exam: ' + formatDate(item.exam_date) : '')} emptyLabel="No updates found" />
       </main>
       <Footer />
     </div>
