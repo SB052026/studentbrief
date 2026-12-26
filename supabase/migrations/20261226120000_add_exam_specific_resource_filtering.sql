@@ -36,7 +36,14 @@ set exam_slug = case
   when lower(title) like '%ssc gd%' then 'ssc_gd'
   when lower(title) like '%ssc je%' then 'ssc_je'
   when lower(title) like '%ssc jht%' then 'ssc_jht'
-  when lower(title) like '%ssc%' and lower(title) like '%mts%' then 'ssc_mts'
   else exam_slug
 end
 where exam_slug is null;
+
+update public.mock_tests mt
+set exam_slug = 'ssc_mts'
+from public.mock_subcategories ms
+join public.mock_categories mc on mc.id = ms.category_id
+where mt.mock_subcategory_id = ms.id
+  and lower(mc.name) like 'ssc%'
+  and lower(ms.name) = 'mts';
