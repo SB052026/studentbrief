@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
+import ExamCatalogSelect from '@/components/admin/ExamCatalogSelect'
 import { inputStyle, labelStyle, btnPrimary, btnSecondary, btnEdit, btnDelete, pageTitle, emptyState } from '@/lib/adminStyles'
 
 export default function AdminAnswerKeysPage() {
@@ -36,7 +37,7 @@ export default function AdminAnswerKeysPage() {
     if (!form.title || !form.category_id) return alert('Title aur Category zaroori hai!')
     setSaving(true)
     const supabase = createClient()
-    const data = { category_id: form.category_id, exam_slug: form.exam_slug.trim().toLowerCase().replace(/[\s-]+/g, '_') || null, title: form.title, exam_date: form.exam_date || null, answerkey_link: form.answer_key_link || null, description: form.description || null }
+    const data = { category_id: form.category_id, exam_slug: form.exam_slug || null, title: form.title, exam_date: form.exam_date || null, answerkey_link: form.answer_key_link || null, description: form.description || null }
     if (editId) await supabase.from('answerkeys').update(data).eq('id', editId)
     else await supabase.from('answerkeys').insert(data)
     await fetchData()
@@ -71,8 +72,7 @@ export default function AdminAnswerKeysPage() {
             <option value="">Select</option>
             {categories.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select>
-          <label style={labelStyle}>Exam Slug (e.g. ssc_cgl)</label>
-          <input style={inputStyle} value={form.exam_slug} onChange={e => setForm(p => ({ ...p, exam_slug: e.target.value }))} placeholder="ssc_cgl" />
+          <ExamCatalogSelect value={form.exam_slug} onChange={(value) => setForm(p => ({ ...p, exam_slug: value }))} />
           <label style={labelStyle}>Title *</label>
           <input style={inputStyle} value={form.title} onChange={e => setForm(p => ({ ...p, title: e.target.value }))} placeholder="Answer key title" />
           <label style={labelStyle}>Exam Date</label>
