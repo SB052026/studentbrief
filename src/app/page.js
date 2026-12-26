@@ -119,8 +119,8 @@ export default function Home() {
             Browse jobs, exam updates and practice resources.
           </p>
           <div className="home-cards-grid">
-            <Link href="/live-test" style={{ textDecoration: 'none' }}>
-              <div style={{ background: 'linear-gradient(135deg, #26075F, #590981)' }} className="home-card">
+            <Link href="/live-test" className="home-live-test-link" style={{ textDecoration: 'none' }}>
+              <div style={{ background: '#142b49' }} className="home-card home-live-test-card">
                 <div className="home-card-icon">⚡</div>
                 <h3 style={{ fontWeight: 800, color: 'white', fontSize: '0.85rem', marginBottom: '4px' }}>Live Test</h3>
                 <p style={{ color: 'rgba(191,219,254,0.8)', fontSize: '0.65rem', marginBottom: '0.6rem' }}>Take live examinations</p>
