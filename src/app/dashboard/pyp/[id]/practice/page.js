@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { shuffleArray, calculateScore, formatTime } from '@/lib/utils'
-import { useRouter } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 
 export default function PypPracticePage({ params }) {
   const [pypId, setPypId] = useState(null)
@@ -21,6 +21,8 @@ export default function PypPracticePage({ params }) {
   const [siteSettings, setSiteSettings] = useState({ logo_url: '' })
   const [showSidebar, setShowSidebar] = useState(false)
   const router = useRouter()
+  const searchParams = useSearchParams()
+  const examSlug = searchParams.get('exam')
 
   useEffect(() => {
     async function fetchSettings() {
@@ -42,7 +44,10 @@ export default function PypPracticePage({ params }) {
       const resolvedParams = await params
       setPypId(resolvedParams.id)
       const supabase = createClient()
-      const { data: paperData } = await supabase.from('pyp').select('*').eq('id', resolvedParams.id).single()
+      let paperQuery = supabase.from('pyp').select('*').eq('id', resolvedParams.id)
+      if (examSlug) paperQuery = paperQuery.eq('exam_slug', examSlug)
+      const { data: paperData } = await paperQuery.single()
+      if (!paperData) { setLoading(false); return }
       const { data: { user } } = await supabase.auth.getUser()
       setIsGuest(!user)
       const questionSource = user ? 'pyp_questions' : 'guest_pyp_questions'
@@ -63,7 +68,7 @@ export default function PypPracticePage({ params }) {
       setLoading(false)
     }
     load()
-  }, [params])
+  }, [params, examSlug])
 
   useEffect(() => {
     if (submitted || loading) return
