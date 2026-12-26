@@ -6,8 +6,8 @@
 insert into public.jobs (
   category_id, title, description, published_date, last_date, exam_date,
   physical_date, medical_date, age_min, age_max, education, documents,
-  physical_measurements, medical_criteria, apply_link,
-  description, age_criteria, fee_criteria, application_fee, vacancy_details, selection_process
+  physical_measurements, medical_criteria, apply_link, age_criteria,
+  fee_criteria, application_fee, vacancy_details, selection_process
 )
 select
   c.id,
@@ -30,17 +30,16 @@ select
        when lower(c.slug) like '%police%' or lower(c.slug) like '%nda%'
        then '10+2 pass from a recognised board; subject requirements depend on post (demo eligibility).'
        else '10+2 or graduation, as applicable to the sample post (demo eligibility).' end,
-  null,
-  'DEMO DATA ONLY. Fictional recruitment listing created for page testing.',
-  '[{"category":"General", photograph, signature, educational certificates and category certificate if applicable.',
-  'Computer Based Test, skill/physical test where applicable, document verification and medical examination (demo process).',
+  'DEMO ONLY: identity proof, photograph, signature, educational certificates and category certificate if applicable.',
   'Demo standard: height 170 cm (male), 157 cm (female); physical standards vary by post.',
   'Medical fitness as per sample recruitment rules; vision and general health assessment (demo only).',
+  null,
+  '[{"category":"General","min_age":18,"max_age":30,"relaxation":"No relaxation (demo)"},{"category":"OBC","min_age":18,"max_age":33,"relaxation":"3 years (demo)"},{"category":"SC/ST","min_age":18,"max_age":35,"relaxation":"5 years (demo)"}]'::jsonb,
+  '[{"category":"General","fee":"100"},{"category":"OBC","fee":"100"},{"category":"SC/ST/PwBD/Women","fee":"0"}]'::jsonb,
+  'DEMO ONLY: General/OBC ₹100; SC/ST/PwBD/Women ₹0. No payment is due.',
   case when sample.n = 1 then 'Total sample vacancies: 1,250 (DEMO). UR: 500, OBC: 338, SC: 188, ST: 94, EWS: 130.'
        else 'Total sample vacancies: 840 (DEMO). UR: 340, OBC: 226, SC: 126, ST: 68, EWS: 80.' end,
-  'DEMO ONLY: General/OBC ₹100; SC/ST/PwBD/Women ₹0. No payment is due.',
-  '[{"category":"General","min_age":18,"max_age":30,"relaxation":"No relaxation (demo)"},{"category":"OBC","min_age":18,"max_age":33,"relaxation":"3 years (demo)"},{"category":"SC/ST","min_age":18,"max_age":35,"relaxation":"5 years (demo)"}]'::jsonb,
-  '[{"category":"General","fee":"100"},{"category":"OBC","fee":"100"},{"category":"SC/ST/PwBD/Women","fee":"0"}]'::jsonb
+  'Computer Based Test, skill/physical test where applicable, document verification and medical examination (demo process).'
 from public.job_categories c
 cross join (values (1), (2)) as sample(n)
 where not exists (
@@ -75,9 +74,10 @@ where not exists (
     and r.title = '[DEMO] ' || c.name || case when sample.n = 1 then ' 2026 Final Result' else ' 2026 Tier 1 Result' end
 );
 
--- Admit Cards: schema fields match the existing Admin form.
+-- Admit Cards: use the exact live database column names.
 insert into public.admitcards (
-  category_id, title, published_date, exam_date, organization, post_name, download_last_date, admitcard_status, admitcard_link, description
+  category_id, title, published_date, exam_date, organization,
+  post_name, download_last_date, admitcard_status, admitcard_link, description
 )
 select c.id,
        '[DEMO] ' || c.name || case when sample.n = 1 then ' 2026 Admit Card' else ' 2026 Exam Hall Ticket' end,
@@ -95,9 +95,10 @@ where not exists (
     and a.title = '[DEMO] ' || c.name || case when sample.n = 1 then ' 2026 Admit Card' else ' 2026 Exam Hall Ticket' end
 );
 
--- Answer Keys: schema fields match the existing Admin form.
+-- Answer Keys: use the exact live database column names.
 insert into public.answerkeys (
-  category_id, title, published_date, exam_date, organization, post_name, objection_last_date, answerkey_status, answerkey_link, description
+  category_id, title, published_date, exam_date, organization,
+  post_name, objection_last_date, answerkey_status, answerkey_link, description
 )
 select c.id,
        '[DEMO] ' || c.name || case when sample.n = 1 then ' 2026 Provisional Answer Key' else ' 2026 Final Answer Key' end,
