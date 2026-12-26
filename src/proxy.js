@@ -6,9 +6,9 @@ export async function proxy(request) {
   const contentSecurityPolicy = [
     "default-src 'self'",
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'`,
-    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://translate.googleapis.com",
+    "style-src 'self' 'unsafe-inline' ",
     "img-src 'self' data: blob: https:",
-    "font-src 'self' data: https://fonts.gstatic.com",
+    "font-src 'self' data:",
     "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://nominatim.openstreetmap.org https://translate.google.com https://translate.googleapis.com https://vitals.vercel-insights.com https://*.vercel-insights.com",
     "frame-src 'self' https://accounts.google.com https://www.youtube.com https://www.youtube-nocookie.com https://translate.google.com",
     "media-src 'self' blob: https:",

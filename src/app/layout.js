@@ -1,10 +1,23 @@
 import './globals.css'
+import localFont from 'next/font/local'
 import { UserProvider } from '@/components/UserProvider'
 import FeedbackPopup from '@/components/FeedbackPopup'
 import { Analytics } from '@vercel/analytics/next'
 import { SpeedInsights } from '@vercel/speed-insights/next'
 import { createClient } from '@/lib/supabase/server'
 import { headers } from 'next/headers'
+
+const poppins = localFont({
+  src: [
+    { path: './fonts/Poppins-Regular.ttf', weight: '400', style: 'normal' },
+    { path: './fonts/Poppins-SemiBold.ttf', weight: '600', style: 'normal' },
+    { path: './fonts/Poppins-Bold.ttf', weight: '700', style: 'normal' },
+    { path: './fonts/Poppins-ExtraBold.ttf', weight: '800', style: 'normal' },
+    { path: './fonts/Poppins-Black.ttf', weight: '900', style: 'normal' },
+  ],
+  variable: '--font-poppins',
+  display: 'swap',
+})
 
 export async function generateMetadata() {
   try {
@@ -51,10 +64,7 @@ export default async function RootLayout({ children }) {
   return (
     <html lang="hi">
       <head>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link rel="preconnect" href="https://baccijzgsxiuyuyiqdgm.supabase.co" />
-        <link rel="dns-prefetch" href="https://fonts.googleapis.com" />
         <link rel="icon" type="image/png" href="/favicon.png" />
         <link rel="shortcut icon" href="/favicon.png" />
         <link rel="apple-touch-icon" href="/favicon.png" />
@@ -91,7 +101,7 @@ export default async function RootLayout({ children }) {
           }
         `}} />
       </head>
-      <body>
+      <body className={poppins.variable}>
         <UserProvider>
           {children}
           <FeedbackPopup />
