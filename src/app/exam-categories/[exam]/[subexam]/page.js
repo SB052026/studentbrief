@@ -60,14 +60,28 @@ function matchesSelectedExam(item, aliases) {
   return aliases.some((alias) => searchableText.includes(alias))
 }
 
-async function fetchAllRows(supabase, table) {
-  const pageSize = 1000
+function buildExamSearchFilter(aliases, textFields) {
+  const filters = aliases.flatMap((alias) => {
+    const slugAlias = alias.replace(/\\s+/g, '_')
+    return [
+      `exam_slug.ilike.%${slugAlias}%`,
+      ...textFields.map((field) => `${field}.ilike.%${alias}%`),
+    ]
+  })
+
+  return filters.join(',')
+}
+
+async function fetchMatchingRows(supabase, table, selectFields, aliases, textFields) {
+  const pageSize = 500
   const rows = []
+  const orFilter = buildExamSearchFilter(aliases, textFields)
 
   for (let from = 0; ; from += pageSize) {
     const { data, error } = await supabase
       .from(table)
-      .select('*')
+      .select(selectFields)
+      .or(orFilter)
       .order('created_at', { ascending: false })
       .range(from, from + pageSize - 1)
 
@@ -80,7 +94,7 @@ async function fetchAllRows(supabase, table) {
     if (!data || data.length < pageSize) break
   }
 
-  return rows
+  return rows.filter((item) => matchesSelectedExam(item, aliases))
 }
 
 export default async function ExamFeaturePage({ params }) {
@@ -100,35 +114,30 @@ export default async function ExamFeaturePage({ params }) {
   const examAliases = buildExamAliases(exam, subexam, category, selected)
   const supabase = await createClient()
 
-  const [jobRows, resultRows, admitcardRows, answerkeyRows, syllabusRows, mockRows, pypRows] = await Promise.all([
-    fetchAllRows(supabase, 'jobs'),
-    fetchAllRows(supabase, 'results'),
-    fetchAllRows(supabase, 'admitcards'),
-    fetchAllRows(supabase, 'answerkeys'),
-    fetchAllRows(supabase, 'syllabus'),
-    fetchAllRows(supabase, 'mock_tests'),
-    fetchAllRows(supabase, 'pyp'),
+  const [jobs, results, admitcards, answerkeys, syllabusRows, mockTests, pyqs] = await Promise.all([
+    fetchMatchingRows(supabase, 'jobs', 'id,title,exam_slug,description,last_date,created_at', examAliases, ['title', 'description']),
+    fetchMatchingRows(supabase, 'results', 'id,title,exam_slug,description,result_date,created_at', examAliases, ['title', 'description']),
+    fetchMatchingRows(supabase, 'admitcards', 'id,title,exam_slug,description,exam_date,created_at', examAliases, ['title', 'description']),
+    fetchMatchingRows(supabase, 'answerkeys', 'id,title,exam_slug,description,exam_date,created_at', examAliases, ['title', 'description']),
+    fetchMatchingRows(supabase, 'syllabus', 'id,title,exam_slug,exam_name,description,file_url,resource_type,created_at', examAliases, ['title', 'exam_name', 'description']),
+    fetchMatchingRows(supabase, 'mock_tests', 'id,title,exam_slug,duration_minutes,total_questions,created_at', examAliases, ['title']),
+    fetchMatchingRows(supabase, 'pyp', 'id,exam_name,exam_slug,description,year,created_at', examAliases, ['exam_name', 'description']),
   ])
 
-  const jobs = jobRows.filter((item) => matchesSelectedExam(item, examAliases))
-    .map(({ id, title, last_date, created_at }) => ({ id, title, last_date, created_at }))
-  const results = resultRows.filter((item) => matchesSelectedExam(item, examAliases))
-    .map(({ id, title, result_date, created_at }) => ({ id, title, result_date, created_at }))
-  const admitcards = admitcardRows.filter((item) => matchesSelectedExam(item, examAliases))
-    .map(({ id, title, exam_date, created_at }) => ({ id, title, exam_date, created_at }))
-  const answerkeys = answerkeyRows.filter((item) => matchesSelectedExam(item, examAliases))
-    .map(({ id, title, exam_date, created_at }) => ({ id, title, exam_date, created_at }))
-  const syllabus = syllabusRows.filter((item) => item.resource_type === 'syllabus' && matchesSelectedExam(item, examAliases))
-    .map(({ id, title, description, file_url, created_at }) => ({ id, title, description, file_url, created_at }))
-  const patterns = syllabusRows.filter((item) => item.resource_type === 'exam_pattern' && matchesSelectedExam(item, examAliases))
-    .map(({ id, title, description, file_url, created_at }) => ({ id, title, description, file_url, created_at }))
-  const mockTests = mockRows.filter((item) => matchesSelectedExam(item, examAliases))
-    .map(({ id, title, duration_minutes, total_questions, created_at }) => ({ id, title, duration_minutes, total_questions, created_at }))
-  const pyqs = pypRows.filter((item) => matchesSelectedExam(item, examAliases))
-    .map(({ id, exam_name, year, created_at }) => ({ id, exam_name, year, created_at }))
+  const syllabus = syllabusRows.filter((item) => item.resource_type === 'syllabus')
+  const patterns = syllabusRows.filter((item) => item.resource_type === 'exam_pattern')
 
-  const hasLatestUpdates = jobs.length || results.length || admitcards.length || answerkeys.length
-  const hasAnyResource = hasLatestUpdates || syllabus.length || patterns.length || mockTests.length || pyqs.length
+  const publicJobs = jobs.map(({ id, title, last_date, created_at }) => ({ id, title, last_date, created_at }))
+  const publicResults = results.map(({ id, title, result_date, created_at }) => ({ id, title, result_date, created_at }))
+  const publicAdmitcards = admitcards.map(({ id, title, exam_date, created_at }) => ({ id, title, exam_date, created_at }))
+  const publicAnswerkeys = answerkeys.map(({ id, title, exam_date, created_at }) => ({ id, title, exam_date, created_at }))
+  const publicSyllabus = syllabus.map(({ id, title, description, file_url, created_at }) => ({ id, title, description, file_url, created_at }))
+  const publicPatterns = patterns.map(({ id, title, description, file_url, created_at }) => ({ id, title, description, file_url, created_at }))
+  const publicMockTests = mockTests.map(({ id, title, duration_minutes, total_questions, created_at }) => ({ id, title, duration_minutes, total_questions, created_at }))
+  const publicPyqs = pyqs.map(({ id, exam_name, year, created_at }) => ({ id, exam_name, year, created_at }))
+
+  const hasLatestUpdates = publicJobs.length || publicResults.length || publicAdmitcards.length || publicAnswerkeys.length
+  const hasAnyResource = hasLatestUpdates || publicSyllabus.length || publicPatterns.length || publicMockTests.length || publicPyqs.length
 
   return (
     <div className="page-wrapper">
@@ -139,17 +148,17 @@ export default async function ExamFeaturePage({ params }) {
         {hasLatestUpdates ? (
           <section aria-labelledby="latest-updates-heading">
             <h2 id="latest-updates-heading" style={sectionTitle}>Latest Updates</h2>
-            {jobs.length > 0 ? <><h3 style={groupTitle}>Latest Vacancy / Jobs</h3><ResourceList items={jobs} getHref={(item) => `/jobs-explorer/${item.id}`} getMeta={(item) => item.last_date ? `Last Date: ${formatDate(item.last_date)}` : 'Job Update'} /></> : null}
-            {results.length > 0 ? <><h3 style={groupTitle}>Result</h3><ResourceList items={results} getHref={(item) => `/results-explorer/${item.id}`} getMeta={(item) => item.result_date ? `Result Date: ${formatDate(item.result_date)}` : 'Result Update'} /></> : null}
-            {admitcards.length > 0 ? <><h3 style={groupTitle}>Admit Card</h3><ResourceList items={admitcards} getHref={(item) => `/admitcard-explorer/${item.id}`} getMeta={(item) => item.exam_date ? `Exam Date: ${formatDate(item.exam_date)}` : 'Admit Card Update'} /></> : null}
-            {answerkeys.length > 0 ? <><h3 style={groupTitle}>Answer Key</h3><ResourceList items={answerkeys} getHref={(item) => `/answerkey-explorer/${item.id}`} getMeta={(item) => item.exam_date ? `Exam Date: ${formatDate(item.exam_date)}` : 'Answer Key Update'} /></> : null}
+            {publicJobs.length > 0 ? <><h3 style={groupTitle}>Latest Vacancy / Jobs</h3><ResourceList items={publicJobs} getHref={(item) => `/jobs-explorer/${item.id}`} getMeta={(item) => item.last_date ? `Last Date: ${formatDate(item.last_date)}` : 'Job Update'} /></> : null}
+            {publicResults.length > 0 ? <><h3 style={groupTitle}>Result</h3><ResourceList items={publicResults} getHref={(item) => `/results-explorer/${item.id}`} getMeta={(item) => item.result_date ? `Result Date: ${formatDate(item.result_date)}` : 'Result Update'} /></> : null}
+            {publicAdmitcards.length > 0 ? <><h3 style={groupTitle}>Admit Card</h3><ResourceList items={publicAdmitcards} getHref={(item) => `/admitcard-explorer/${item.id}`} getMeta={(item) => item.exam_date ? `Exam Date: ${formatDate(item.exam_date)}` : 'Admit Card Update'} /></> : null}
+            {publicAnswerkeys.length > 0 ? <><h3 style={groupTitle}>Answer Key</h3><ResourceList items={publicAnswerkeys} getHref={(item) => `/answerkey-explorer/${item.id}`} getMeta={(item) => item.exam_date ? `Exam Date: ${formatDate(item.exam_date)}` : 'Answer Key Update'} /></> : null}
           </section>
         ) : null}
 
-        {syllabus.length > 0 ? <section><h2 style={sectionTitle}>Syllabus</h2><ResourceList items={syllabus} getHref={(item) => `/syllabus-explorer/${exam}/${item.id}`} getMeta={(item) => item.description || 'Syllabus'} /></section> : null}
-        {patterns.length > 0 ? <section><h2 style={sectionTitle}>Exam Pattern</h2><ResourceList items={patterns} getHref={(item) => `/syllabus-explorer/${exam}/${item.id}`} getMeta={(item) => item.description || 'Exam Pattern'} /></section> : null}
-        {mockTests.length > 0 ? <section><h2 style={sectionTitle}>Mock Test</h2><ResourceList items={mockTests} getHref={(item) => `/dashboard/mock-test/${item.id}`} getMeta={(item) => [item.total_questions ? `${item.total_questions} questions` : null, item.duration_minutes ? `${item.duration_minutes} min` : null].filter(Boolean).join(' · ')} /></section> : null}
-        {pyqs.length > 0 ? <section><h2 style={sectionTitle}>PYQs</h2><ResourceList items={pyqs.map((item) => ({ ...item, title: item.exam_name + (item.year ? ` · ${item.year}` : '') }))} getHref={(item) => `/dashboard/pyp/${item.id}/instructions`} getMeta={() => 'Previous Year Paper'} /></section> : null}
+        {publicSyllabus.length > 0 ? <section><h2 style={sectionTitle}>Syllabus</h2><ResourceList items={publicSyllabus} getHref={(item) => `/syllabus-explorer/${exam}/${item.id}`} getMeta={(item) => item.description || 'Syllabus'} /></section> : null}
+        {publicPatterns.length > 0 ? <section><h2 style={sectionTitle}>Exam Pattern</h2><ResourceList items={publicPatterns} getHref={(item) => `/syllabus-explorer/${exam}/${item.id}`} getMeta={(item) => item.description || 'Exam Pattern'} /></section> : null}
+        {publicMockTests.length > 0 ? <section><h2 style={sectionTitle}>Mock Test</h2><ResourceList items={publicMockTests} getHref={(item) => `/dashboard/mock-test/${item.id}`} getMeta={(item) => [item.total_questions ? `${item.total_questions} questions` : null, item.duration_minutes ? `${item.duration_minutes} min` : null].filter(Boolean).join(' · ')} /></section> : null}
+        {publicPyqs.length > 0 ? <section><h2 style={sectionTitle}>PYQs</h2><ResourceList items={publicPyqs.map((item) => ({ ...item, title: item.exam_name + (item.year ? ` · ${item.year}` : '') }))} getHref={(item) => `/dashboard/pyp/${item.id}/instructions`} getMeta={() => 'Previous Year Paper'} /></section> : null}
       </PublicPageFrame>
       <Footer />
     </div>
