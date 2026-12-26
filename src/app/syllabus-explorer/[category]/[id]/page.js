@@ -54,7 +54,6 @@ export default async function SyllabusDetailPage({ params, searchParams }) {
 
   let resource = null
   let examTitle = ''
-  let isLegacyJobLink = false
 
   if (directResource) {
     if (
@@ -77,7 +76,6 @@ export default async function SyllabusDetailPage({ params, searchParams }) {
 
     if (!job) notFound()
 
-    isLegacyJobLink = true
     examTitle = job.title
     const examSlug = job.exam_slug || makeExamSlug(job.title)
     const compoundSlug = `${category}__${examSlug}`
