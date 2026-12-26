@@ -50,8 +50,8 @@ export default async function AdmitCardDetailPage({ params }) {
         </div>
         <aside className="sb-detail-aside"><div className="sb-action-panel">
           <h2>Important Links</h2>
-          {item.admit_card_link
-            ? <a className="sb-primary-action" href={item.admit_card_link} target="_blank" rel="noopener noreferrer">Download Admit Card <span>→</span></a>
+          {item.admitcard_link
+            ? <a className="sb-primary-action" href={item.admitcard_link} target="_blank" rel="noopener noreferrer">Download Admit Card <span>→</span></a>
             : <p className="sb-no-action">Download link is not available for this sample entry.</p>}
           <div className="sb-howto-panel"><h3>Before you proceed</h3><p>Verify your exam details and use only the official admit-card portal.</p></div>
         </div></aside></div>
