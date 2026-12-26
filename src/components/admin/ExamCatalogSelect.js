@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { inputStyle, labelStyle } from '@/lib/adminStyles'
 
-export default function ExamCatalogSelect({ value, onChange }) {
+export default function ExamCatalogSelect({ value, onChange, onSelect }) {
   const [exams, setExams] = useState([])
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState('')
@@ -29,7 +29,7 @@ export default function ExamCatalogSelect({ value, onChange }) {
   return (
     <>
       <label style={labelStyle}>Exam (optional)</label>
-      <select value={value || ''} onChange={(event) => onChange(event.target.value)} style={inputStyle}>
+      <select value={value || ''} onChange={(event) => { const slug = event.target.value; onChange(slug); onSelect?.(exams.find((item) => item.slug === slug) || null) }} style={inputStyle}>
         <option value="">{loading ? 'Loading exams…' : 'Not assigned'}</option>
         {exams.map((item) => (
           <option key={item.id} value={item.slug}>
