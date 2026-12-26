@@ -70,6 +70,9 @@ export default function AdminResultsPage() {
   }, [form.category_id])
 
   function resetForm() {
+    setExamCategoryIds([])
+    setMappingError('')
+    setMappingLoading(false)
     setForm({ category_id: '', exam_slug: '', title: '', published_date: '', exam_date: '', result_date: '', organization: '', post_name: '', total_vacancies: '', result_status: 'Declared', result_link: '', description: '' })
     setEditId(null)
     setShowForm(false)
@@ -105,6 +108,9 @@ export default function AdminResultsPage() {
   }
 
   function handleEdit(r) {
+    setExamCategoryIds([])
+    setMappingError('')
+    setMappingLoading(Boolean(r.category_id))
     setForm({
       category_id: r.category_id || '', exam_slug: r.exam_slug || '', title: r.title || '',
       published_date: r.published_date || '', exam_date: r.exam_date || '',
@@ -129,7 +135,7 @@ export default function AdminResultsPage() {
           <h2 style={{ fontWeight: 800, color: '#1a3c8f', marginBottom: '1rem', fontSize: '1rem' }}>{editId ? 'Edit Result' : 'Naya Result'}</h2>
 
           <label style={labelStyle}>Category *</label>
-          <select value={form.category_id} onChange={e => setForm(p => ({ ...p, category_id: e.target.value, exam_slug: '' }))} style={inputStyle}>
+          <select value={form.category_id} onChange={e => { const categoryId = e.target.value; setExamCategoryIds([]); setMappingError(''); setMappingLoading(Boolean(categoryId)); setForm(p => ({ ...p, category_id: categoryId, exam_slug: '' })) }} style={inputStyle}>
             <option value="">Select</option>
             {categories.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select>
