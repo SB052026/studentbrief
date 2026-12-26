@@ -132,7 +132,7 @@ export default function AdminDashboard() {
           {[
             { href: '/admin/jobs', label: '+ New Job', bg: '#1a3c8f' },
             { href: '/admin/results', label: '+ New Result', bg: '#16a34a' },
-            { href: '/sb-control-7f3c9a2e/panel/exams', label: '🎓 Exam Catalog', bg: '#475569' },
+            { href: '/admin/exams', label: '🎓 Exam Catalog', bg: '#475569' },
             { href: '/admin/mock-test', label: '+ Mock Test', bg: '#7c3aed' },
             { href: '/admin/settings', label: '⚙️ Settings', bg: '#f97316' },
           ].map(btn => (
