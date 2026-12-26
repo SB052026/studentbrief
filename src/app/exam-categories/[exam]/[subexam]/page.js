@@ -57,7 +57,8 @@ function matchesSelectedExam(item, aliases) {
     .filter(Boolean)
     .join(' ')
 
-  return aliases.some((alias) => searchableText.includes(alias))
+  const paddedSearchableText = ` ${searchableText} `
+  return aliases.some((alias) => paddedSearchableText.includes(` ${alias} `))
 }
 
 function buildExamSearchFilter(aliases, textFields) {
