@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { chromium } from "playwright";
+import { chromium } from "playwright-core";
 
 const API_BASE = "https://api.browser-use.com/api/v4";
 const API_TIMEOUT_MS = 15_000;
