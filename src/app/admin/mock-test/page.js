@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
+import ExamCatalogSelect from '@/components/admin/ExamCatalogSelect'
 import { PUBLIC_IMAGE_ACCEPT, validatePublicImageFile } from '@/lib/imageUpload'
 
 export default function AdminMockTestPage() {
@@ -48,7 +49,7 @@ export default function AdminMockTestPage() {
     const supabase = createClient()
     const data = {
       title: testForm.title,
-      exam_slug: testForm.exam_slug.trim().toLowerCase().replace(/[\s-]+/g, '_') || null,
+      exam_slug: testForm.exam_slug || null,
       duration_minutes: parseInt(testForm.duration_minutes) || 30,
       total_questions: parseInt(testForm.total_questions) || 10,
       mock_category_id: testForm.mock_category_id || null,
@@ -236,8 +237,7 @@ export default function AdminMockTestPage() {
 
           <label style={labelStyle}>📝 Test Title *</label>
           <input style={inputStyle} value={testForm.title} onChange={e => setTestForm(p => ({ ...p, title: e.target.value }))} placeholder="e.g. SSC GD Full Test 1" />
-          <label style={labelStyle}>Exam Slug (e.g. ssc_cgl)</label>
-          <input style={inputStyle} value={testForm.exam_slug} onChange={e => setTestForm(p => ({ ...p, exam_slug: e.target.value }))} placeholder="ssc_cgl" />
+          <ExamCatalogSelect value={testForm.exam_slug} onChange={(value) => setTestForm(p => ({ ...p, exam_slug: value }))} />
 
           <label style={labelStyle}>🖼️ Test Logo (Optional)</label>
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '0.6rem' }}>
@@ -281,7 +281,7 @@ export default function AdminMockTestPage() {
           </div>
 
           <label style={labelStyle}>📁 Category *</label>
-          <select style={inputStyle} value={testForm.mock_category_id} onChange={e => { setTestForm(p => ({ ...p, mock_category_id: e.target.value, mock_subcategory_id: '' })); if(e.target.value){ fetchMockSubcategories(e.target.value) } else { setMockSubcategories([]) } }}>
+          <select style={inputStyle} value={testForm.mock_category_id} onChange={e => { setTestForm(p => ({ ...p, mock_category_id: e.target.value, mock_subcategory_id: '', exam_slug: '' })); if(e.target.value){ fetchMockSubcategories(e.target.value) } else { setMockSubcategories([]) } }}>
             <option value="">Category Select Karo (Railway, SSC, Army...)</option>
             {mockCategories.map(c => <option key={c.id} value={c.id}>{c.icon} {c.name}</option>)}
           </select>

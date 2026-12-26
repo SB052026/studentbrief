@@ -7,6 +7,7 @@ import { usePathname } from 'next/navigation'
 const links = [
   { href: '/sb-control-7f3c9a2e/panel', label: '📊 Dashboard' },
   { href: '/sb-control-7f3c9a2e/panel/categories', label: '📁 Categories' },
+  { href: '/admin/exams', label: '🎓 Exam Catalog' },
   { href: '/sb-control-7f3c9a2e/panel/jobs', label: '💼 Jobs' },
   { href: '/sb-control-7f3c9a2e/panel/results', label: '📋 Results' },
   { href: '/sb-control-7f3c9a2e/panel/answerkeys', label: '📝 Answer Keys' },

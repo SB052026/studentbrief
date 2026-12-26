@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
+import ExamCatalogSelect from '@/components/admin/ExamCatalogSelect'
 import { inputStyle, labelStyle, btnPrimary, btnSecondary, btnEdit, btnDelete, pageTitle, emptyState } from '@/lib/adminStyles'
 
 export default function AdminJobsPage() {
@@ -57,7 +58,7 @@ export default function AdminJobsPage() {
     setSaving(true)
     const supabase = createClient()
     const data = {
-      category_id: form.category_id, exam_slug: form.exam_slug.trim().toLowerCase().replace(/[\s-]+/g, '_') || null, title: form.title,
+      category_id: form.category_id, exam_slug: form.exam_slug || null, title: form.title,
       description: form.description || null,
       published_date: form.published_date || null,
       last_date: form.last_date || null,
@@ -145,12 +146,11 @@ export default function AdminJobsPage() {
           {activeSection === 'basic' && (
             <div>
               <label style={labelStyle}>Category *</label>
-              <select value={form.category_id} onChange={e => setForm(p => ({ ...p, category_id: e.target.value }))} style={inputStyle}>
+              <select value={form.category_id} onChange={e => setForm(p => ({ ...p, category_id: e.target.value, exam_slug: '' }))} style={inputStyle}>
                 <option value="">Select</option>
                 {categories.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
               </select>
-              <label style={labelStyle}>Exam Slug (e.g. ssc_cgl)</label>
-              <input style={inputStyle} value={form.exam_slug} onChange={e => setForm(p => ({ ...p, exam_slug: e.target.value }))} placeholder="ssc_cgl" />
+              <ExamCatalogSelect categoryId={form.category_id} value={form.exam_slug} onChange={(value) => setForm(p => ({ ...p, exam_slug: value }))} />
               <label style={labelStyle}>Title *</label>
               <input style={inputStyle} value={form.title} onChange={e => setForm(p => ({ ...p, title: e.target.value }))} placeholder="Job title" />
               <label style={labelStyle}>Description</label>
