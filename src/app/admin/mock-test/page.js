@@ -48,7 +48,7 @@ export default function AdminMockTestPage() {
     const supabase = createClient()
     const data = {
       title: testForm.title,
-      exam_slug: testForm.exam_slug.trim().toLowerCase().replace(/[\\s-]+/g, '_') || null,
+      exam_slug: testForm.exam_slug.trim().toLowerCase().replace(/[\s-]+/g, '_') || null,
       duration_minutes: parseInt(testForm.duration_minutes) || 30,
       total_questions: parseInt(testForm.total_questions) || 10,
       mock_category_id: testForm.mock_category_id || null,
