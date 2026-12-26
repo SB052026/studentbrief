@@ -21,7 +21,7 @@ export default async function AdmitCardExplorerPage() {
   const supabase = await createClient()
   const { data: items } = await supabase
     .from('admitcards')
-    .select('id, title, exam_date, admitcard_categories(name)')
+    .select('id, title, published_date, download_last_date, admitcard_categories(name)')
     .order('created_at', { ascending: false })
 
   return (
@@ -29,7 +29,7 @@ export default async function AdmitCardExplorerPage() {
       <Navbar />
       <main className="sb-page-container">
         <ExplorerHeading title="🎫 Admit Cards" subtitle="Select an update to view full details" />
-        <ResourceList items={items || []} getHref={(item) => "/admitcard-explorer/" + item.id} getMeta={(item) => (item.admitcard_categories?.name || 'Admit Card') + (item.exam_date ? ' · Exam: ' + formatDate(item.exam_date) : '')} emptyLabel="No updates found" />
+        <ResourceList items={items || []} getHref={(item) => "/admitcard-explorer/" + item.id} getMeta={(item) => item.admitcard_categories?.name || 'Admit Card'} getDates={(item) => ({ startDate: formatDate(item.published_date), lastDate: formatDate(item.download_last_date) })} emptyLabel="No updates found" />
       </main>
       <Footer />
     </div>
