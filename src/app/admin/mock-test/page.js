@@ -4,6 +4,19 @@ import { useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { PUBLIC_IMAGE_ACCEPT, validatePublicImageFile } from '@/lib/imageUpload'
 
+async function questionBank(payload) {
+  const response = await fetch('/api/admin/question-bank', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    cache: 'no-store',
+    credentials: 'same-origin',
+    body: JSON.stringify(payload),
+  })
+  const result = await response.json().catch(() => ({}))
+  if (!response.ok || !result.ok) throw new Error(result.error || 'Question operation failed.')
+  return result
+}
+
 export default function AdminMockTestPage() {
   const [tests, setTests] = useState([])
   const [questions, setQuestions] = useState([])
@@ -35,9 +48,10 @@ export default function AdminMockTestPage() {
   }
 
   async function fetchQuestions(testId) {
-    const supabase = createClient()
-    const { data } = await supabase.from('mock_questions').select('*').eq('mock_test_id', testId).order('created_at')
-    setQuestions(data || [])
+    try {
+      const result = await questionBank({ kind: 'mock', action: 'list', parentId: testId })
+      setQuestions(result.questions || [])
+    } catch (error) { alert(error.message); setQuestions([]) }
   }
 
   useEffect(() => { fetchTests() }, [])
@@ -74,8 +88,10 @@ export default function AdminMockTestPage() {
 
   async function handleDeleteTest(id) {
     if (!confirm('Kya aap sure hain? Saare questions bhi delete ho jayenge!')) return
+    try {
+      await questionBank({ kind: 'mock', action: 'delete_by_parent', parentId: id })
+    } catch (error) { alert(error.message); return }
     const supabase = createClient()
-    await supabase.from('mock_questions').delete().eq('mock_test_id', id)
     await supabase.from('mock_tests').delete().eq('id', id)
     if (selectedTest?.id === id) { setSelectedTest(null); setQuestions([]) }
     await fetchTests()
@@ -99,8 +115,9 @@ export default function AdminMockTestPage() {
   async function handleSaveQuestion() {
     if (!qForm.question || !qForm.option_a || !qForm.option_b || !qForm.option_c || !qForm.option_d) return alert('Saare fields zaroori hain!')
     setSaving(true)
-    const supabase = createClient()
-    await supabase.from('mock_questions').insert({ ...qForm, mock_test_id: selectedTest.id })
+    try {
+      await questionBank({ kind: 'mock', action: 'create', parentId: selectedTest.id, question: qForm })
+    } catch (error) { alert(error.message); setSaving(false); return }
     await fetchQuestions(selectedTest.id)
     setQForm({ question: '', option_a: '', option_b: '', option_c: '', option_d: '', correct_option: 'A', explanation: '' })
     setShowQForm(false)
@@ -109,9 +126,10 @@ export default function AdminMockTestPage() {
 
   async function handleDeleteQuestion(id) {
     if (!confirm('Question delete karein?')) return
-    const supabase = createClient()
-    await supabase.from('mock_questions').delete().eq('id', id)
-    await fetchQuestions(selectedTest.id)
+    try {
+      await questionBank({ kind: 'mock', action: 'delete', id })
+      await fetchQuestions(selectedTest.id)
+    } catch (error) { alert(error.message) }
   }
 
   function normalizeCSVHeader(value) {
@@ -172,8 +190,7 @@ export default function AdminMockTestPage() {
       }
 
       const rawHeaders = parseCSVLine(lines[0])
-      const supabase = createClient()
-      let count = 0
+      const rows = []
 
       for (let i = 1; i < lines.length; i++) {
         const values = parseCSVLine(lines[i])
@@ -194,8 +211,7 @@ export default function AdminMockTestPage() {
 
         if (!question || !optionA || !optionB || !optionC || !optionD || !correctOption) continue
 
-        await supabase.from('mock_questions').insert({
-          mock_test_id: testId,
+        rows.push({
           question,
           option_a: optionA,
           option_b: optionB,
@@ -204,15 +220,19 @@ export default function AdminMockTestPage() {
           correct_option: correctOption,
           explanation: getCSVValue(row, ['explanation']) || null,
         })
-        count++
       }
 
-      await fetchQuestions(testId)
-      if (count === 0) {
-        alert('CSV headers ya data match nahi kar raha. Please use: question, option_a, option_b, option_c, option_d, correct_option, explanation')
-      } else {
-        alert(count + ' questions upload ho gaye!')
-      }
+      try {
+        const result = rows.length
+          ? await questionBank({ kind: 'mock', action: 'bulk_create', parentId: testId, questions: rows })
+          : { inserted: 0 }
+        await fetchQuestions(testId)
+        if (result.inserted === 0) {
+          alert('CSV headers ya data match nahi kar raha. Please use: question, option_a, option_b, option_c, option_d, correct_option, explanation')
+        } else {
+          alert(result.inserted + ' questions upload ho gaye!')
+        }
+      } catch (error) { alert(error.message) }
     }
 
     reader.readAsText(file, 'UTF-8')
