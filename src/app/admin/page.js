@@ -26,7 +26,7 @@ export default function AdminDashboard() {
           supabase.from('admitcards').select('*', { count: 'exact', head: true }).abortSignal(controller.signal),
           supabase.from('mock_tests').select('*', { count: 'exact', head: true }).abortSignal(controller.signal),
           supabase.from('pyp').select('*', { count: 'exact', head: true }).abortSignal(controller.signal),
-          supabase.from('mock_questions').select('*', { count: 'exact', head: true }).abortSignal(controller.signal),
+          supabase.from('guest_mock_questions').select('*', { count: 'exact', head: true }).abortSignal(controller.signal),
           supabase.from('jobs').select('title, created_at, job_categories(name)').order('created_at', { ascending: false }).limit(5).abortSignal(controller.signal),
         ])
         if (!active) return
