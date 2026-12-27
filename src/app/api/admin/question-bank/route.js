@@ -1,0 +1,139 @@
+import { NextResponse } from 'next/server'
+import { createClient as createServerSupabaseClient } from '@/lib/supabase/server'
+import { createClient as createAdminClient } from '@supabase/supabase-js'
+
+export const runtime = 'nodejs'
+export const dynamic = 'force-dynamic'
+
+const ADMIN_EMAIL = 'v07kum@gmail.com'
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
+const FIELDS = [
+  'question', 'option_a', 'option_b', 'option_c', 'option_d',
+  'correct_option', 'explanation', 'question_image',
+  'option_a_image', 'option_b_image', 'option_c_image', 'option_d_image',
+]
+const MAX_TEXT = 12000
+const MAX_ROWS = 500
+
+function fail(message, status = 400) {
+  return NextResponse.json({ ok: false, error: message }, {
+    status,
+    headers: { 'Cache-Control': 'no-store' },
+  })
+}
+
+function sanitizeQuestion(row, parentField, parentId) {
+  if (!row || typeof row !== 'object' || Array.isArray(row)) return null
+  if (typeof row.question !== 'string' || row.question.length > MAX_TEXT) return null
+  const clean = { [parentField]: parentId, question: row.question }
+  for (const field of FIELDS) {
+    if (field === 'question') continue
+    const value = row[field]
+    if (value === undefined || value === null || value === '') {
+      clean[field] = null
+      continue
+    }
+    if (typeof value !== 'string' || value.length > MAX_TEXT) return null
+    if (field === 'correct_option' && !/^[ABCD]$/.test(value.toUpperCase())) return null
+    if (field.endsWith('_image') && !/^https:\/\//i.test(value)) return null
+    clean[field] = field === 'correct_option' ? value.toUpperCase() : value
+  }
+  return clean
+}
+
+export async function POST(request) {
+  const origin = request.headers.get('origin')
+  const host = request.headers.get('x-forwarded-host') || request.headers.get('host')
+  if (!origin || !host) return fail('Invalid request origin.', 403)
+  try {
+    if (new URL(origin).host.toLowerCase() !== host.toLowerCase()) return fail('Cross-origin request blocked.', 403)
+  } catch {
+    return fail('Invalid request origin.', 403)
+  }
+
+  const length = Number(request.headers.get('content-length') || 0)
+  if (length > 1024 * 1024) return fail('Request is too large.', 413)
+
+  let body
+  try {
+    const raw = await request.text()
+    if (raw.length > 1024 * 1024) return fail('Request is too large.', 413)
+    body = JSON.parse(raw)
+  } catch {
+    return fail('Invalid JSON request.')
+  }
+
+  const sessionClient = await createServerSupabaseClient()
+  const { data: { user }, error: authError } = await sessionClient.auth.getUser()
+  if (authError || !user || user.email?.toLowerCase() !== ADMIN_EMAIL || !user.email_confirmed_at) {
+    return fail('Admin access required.', 403)
+  }
+
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
+  const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY
+  if (!supabaseUrl || !serviceRoleKey) {
+    console.error('Admin question API credentials are not configured.')
+    return fail('Admin question service is unavailable.', 503)
+  }
+
+  const admin = createAdminClient(supabaseUrl, serviceRoleKey, {
+    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+  })
+
+  const kind = body?.kind
+  const config = kind === 'mock'
+    ? { table: 'mock_questions', parentField: 'mock_test_id' }
+    : kind === 'pyp'
+      ? { table: 'pyp_questions', parentField: 'pyp_id' }
+      : null
+  if (!config) return fail('Invalid question type.')
+
+  const { table, parentField } = config
+  const action = body?.action
+
+  if (action === 'list') {
+    if (typeof body.parentId !== 'string' || !UUID_RE.test(body.parentId)) return fail('Invalid paper reference.')
+    const { data, error } = await admin.from(table).select('*').eq(parentField, body.parentId).order('created_at')
+    if (error) {
+      console.error('Admin question list failed:', error.message)
+      return fail('Questions could not be loaded.', 500)
+    }
+    return NextResponse.json({ ok: true, questions: data || [] }, { headers: { 'Cache-Control': 'no-store' } })
+  }
+
+  if (action === 'create' || action === 'bulk_create') {
+    if (typeof body.parentId !== 'string' || !UUID_RE.test(body.parentId)) return fail('Invalid paper reference.')
+    const rows = action === 'create' ? [body.question] : body.questions
+    if (!Array.isArray(rows) || rows.length < 1 || rows.length > MAX_ROWS) return fail('Invalid question batch size.')
+    const cleanRows = rows.map(row => sanitizeQuestion(row, parentField, body.parentId))
+    if (cleanRows.some(row => !row)) return fail('Question data is invalid or exceeds the allowed size.')
+    const { error, data } = await admin.from(table).insert(cleanRows).select('id')
+    if (error) {
+      console.error('Admin question insert failed:', error.message)
+      return fail('Questions could not be saved.', 500)
+    }
+    return NextResponse.json({ ok: true, inserted: data?.length || cleanRows.length }, { headers: { 'Cache-Control': 'no-store' } })
+  }
+
+  if (action === 'delete') {
+    if (typeof body.id !== 'string' || !UUID_RE.test(body.id)) return fail('Invalid question reference.')
+    const { error } = await admin.from(table).delete().eq('id', body.id)
+    if (error) {
+      console.error('Admin question delete failed:', error.message)
+      return fail('Question could not be deleted.', 500)
+    }
+    return NextResponse.json({ ok: true }, { headers: { 'Cache-Control': 'no-store' } })
+  }
+
+  if (action === 'delete_by_parent') {
+    if (typeof body.parentId !== 'string' || !UUID_RE.test(body.parentId)) return fail('Invalid paper reference.')
+    const { error } = await admin.from(table).delete().eq(parentField, body.parentId)
+    if (error) {
+      console.error('Admin question cleanup failed:', error.message)
+      return fail('Questions could not be deleted.', 500)
+    }
+    return NextResponse.json({ ok: true }, { headers: { 'Cache-Control': 'no-store' } })
+  }
+
+  return fail('Unsupported action.')
+}
