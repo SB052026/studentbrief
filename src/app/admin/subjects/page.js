@@ -5,6 +5,19 @@ import { createClient } from '@/lib/supabase/client'
 import { PUBLIC_IMAGE_ACCEPT, validatePublicImageFile } from '@/lib/imageUpload'
 import { inputStyle, labelStyle, btnPrimary, btnSecondary, btnEdit, btnDelete, pageTitle, emptyState } from '@/lib/adminStyles'
 
+async function questionBank(payload) {
+  const response = await fetch('/api/admin/question-bank', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    cache: 'no-store',
+    credentials: 'same-origin',
+    body: JSON.stringify(payload),
+  })
+  const result = await response.json().catch(() => ({}))
+  if (!response.ok || !result.ok) throw new Error(result.error || 'Question operation failed.')
+  return result
+}
+
 export default function AdminSubjectsPage() {
   const [subjects, setSubjects] = useState([])
   const [topics, setTopics] = useState([])
@@ -69,9 +82,14 @@ export default function AdminSubjectsPage() {
 
   async function fetchQuestions(testId) {
     setQLoading(true)
-    const supabase = createClient()
-    const { data } = await supabase.from('mock_questions').select('*').eq('mock_test_id', testId).order('created_at')
-    setQuestions(data || [])
+    try {
+      const result = await questionBank({ kind: 'mock', action: 'list', parentId: testId })
+      setQuestions(result.questions || [])
+    } catch (error) {
+      console.error('Question load failed:', error)
+      alert(error.message)
+      setQuestions([])
+    }
     setQLoading(false)
   }
 
@@ -93,22 +111,13 @@ export default function AdminSubjectsPage() {
   async function handleSaveQuestion() {
     if (!qForm.question && !qForm.question_image) return alert('Question ya image zaroori hai!')
     setQSaving(true)
-    const supabase = createClient()
-    await supabase.from('mock_questions').insert({
-      mock_test_id: selectedTest.id,
-      question: qForm.question,
-      option_a: qForm.option_a,
-      option_b: qForm.option_b,
-      option_c: qForm.option_c,
-      option_d: qForm.option_d,
-      correct_option: qForm.correct_option,
-      explanation: qForm.explanation || null,
-      question_image: qForm.question_image || null,
-      option_a_image: qForm.option_a_image || null,
-      option_b_image: qForm.option_b_image || null,
-      option_c_image: qForm.option_c_image || null,
-      option_d_image: qForm.option_d_image || null,
-    })
+    try {
+      await questionBank({ kind: 'mock', action: 'create', parentId: selectedTest.id, question: qForm })
+    } catch (error) {
+      alert(error.message)
+      setQSaving(false)
+      return
+    }
     await fetchQuestions(selectedTest.id)
     setQForm({ question: '', option_a: '', option_b: '', option_c: '', option_d: '', correct_option: 'A', explanation: '', question_image: '', option_a_image: '', option_b_image: '', option_c_image: '', option_d_image: '' })
     setShowQForm(false)
@@ -117,8 +126,10 @@ export default function AdminSubjectsPage() {
 
   async function handleDeleteQuestion(id) {
     if (!confirm('Delete karna chahte hain?')) return
-    await createClient().from('mock_questions').delete().eq('id', id)
-    await fetchQuestions(selectedTest.id)
+    try {
+      await questionBank({ kind: 'mock', action: 'delete', id })
+      await fetchQuestions(selectedTest.id)
+    } catch (error) { alert(error.message) }
   }
 
   function parseCSVLine(line) {
@@ -148,15 +159,13 @@ export default function AdminSubjectsPage() {
       const text = evt.target.result
       const lines = text.split('\n').filter(l => l.trim())
       const headers = parseCSVLine(lines[0]).map(h => h.replace(/"/g, '').trim())
-      const supabase = createClient()
-      let count = 0
+      const rows = []
       for (let i = 1; i < lines.length; i++) {
         const values = parseCSVLine(lines[i]).map(v => v.replace(/"/g, '').trim())
         const row = {}
         headers.forEach((h, idx) => { row[h] = values[idx] || '' })
         if (!row.question) continue
-        await supabase.from('mock_questions').insert({
-          mock_test_id: selectedTest.id,
+        rows.push({
           question: row.question,
           option_a: row.option_a || '',
           option_b: row.option_b || '',
@@ -165,10 +174,14 @@ export default function AdminSubjectsPage() {
           correct_option: row.correct_option?.toUpperCase().trim() || 'A',
           explanation: row.explanation || null,
         })
-        count++
       }
-      await fetchQuestions(selectedTest.id)
-      alert(`${count} questions upload ho gaye!`)
+      try {
+        const result = rows.length
+          ? await questionBank({ kind: 'mock', action: 'bulk_create', parentId: selectedTest.id, questions: rows })
+          : { inserted: 0 }
+        await fetchQuestions(selectedTest.id)
+        alert(`${result.inserted} questions upload ho gaye!`)
+      } catch (error) { alert(error.message) }
     }
     reader.readAsText(file, 'UTF-8')
   }
