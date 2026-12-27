@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto'
 import { NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
+import { createClient as createServerSupabaseClient } from '@/lib/supabase/server'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -104,6 +105,35 @@ export async function POST(request) {
     console.error('Guest practice grading failed:', error?.message || 'Empty result')
     const status = error?.code === 'P0002' ? 404 : error?.code === '22023' ? 400 : 503
     return jsonError(status === 404 ? 'Practice paper not found.' : status === 400 ? 'Invalid submission.' : 'Result could not be calculated.', status)
+  }
+
+  // Answer explanations are returned only after a signed-in student submits a PYP.
+  // Guest grading responses never contain the answer key.
+  if (kind === 'pyp') {
+    try {
+      const sessionClient = await createServerSupabaseClient()
+      const { data: { user } } = await sessionClient.auth.getUser()
+      if (user) {
+        const { data: profile } = await sessionClient
+          .from('users')
+          .select('role')
+          .eq('id', user.id)
+          .maybeSingle()
+        if (profile?.role === 'student') {
+          const { data: review, error: reviewError } = await admin
+            .from('pyp_questions')
+            .select('id,correct_option,explanation')
+            .eq('pyp_id', testId)
+          if (reviewError) {
+            console.error('PYP answer review lookup failed:', reviewError.message)
+          } else {
+            result.review = review || []
+          }
+        }
+      }
+    } catch (reviewAuthError) {
+      console.error('PYP answer review authorization failed:', reviewAuthError?.message || 'Unknown error')
+    }
   }
 
   return NextResponse.json({ ok: true, result }, {
