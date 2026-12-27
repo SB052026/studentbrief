@@ -1,8 +1,8 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
-import { shuffleArray, calculateScore, formatTime } from '@/lib/utils'
+import { shuffleArray, formatTime } from '@/lib/utils'
 import { useRouter } from 'next/navigation'
 
 export default function PypPracticePage({ params, searchParams }) {
@@ -17,6 +17,8 @@ export default function PypPracticePage({ params, searchParams }) {
   const [score, setScore] = useState(0)
   const [isGuest, setIsGuest] = useState(false)
   const [guestResult, setGuestResult] = useState(null)
+  const [submitError, setSubmitError] = useState('')
+  const submittingRef = useRef(false)
   const [loading, setLoading] = useState(true)
   const [timeLeft, setTimeLeft] = useState(0)
   const [siteSettings, setSiteSettings] = useState({ logo_url: '' })
@@ -51,7 +53,7 @@ export default function PypPracticePage({ params, searchParams }) {
       if (!paperData) { setLoading(false); return }
       const { data: { user } } = await supabase.auth.getUser()
       setIsGuest(!user)
-      const questionSource = user ? 'pyp_questions' : 'guest_pyp_questions'
+      const questionSource = 'guest_pyp_questions'
       const { data: questionsData, error: questionsError } = await supabase.from(questionSource).select('*').eq('pyp_id', resolvedParams.id)
       if (questionsError) console.error('PYP questions load failed:', questionsError.message)
       setPaper(paperData)
@@ -91,38 +93,43 @@ export default function PypPracticePage({ params, searchParams }) {
   }
 
   async function handleSubmit() {
-    if (isGuest) {
-      let result
-      try {
-        const response = await fetch('/api/guest-practice/grade', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          cache: 'no-store',
-          body: JSON.stringify({ kind: 'pyp', testId: pypId, answers }),
-        })
-        const payload = await response.json().catch(() => ({}))
-        if (!response.ok || !payload.ok || !payload.result) {
-          console.error('Guest PYP grading failed:', payload.error || response.status)
-          return
-        }
-        result = payload.result
-      } catch (error) {
-        console.error('Guest PYP grading request failed:', error)
+    if (submittingRef.current || submitted) return
+    submittingRef.current = true
+    setSubmitError('')
+    try {
+      const response = await fetch('/api/guest-practice/grade', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        cache: 'no-store',
+        body: JSON.stringify({ kind: 'pyp', testId: pypId, answers }),
+      })
+      const payload = await response.json().catch(() => ({}))
+      if (!response.ok || !payload.ok || !payload.result) {
+        setSubmitError(payload.error || 'Result calculate nahi ho paya. Dobara try karein.')
         return
       }
+      const result = payload.result
       setGuestResult(result)
       setScore(Number(result.correct_count || 0))
-      try {
-        const key = 'sb_guest_pyp_history'
-        const history = JSON.parse(localStorage.getItem(key) || '[]')
-        history.push({ pyp_id: pypId, answers, created_at: new Date().toISOString() })
-        localStorage.setItem(key, JSON.stringify(history.slice(-30)))
-      } catch {}
-    } else {
-      const finalScore = calculateScore(questions, answers)
-      setScore(finalScore)
+      if (Array.isArray(result.review)) {
+        const reviewById = Object.fromEntries(result.review.map(item => [item.id, item]))
+        setQuestions(current => current.map(question => ({ ...question, ...(reviewById[question.id] || {}) })))
+      }
+      if (isGuest) {
+        try {
+          const key = 'sb_guest_pyp_history'
+          const history = JSON.parse(localStorage.getItem(key) || '[]')
+          history.push({ pyp_id: pypId, answers, created_at: new Date().toISOString() })
+          localStorage.setItem(key, JSON.stringify(history.slice(-30)))
+        } catch {}
+      }
+      setSubmitted(true)
+    } catch (error) {
+      console.error('PYP grading request failed:', error)
+      setSubmitError('Result calculate nahi ho paya. Internet connection check karke dobara submit karein.')
+    } finally {
+      submittingRef.current = false
     }
-    setSubmitted(true)
   }
 
   function getQStatus(q, index) {
@@ -163,9 +170,9 @@ export default function PypPracticePage({ params, searchParams }) {
   }
 
   if (submitted) {
-    const correctAnswers = isGuest ? Array(score).fill(null) : questions.filter(q => answers[q.id] === q.correct_option)
-    const wrongAnswers = isGuest ? Array(Number(guestResult?.wrong_count || 0)).fill(null) : questions.filter(q => answers[q.id] && answers[q.id] !== q.correct_option)
-    const skipped = isGuest ? Array(Number(guestResult?.skipped_count || 0)).fill(null) : questions.filter(q => !answers[q.id])
+    const correctAnswers = Array(Number(guestResult?.correct_count ?? score)).fill(null)
+    const wrongAnswers = Array(Number(guestResult?.wrong_count || 0)).fill(null)
+    const skipped = Array(Number(guestResult?.skipped_count || 0)).fill(null)
     const obtainedMarks = Math.round(score * marksPerQ)
 
     function getAnswerText(q, key) {
@@ -217,7 +224,7 @@ export default function PypPracticePage({ params, searchParams }) {
             </div>
           </div>
 
-          {!isGuest && (<div style={{ background: 'white', borderRadius: '16px', padding: '1.25rem', boxShadow: '0 4px 20px rgba(0,0,0,0.06)', marginBottom: '1rem' }}>
+          {!isGuest && questions.some(q => q.correct_option) && (<div style={{ background: 'white', borderRadius: '16px', padding: '1.25rem', boxShadow: '0 4px 20px rgba(0,0,0,0.06)', marginBottom: '1rem' }}>
             <h3 style={{ fontWeight: 800, color: '#26075F', fontSize: '0.95rem', marginBottom: '1rem' }}>📊 Answer Review</h3>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
               {questions.map((q, i) => {
@@ -351,6 +358,7 @@ export default function PypPracticePage({ params, searchParams }) {
             }
           </div>
 
+          {submitError && <div role="alert" style={{ background: '#fff7ed', color: '#9a3412', border: '1px solid #fed7aa', borderRadius: 10, padding: 12, marginBottom: 12, fontSize: 13 }}>{submitError}</div>}
           {currentQuestion && (
             <div style={{ position: 'relative', zIndex: 1 }}>
               <div style={{ background: 'white', borderRadius: '14px', padding: '1.25rem', boxShadow: '0 4px 20px rgba(0,0,0,0.06)', marginBottom: '12px' }}>
