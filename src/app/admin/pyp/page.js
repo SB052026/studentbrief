@@ -5,6 +5,19 @@ import { createClient } from '@/lib/supabase/client'
 import { PUBLIC_IMAGE_ACCEPT, validatePublicImageFile } from '@/lib/imageUpload'
 import { inputStyle, labelStyle, btnPrimary, btnSecondary, btnEdit, btnDelete, pageTitle, emptyState } from '@/lib/adminStyles'
 
+async function questionBank(payload) {
+  const response = await fetch('/api/admin/question-bank', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    cache: 'no-store',
+    credentials: 'same-origin',
+    body: JSON.stringify(payload),
+  })
+  const result = await response.json().catch(() => ({}))
+  if (!response.ok || !result.ok) throw new Error(result.error || 'Question operation failed.')
+  return result
+}
+
 export default function AdminPYPPage() {
   const [items, setItems] = useState([])
   const [questions, setQuestions] = useState([])
@@ -26,9 +39,10 @@ export default function AdminPYPPage() {
   }
 
   async function fetchQuestions(pypId) {
-    const supabase = createClient()
-    const { data } = await supabase.from('pyp_questions').select('*').eq('pyp_id', pypId).order('created_at')
-    setQuestions(data || [])
+    try {
+      const result = await questionBank({ kind: 'pyp', action: 'list', parentId: pypId })
+      setQuestions(result.questions || [])
+    } catch (error) { alert(error.message); setQuestions([]) }
   }
 
   useEffect(() => { fetchData() }, [])
@@ -93,22 +107,9 @@ export default function AdminPYPPage() {
   async function handleSaveQuestion() {
     if (!qForm.question && !qForm.question_image) return alert('Question ya image zaroori hai!')
     setSaving(true)
-    const supabase = createClient()
-    await supabase.from('pyp_questions').insert({
-      pyp_id: selectedPYP.id,
-      question: qForm.question,
-      option_a: qForm.option_a,
-      option_b: qForm.option_b,
-      option_c: qForm.option_c,
-      option_d: qForm.option_d,
-      correct_option: qForm.correct_option,
-      explanation: qForm.explanation || null,
-      question_image: qForm.question_image || null,
-      option_a_image: qForm.option_a_image || null,
-      option_b_image: qForm.option_b_image || null,
-      option_c_image: qForm.option_c_image || null,
-      option_d_image: qForm.option_d_image || null,
-    })
+    try {
+      await questionBank({ kind: 'pyp', action: 'create', parentId: selectedPYP.id, question: qForm })
+    } catch (error) { alert(error.message); setSaving(false); return }
     await fetchQuestions(selectedPYP.id)
     resetQForm()
     setSaving(false)
@@ -141,15 +142,13 @@ export default function AdminPYPPage() {
       const text = evt.target.result
       const lines = text.split('\n').filter(l => l.trim())
       const headers = parseCSVLine(lines[0]).map(h => h.replace(/"/g, '').trim())
-      const supabase = createClient()
-      let count = 0
+      const rows = []
       for (let i = 1; i < lines.length; i++) {
         const values = parseCSVLine(lines[i]).map(v => v.replace(/"/g, '').trim())
         const row = {}
         headers.forEach((h, idx) => { row[h] = values[idx] || '' })
         if (!row.question && !row.question_image) continue
-        await supabase.from('pyp_questions').insert({
-          pyp_id: selectedPYP.id,
+        rows.push({
           question: row.question || '',
           option_a: row.option_a || '',
           option_b: row.option_b || '',
@@ -158,18 +157,24 @@ export default function AdminPYPPage() {
           correct_option: row.correct_option?.toUpperCase().trim() || 'A',
           explanation: row.explanation || null,
         })
-        count++
       }
-      await fetchQuestions(selectedPYP.id)
-      alert(`${count} questions upload ho gaye!`)
+      try {
+        const result = rows.length
+          ? await questionBank({ kind: 'pyp', action: 'bulk_create', parentId: selectedPYP.id, questions: rows })
+          : { inserted: 0 }
+        await fetchQuestions(selectedPYP.id)
+        alert(`${result.inserted} questions upload ho gaye!`)
+      } catch (error) { alert(error.message) }
     }
     reader.readAsText(file, 'UTF-8')
   }
 
   async function handleDeleteQuestion(id) {
     if (!confirm('Delete karna chahte hain?')) return
-    await createClient().from('pyp_questions').delete().eq('id', id)
-    await fetchQuestions(selectedPYP.id)
+    try {
+      await questionBank({ kind: 'pyp', action: 'delete', id })
+      await fetchQuestions(selectedPYP.id)
+    } catch (error) { alert(error.message) }
   }
 
   return (
