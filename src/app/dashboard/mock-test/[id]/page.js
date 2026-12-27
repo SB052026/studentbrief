@@ -251,9 +251,9 @@ export default function MockTestExamPage({ params, searchParams }) {
   }
 
   if (submitted) {
-    const correctAnswers = isGuest ? Array(Number(attemptResult?.correct_count || 0)).fill(null) : questions.filter(q => answers[q.id] === q.correct_option)
-    const wrongAnswers = isGuest ? Array(Number(attemptResult?.wrong_count || 0)).fill(null) : questions.filter(q => answers[q.id] && answers[q.id] !== q.correct_option)
-    const skipped = isGuest ? Array(Number(attemptResult?.skipped_count || 0)).fill(null) : questions.filter(q => !answers[q.id])
+    const correctAnswers = Array(Number(attemptResult?.correct_count || 0)).fill(null)
+    const wrongAnswers = Array(Number(attemptResult?.wrong_count || 0)).fill(null)
+    const skipped = Array(Number(attemptResult?.skipped_count || 0)).fill(null)
     const marksPerQ = testData?.total_marks ? testData.total_marks / questions.length : 1
     const obtainedMarks = attemptResult ? Number(attemptResult.marks_obtained || 0) : (testData?.negative_marking > 0
       ? (score * marksPerQ) - (wrongAnswers.length * testData.negative_marking * marksPerQ)
