@@ -66,7 +66,7 @@ export default function MockTestExamPage({ params, searchParams }) {
       const { data: td } = await testDataQuery.single()
       setTestData(td)
       const { data: { user } } = await supabase.auth.getUser()
-      const questionSource = user ? 'mock_questions' : 'guest_mock_questions'
+      const questionSource = 'guest_mock_questions'
       const { data: questionsData, error: questionsError } = await supabase
         .from(questionSource).select('*').eq('mock_test_id', testId)
       if (questionsError) {
@@ -202,6 +202,23 @@ export default function MockTestExamPage({ params, searchParams }) {
     }
     setAttemptResult(savedAttempt)
     setScore(Number(savedAttempt.correct_count || 0))
+    try {
+      const reviewResponse = await fetch('/api/practice/review', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        cache: 'no-store',
+        body: JSON.stringify({ attemptId }),
+      })
+      const reviewPayload = await reviewResponse.json().catch(() => ({}))
+      if (reviewResponse.ok && Array.isArray(reviewPayload.review)) {
+        const reviewById = Object.fromEntries(reviewPayload.review.map(item => [item.id, item]))
+        setQuestions(current => current.map(question => ({ ...question, ...(reviewById[question.id] || {}) })))
+      } else {
+        console.warn('Mock answer review unavailable:', reviewPayload.error || reviewResponse.status)
+      }
+    } catch (reviewError) {
+      console.warn('Mock answer review request failed:', reviewError)
+    }
     setSubmitted(true)
     submittingRef.current = false
   }
@@ -326,7 +343,7 @@ export default function MockTestExamPage({ params, searchParams }) {
           </div>
 
           {/* Answer Review */}
-          {!isGuest && (<div style={{ background: 'white', borderRadius: '16px', padding: '1.25rem', boxShadow: '0 4px 20px rgba(0,0,0,0.06)', marginBottom: '1rem' }}>
+          {!isGuest && questions.some(q => q.correct_option) && (<div style={{ background: 'white', borderRadius: '16px', padding: '1.25rem', boxShadow: '0 4px 20px rgba(0,0,0,0.06)', marginBottom: '1rem' }}>
             <h3 style={{ fontWeight: 800, color: '#26075F', fontSize: '0.95rem', marginBottom: '1rem' }}>📊 Answer Review</h3>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
               {questions.map((q, i) => {
