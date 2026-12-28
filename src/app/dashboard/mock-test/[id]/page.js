@@ -71,17 +71,21 @@ export default function MockTestExamPage({ params, searchParams }) {
     if (!testId) return
     let active = true
     async function fetchTest() {
+      let loadStage = 'Supabase client setup'
       try {
         const supabase = createClient()
+        loadStage = 'mock test lookup'
         let testQuery = supabase.from('mock_tests').select('*').eq('id', testId)
         if (examSlug) testQuery = testQuery.eq('exam_slug', examSlug)
         const { data: testInfo, error: testError } = await testQuery.single()
         if (!active) return
         if (testError || !testInfo) {
-          setSubmitError('Mock test इस exam के लिए उपलब्ध नहीं है।')
+          console.error('Mock test lookup failed:', { code: testError?.code, message: testError?.message, details: testError?.details })
+          setSubmitError(testError ? `Mock test lookup failed (${testError.code || 'query error'}).` : 'Mock test इस exam के लिए उपलब्ध नहीं है।')
           return
         }
 
+        loadStage = 'test configuration lookup'
         let testDataQuery = supabase.from('mock_tests').select('negative_marking, cut_off, total_marks').eq('id', testId)
         if (examSlug) testDataQuery = testDataQuery.eq('exam_slug', examSlug)
         const { data: td, error: testDataError } = await testDataQuery.single()
@@ -89,17 +93,20 @@ export default function MockTestExamPage({ params, searchParams }) {
         if (testDataError) throw testDataError
         setTestData(td)
 
+        loadStage = 'authentication session lookup'
         const { data: authData, error: authError } = await supabase.auth.getUser()
         if (!active) return
         if (authError) throw authError
         const user = authData?.user || null
 
+        loadStage = 'question bank view read'
         const { data: questionsData, error: questionsError } = await supabase
           .from('guest_mock_questions').select('*').eq('mock_test_id', testId)
         if (!active) return
         if (questionsError) throw questionsError
 
         if (user) {
+          loadStage = 'attempt tracking insert'
           const { data: attempt, error: attemptError } = await supabase
             .from('mock_test_attempts')
             .insert({ user_id: user.id, test_id: testId })
@@ -117,6 +124,7 @@ export default function MockTestExamPage({ params, searchParams }) {
           startedAtRef.current = Date.now()
         }
 
+        loadStage = 'question preparation'
         const shuffled = shuffleArray(questionsData || []).map(q => ({
           ...q,
           options: shuffleArray([
@@ -135,8 +143,8 @@ export default function MockTestExamPage({ params, searchParams }) {
         setQuestionTimes({})
         setQuestions(shuffled)
       } catch (error) {
-        console.error('Mock test dashboard load failed:', error)
-        if (active) setSubmitError('Test dashboard load नहीं हो पाया। Internet connection जाँचें और दोबारा कोशिश करें।')
+        console.error('Mock test dashboard load failed:', { stage: loadStage, code: error?.code, status: error?.status, message: error?.message, details: error?.details, hint: error?.hint })
+        if (active) setSubmitError(`Mock dashboard में ${loadStage} के दौरान error आया (${error?.code || error?.status || 'unknown'}).`)
       } finally {
         if (active) setLoading(false)
       }
