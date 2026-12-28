@@ -33,16 +33,12 @@ export default function PYPInstructionsPage({ params, searchParams }) {
         (() => { let query = supabase.from('pyp').select('*').eq('id', id); if (selectedExamSlug) query = query.eq('exam_slug', selectedExamSlug); return query.single() })(),
         supabase.from('site_settings').select('value').eq('key', 'pyp_instructions').single(),
       ])
-      let questionCount = null
-      if (selectedSubject) {
-        const countParams = new URLSearchParams({ paperId: id, subject: selectedSubject, countOnly: 'true' })
-        const response = await fetch(`/api/guest-practice/questions?${countParams.toString()}`, { cache: 'no-store' })
-        const payload = await response.json().catch(() => ({}))
-        if (response.ok && payload.ok) questionCount = payload.count
-      } else {
-        const { count } = await supabase.from('guest_pyp_questions').select('id', { count: 'exact', head: true }).eq('pyp_id', id)
-        questionCount = count
-      }
+      let countQuery = supabase
+        .from('guest_pyp_questions')
+        .select('id', { count: 'exact', head: true })
+        .eq('pyp_id', id)
+      if (selectedSubject) countQuery = countQuery.eq('category', selectedSubject)
+      const { count: questionCount } = await countQuery
       setPyp(pypData)
       let instr = instrData?.value || ''
       instr = instr.replace('{questions}', questionCount ?? '?')
