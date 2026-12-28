@@ -7,11 +7,11 @@ export function FlowGrid({ items }) {
   </Link>)}</div>
 }
 
-export function FlowHeading({ title, subtitle }) {
+export function FlowHeading({ title, subtitle, demo = true }) {
   return <header className="assessment-flow-heading">
     <h1>{title}</h1>
     {subtitle && <p>{subtitle}</p>}
-    <span className="assessment-demo-note">DEMO FLOW · Sample practice content</span>
+    {demo && <span className="assessment-demo-note">DEMO FLOW · Sample practice content</span>}
   </header>
 }
 
@@ -26,9 +26,9 @@ export function LevelQuestionGrid({ flow, counts = [20,40,100], base = '/test-in
   </section>
 }
 
-export function AssessmentFrame({ title, subtitle, backHref, backLabel, children }) {
+export function AssessmentFrame({ title, subtitle, backHref, backLabel, demo = true, children }) {
   return <main className="assessment-content">
-    <FlowHeading title={title} subtitle={subtitle} backHref={backHref} backLabel={backLabel} />
+    <FlowHeading title={title} subtitle={subtitle} backHref={backHref} backLabel={backLabel} demo={demo} />
     {children}
   </main>
 }
