@@ -17,7 +17,7 @@ export default async function PyqsPage() {
 
   return (
     <AssessmentPageShell>
-      <AssessmentFrame title="Previous Year Questions" subtitle="Select an exam category to browse its previous-year papers." backHref="/" backLabel="Home">
+      <AssessmentFrame demo={false} title="Previous Year Questions" subtitle="Select an exam category to browse its previous-year papers." backHref="/" backLabel="Home">
         {error ? <p className="sb-empty-state">PYQ categories could not be loaded. Please try again.</p> : items.length ? <FlowGrid items={items} /> : <p className="sb-empty-state">No PYQ categories are available yet.</p>}
       </AssessmentFrame>
     </AssessmentPageShell>
