@@ -18,6 +18,7 @@ export default function MockTestExamPage({ params, searchParams }) {
   const [attemptId, setAttemptId] = useState(null)
   const [isGuest, setIsGuest] = useState(false)
   const startedAtRef = useRef(Date.now())
+  const questionStartedAtRef = useRef(Date.now())
   const [attemptResult, setAttemptResult] = useState(null)
   const [submitError, setSubmitError] = useState('')
   const submittingRef = useRef(false)
@@ -30,12 +31,23 @@ export default function MockTestExamPage({ params, searchParams }) {
   const router = useRouter()
 
   useEffect(() => {
+    let active = true
     async function loadParams() {
-      const [resolvedParams, resolvedSearchParams] = await Promise.all([params, searchParams || Promise.resolve({})])
-      setTestId(resolvedParams.id)
-      setExamSlug(resolvedSearchParams.exam || null)
+      try {
+        const [resolvedParams, resolvedSearchParams] = await Promise.all([params, searchParams || Promise.resolve({})])
+        if (!active) return
+        setTestId(resolvedParams.id)
+        setExamSlug(resolvedSearchParams.exam || null)
+      } catch (error) {
+        console.error('Mock test route parameters failed:', error)
+        if (active) {
+          setSubmitError('Test route load नहीं हो पाया। कृपया दोबारा खोलें।')
+          setLoading(false)
+        }
+      }
     }
     loadParams()
+    return () => { active = false }
   }, [params, searchParams])
 
   useEffect(() => {
@@ -55,36 +67,46 @@ export default function MockTestExamPage({ params, searchParams }) {
 
   useEffect(() => {
     if (!testId) return
+    let active = true
     async function fetchTest() {
-      const supabase = createClient()
-      let testQuery = supabase.from('mock_tests').select('*').eq('id', testId)
-      if (examSlug) testQuery = testQuery.eq('exam_slug', examSlug)
-      const { data: testInfo } = await testQuery.single()
-      if (!testInfo) { setLoading(false); return }
-      let testDataQuery = supabase.from('mock_tests').select('negative_marking, cut_off, total_marks').eq('id', testId)
-      if (examSlug) testDataQuery = testDataQuery.eq('exam_slug', examSlug)
-      const { data: td } = await testDataQuery.single()
-      setTestData(td)
-      const { data: { user } } = await supabase.auth.getUser()
-      const questionSource = 'guest_mock_questions'
-      const { data: questionsData, error: questionsError } = await supabase
-        .from(questionSource).select('*').eq('mock_test_id', testId)
-      if (questionsError) {
-        setSubmitError('Questions load नहीं हो पाए। कृपया दोबारा कोशिश करें।')
-        setLoading(false)
-        return
-      }
-      if (testInfo) {
+      try {
+        const supabase = createClient()
+        let testQuery = supabase.from('mock_tests').select('*').eq('id', testId)
+        if (examSlug) testQuery = testQuery.eq('exam_slug', examSlug)
+        const { data: testInfo, error: testError } = await testQuery.single()
+        if (!active) return
+        if (testError || !testInfo) {
+          setSubmitError('Mock test इस exam के लिए उपलब्ध नहीं है।')
+          return
+        }
+
+        let testDataQuery = supabase.from('mock_tests').select('negative_marking, cut_off, total_marks').eq('id', testId)
+        if (examSlug) testDataQuery = testDataQuery.eq('exam_slug', examSlug)
+        const { data: td, error: testDataError } = await testDataQuery.single()
+        if (!active) return
+        if (testDataError) throw testDataError
+        setTestData(td)
+
+        const { data: authData, error: authError } = await supabase.auth.getUser()
+        if (!active) return
+        if (authError) throw authError
+        const user = authData?.user || null
+
+        const { data: questionsData, error: questionsError } = await supabase
+          .from('guest_mock_questions').select('*').eq('mock_test_id', testId)
+        if (!active) return
+        if (questionsError) throw questionsError
+
         if (user) {
           const { data: attempt, error: attemptError } = await supabase
             .from('mock_test_attempts')
             .insert({ user_id: user.id, test_id: testId })
             .select('id')
             .single()
+          if (!active) return
           if (attemptError || !attempt?.id) {
             console.error('Mock test attempt start failed:', attemptError?.message)
             setSubmitError('Test tracking शुरू नहीं हो सकी। कृपया दोबारा कोशिश करें।')
-            setLoading(false)
             return
           }
           setAttemptId(attempt.id)
@@ -92,8 +114,7 @@ export default function MockTestExamPage({ params, searchParams }) {
           setIsGuest(true)
           startedAtRef.current = Date.now()
         }
-        setTest(testInfo)
-        setTimeLeft(testInfo.duration_minutes * 60)
+
         const shuffled = shuffleArray(questionsData || []).map(q => ({
           ...q,
           options: shuffleArray([
@@ -103,12 +124,20 @@ export default function MockTestExamPage({ params, searchParams }) {
             { key: 'D', value: q.option_d, img: q.option_d_image },
           ])
         }))
+        setTestData(td)
+        setTest(testInfo)
+        setTimeLeft(testInfo.duration_minutes * 60)
         setQuestions(shuffled)
         questionStartedAtRef.current = Date.now()
+      } catch (error) {
+        console.error('Mock test dashboard load failed:', error)
+        if (active) setSubmitError('Test dashboard load नहीं हो पाया। Internet connection जाँचें और दोबारा कोशिश करें।')
+      } finally {
+        if (active) setLoading(false)
       }
-      setLoading(false)
     }
     fetchTest()
+    return () => { active = false }
   }, [testId, examSlug])
 
   useEffect(() => {
@@ -237,7 +266,7 @@ export default function MockTestExamPage({ params, searchParams }) {
   const skippedCount = questions.filter((q, i) => !answers[q.id] && i < currentIndex).length
 
   if (!loading && !test) {
-    return <div className="page-wrapper"><main className="sb-page-container"><h1>Mock test not available for this exam.</h1></main></div>
+    return <div className="page-wrapper"><main className="sb-page-container"><h1>{submitError || 'Mock test not available for this exam.'}</h1></main></div>
   }
 
   if (loading) {

@@ -41,36 +41,57 @@ export default function PypPracticePage({ params, searchParams }) {
   }, [])
 
   useEffect(() => {
+    let active = true
     async function load() {
-      const [resolvedParams, resolvedSearchParams] = await Promise.all([params, searchParams || Promise.resolve({})])
-      const selectedExamSlug = resolvedSearchParams.exam || null
-      setExamSlug(selectedExamSlug)
-      setPypId(resolvedParams.id)
-      const supabase = createClient()
-      let paperQuery = supabase.from('pyp').select('*').eq('id', resolvedParams.id)
-      if (selectedExamSlug) paperQuery = paperQuery.eq('exam_slug', selectedExamSlug)
-      const { data: paperData } = await paperQuery.single()
-      if (!paperData) { setLoading(false); return }
-      const { data: { user } } = await supabase.auth.getUser()
-      setIsGuest(!user)
-      const questionSource = 'guest_pyp_questions'
-      const { data: questionsData, error: questionsError } = await supabase.from(questionSource).select('*').eq('pyp_id', resolvedParams.id)
-      if (questionsError) console.error('PYP questions load failed:', questionsError.message)
-      setPaper(paperData)
-      setTimeLeft(Math.max(1, Number(paperData.duration_minutes) || 90) * 60)
-      const shuffled = shuffleArray(questionsData || []).map(q => ({
-        ...q,
-        options: shuffleArray([
-          { key: 'A', value: q.option_a, img: q.option_a_image },
-          { key: 'B', value: q.option_b, img: q.option_b_image },
-          { key: 'C', value: q.option_c, img: q.option_c_image },
-          { key: 'D', value: q.option_d, img: q.option_d_image },
-        ])
-      }))
-      setQuestions(shuffled)
-      setLoading(false)
+      try {
+        const [resolvedParams, resolvedSearchParams] = await Promise.all([params, searchParams || Promise.resolve({})])
+        if (!active) return
+        const selectedExamSlug = resolvedSearchParams.exam || null
+        const resolvedPypId = resolvedParams.id
+        setExamSlug(selectedExamSlug)
+        setPypId(resolvedPypId)
+
+        const supabase = createClient()
+        let paperQuery = supabase.from('pyp').select('*').eq('id', resolvedPypId)
+        if (selectedExamSlug) paperQuery = paperQuery.eq('exam_slug', selectedExamSlug)
+        const { data: paperData, error: paperError } = await paperQuery.single()
+        if (!active) return
+        if (paperError || !paperData) {
+          setSubmitError('Previous year paper इस exam के लिए उपलब्ध नहीं है।')
+          return
+        }
+
+        const { data: authData, error: authError } = await supabase.auth.getUser()
+        if (!active) return
+        if (authError) throw authError
+        setIsGuest(!authData?.user)
+
+        const { data: questionsData, error: questionsError } = await supabase
+          .from('guest_pyp_questions').select('*').eq('pyp_id', resolvedPypId)
+        if (!active) return
+        if (questionsError) throw questionsError
+
+        const shuffled = shuffleArray(questionsData || []).map(q => ({
+          ...q,
+          options: shuffleArray([
+            { key: 'A', value: q.option_a, img: q.option_a_image },
+            { key: 'B', value: q.option_b, img: q.option_b_image },
+            { key: 'C', value: q.option_c, img: q.option_c_image },
+            { key: 'D', value: q.option_d, img: q.option_d_image },
+          ])
+        }))
+        setPaper(paperData)
+        setTimeLeft(Math.max(1, Number(paperData.duration_minutes) || 90) * 60)
+        setQuestions(shuffled)
+      } catch (error) {
+        console.error('PYP question dashboard load failed:', error)
+        if (active) setSubmitError('PYQ dashboard load नहीं हो पाया। Internet connection जाँचें और दोबारा कोशिश करें।')
+      } finally {
+        if (active) setLoading(false)
+      }
     }
     load()
+    return () => { active = false }
   }, [params, searchParams])
 
   useEffect(() => {
@@ -162,7 +183,7 @@ export default function PypPracticePage({ params, searchParams }) {
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100vh', background: '#F8F5FB', fontFamily: 'Poppins, sans-serif' }}>
         <div style={{ textAlign: 'center' }}>
           <span style={{ fontSize: '3rem', display: 'block', marginBottom: '1rem' }}></span>
-          <h2 style={{ fontWeight: 800, color: '#26075F', marginBottom: '0.5rem' }}>No Questions Available</h2>
+          <h2 style={{ fontWeight: 800, color: '#26075F', marginBottom: '0.5rem' }}>{submitError || 'No Questions Available'}</h2>
           <button onClick={() => router.push('/dashboard/pyp')} style={{ background: '#26075F', color: 'white', padding: '12px 28px', borderRadius: '12px', fontWeight: 700, border: 'none', cursor: 'pointer', fontFamily: 'Poppins, sans-serif', marginTop: '1rem' }}> Back to PYP</button>
         </div>
       </div>
@@ -186,7 +207,7 @@ export default function PypPracticePage({ params, searchParams }) {
     }
 
     return (
-      <div className="sb-assessment-shell sb-assessment-result sb-pyp-assessment" style={{ fontFamily: 'Poppins, sans-serif', background: '#F8F5FB', minHeight: '100vh' }}>
+      <div className="sb-pyp-assessment sb-pyp-assessment-result" style={{ fontFamily: 'Poppins, sans-serif', background: '#F8F5FB', minHeight: '100vh' }}>
         <div style={{ background: 'linear-gradient(135deg, #26075F, #590981)', padding: '12px 20px', display: 'flex', alignItems: 'center', gap: '12px' }}>
           {(paper?.logo_url || siteSettings.logo_url) && <img src={paper?.logo_url || siteSettings.logo_url} alt="Logo" style={{ width: '36px', height: '36px', borderRadius: '8px', objectFit: 'cover' }} />}
           <span style={{ fontWeight: 900, color: 'white', fontSize: '1.1rem' }}>Student<span style={{ color: '#F4640B' }}>Brief</span></span>
@@ -266,7 +287,7 @@ export default function PypPracticePage({ params, searchParams }) {
   const currentQuestion = questions[currentIndex]
 
   return (
-    <div className="sb-assessment-shell sb-assessment-active sb-pyp-assessment" style={{ fontFamily: 'Poppins, sans-serif', background: '#F8F5FB', minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
+    <div className="sb-pyp-assessment sb-pyp-assessment-active" style={{ fontFamily: 'Poppins, sans-serif', background: '#F8F5FB', minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
       {/* TOP HEADER */}
       <div style={{ background: 'linear-gradient(135deg, #26075F, #590981)', padding: '0 16px', height: '52px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', boxShadow: '0 2px 8px rgba(0,0,0,0.2)', position: 'sticky', top: 0, zIndex: 100 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
@@ -277,7 +298,7 @@ export default function PypPracticePage({ params, searchParams }) {
         </div>
         <div style={{ textAlign: 'center', flex: 1, padding: '0 12px' }}>
           <p style={{ color: 'white', fontWeight: 800, fontSize: '0.82rem', lineHeight: 1.2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{paper?.exam_name} {paper?.year}</p>
-          <p style={{ color: 'rgba(191,219,254,0.8)', fontSize: '0.62rem' }}>Q {currentIndex + 1}/{questions.length}</p>
+          <p style={{ color: 'rgba(191,219,254,0.8)', fontSize: '0.62rem' }}>PYQ Practice · Q {currentIndex + 1}/{questions.length}</p>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
           <div style={{ background: timeLeft < 300 ? '#ef4444' : timeLeft < 600 ? '#F4640B' : 'rgba(255,255,255,0.15)', color: 'white', padding: '5px 12px', borderRadius: '8px', fontWeight: 800, fontSize: '0.85rem', border: '1px solid rgba(255,255,255,0.2)', minWidth: '70px', textAlign: 'center' }}>
