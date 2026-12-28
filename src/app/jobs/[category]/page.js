@@ -56,7 +56,6 @@ export default async function JobCategoryPage({ params }) {
                         Exam: {formatDate(job.exam_date)}
                       </span>
                     )}
-                    <span className="text-orange-500 text-sm font-medium">View </span>
                   </div>
                 </div>
               </Link>

@@ -281,7 +281,6 @@ export default function Home() {
               <div style={{ background: 'linear-gradient(135deg, #26075F, #590981)' }} className="home-card">
                 <h3 style={{ fontWeight: 800, color: 'white', fontSize: '0.85rem', marginBottom: '4px' }}>Latest Jobs</h3>
                 <p style={{ color: 'rgba(191,219,254,0.8)', fontSize: '0.65rem', marginBottom: '0.6rem' }}>Govt, Bank, Railway Jobs</p>
-                <span className="badge">View</span>
               </div>
             </Link>
 
@@ -289,7 +288,6 @@ export default function Home() {
               <div style={{ background: 'linear-gradient(135deg, #16a34a, #22c55e)' }} className="home-card">
                 <h3 style={{ fontWeight: 800, color: 'white', fontSize: '0.85rem', marginBottom: '4px' }}>Latest Results</h3>
                 <p style={{ color: 'rgba(220,252,231,0.8)', fontSize: '0.65rem', marginBottom: '0.6rem' }}>SSC, Railway, Bank Results</p>
-                <span className="badge">View</span>
               </div>
             </Link>
 
@@ -297,7 +295,6 @@ export default function Home() {
               <div style={{ background: 'linear-gradient(135deg, #C22805, #f59e0b)' }} className="home-card">
                 <h3 style={{ fontWeight: 800, color: 'white', fontSize: '0.85rem', marginBottom: '4px' }}>Admit Cards</h3>
                 <p style={{ color: 'rgba(254,243,199,0.8)', fontSize: '0.65rem', marginBottom: '0.6rem' }}>View Latest Admit Cards</p>
-                <span className="badge">View</span>
               </div>
             </Link>
 
@@ -305,7 +302,6 @@ export default function Home() {
               <div style={{ background: 'linear-gradient(135deg, #C22805, #ec4899)' }} className="home-card">
                 <h3 style={{ fontWeight: 800, color: 'white', fontSize: '0.85rem', marginBottom: '4px' }}>Answer Keys</h3>
                 <p style={{ color: 'rgba(252,231,243,0.8)', fontSize: '0.65rem', marginBottom: '0.6rem' }}>View Latest Answer Keys</p>
-                <span className="badge">View</span>
               </div>
             </Link>
 
@@ -314,7 +310,6 @@ export default function Home() {
                 <h3 style={{ fontWeight: 800, color: 'white', fontSize: '0.85rem', marginBottom: '2px' }}>PYQs</h3>
                 <span style={{ background: '#F4640B', color: 'white', fontSize: '0.55rem', fontWeight: 800, padding: '2px 7px', borderRadius: '9999px', letterSpacing: '0.5px' }}>FREE</span>
                 <p style={{ color: 'rgba(207,250,254,0.8)', fontSize: '0.65rem', marginBottom: '0.6rem' }}>Previous Year Papers</p>
-                <span className="badge">View Papers</span>
               </div>
             </Link>
 
@@ -323,7 +318,6 @@ export default function Home() {
                 <h3 style={{ fontWeight: 800, color: 'white', fontSize: '0.85rem', marginBottom: '2px' }}>Mock Test</h3>
                 <span style={{ background: '#F4640B', color: 'white', fontSize: '0.55rem', fontWeight: 800, padding: '2px 7px', borderRadius: '9999px', letterSpacing: '0.5px' }}>FREE</span>
                 <p style={{ color: 'rgba(237,233,254,0.8)', fontSize: '0.65rem', marginBottom: '0.6rem' }}>Practice with Mock Tests</p>
-                <span className="badge">Start Now</span>
               </div>
             </Link>
 
@@ -331,7 +325,6 @@ export default function Home() {
               <div style={{ background: 'linear-gradient(135deg, #0f766e, #14b8a6)' }} className="home-card">
                 <h3 style={{ fontWeight: 800, color: 'white', fontSize: '0.85rem', marginBottom: '4px' }}>Syllabus</h3>
                 <p style={{ color: 'rgba(204,251,241,0.8)', fontSize: '0.65rem', marginBottom: '0.6rem' }}>Exam wise syllabus</p>
-                <span className="badge">View</span>
               </div>
             </Link>
 
@@ -339,7 +332,6 @@ export default function Home() {
               <div style={{ background: 'linear-gradient(135deg, #590981, #26075F)' }} className="home-card">
                 <h3 style={{ fontWeight: 800, color: 'white', fontSize: '0.85rem', marginBottom: '4px' }}>Exam Categories</h3>
                 <p style={{ color: 'rgba(237,233,254,0.8)', fontSize: '0.65rem', marginBottom: '0.6rem' }}>Browse exams by category</p>
-                <span className="badge">Explore</span>
               </div>
             </Link>
 

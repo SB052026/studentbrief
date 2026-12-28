@@ -54,7 +54,6 @@ export default async function ResultCategoryPage({ params }) {
                     <span className={`text-xs px-3 py-1 rounded-full font-medium ${result.result_status === 'Declared' ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800'}`}>
                       {result.result_status}
                     </span>
-                    <span className="text-orange-500 text-sm font-medium">View </span>
                   </div>
                 </div>
               </Link>
