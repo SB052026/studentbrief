@@ -57,6 +57,17 @@ export async function POST(request) {
     return jsonError('Invalid answer payload.', 400)
   }
 
+  const questionTimes = body?.questionTimes ?? {}
+  if (!questionTimes || typeof questionTimes !== 'object' || Array.isArray(questionTimes)) {
+    return jsonError('Invalid question timing data.', 400)
+  }
+  const timeEntries = Object.entries(questionTimes)
+  if (timeEntries.length > 200 || timeEntries.some(([id, seconds]) =>
+    !UUID_RE.test(id) || !Number.isInteger(seconds) || seconds < 0 || seconds > 86400
+  )) {
+    return jsonError('Invalid question timing data.', 400)
+  }
+
   const entries = Object.entries(answers)
   if (entries.length > 200 || entries.some(([id, answer]) =>
     !UUID_RE.test(id) || !['A', 'B', 'C', 'D'].includes(answer)
@@ -107,8 +118,20 @@ export async function POST(request) {
     return jsonError(status === 404 ? 'Practice paper not found.' : status === 400 ? 'Invalid submission.' : 'Result could not be calculated.', status)
   }
 
-  // Answer explanations are returned only after a signed-in student submits a PYP.
-  // Guest grading responses never contain the answer key.
+  if (kind === 'mock') {
+    const { data: review, error: reviewError } = await admin
+      .from('mock_questions')
+      .select('id,correct_option,explanation')
+      .eq('mock_test_id', testId)
+    if (reviewError) {
+      console.error('Mock answer review lookup failed:', reviewError.message)
+      return jsonError('Answer review is temporarily unavailable.', 503)
+    }
+    result.review = review || []
+    result.question_times = questionTimes
+  }
+
+  // PYP answer explanations remain restricted to signed-in student sessions.
   if (kind === 'pyp') {
     try {
       const sessionClient = await createServerSupabaseClient()

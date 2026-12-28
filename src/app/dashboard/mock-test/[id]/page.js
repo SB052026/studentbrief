@@ -104,6 +104,7 @@ export default function MockTestExamPage({ params, searchParams }) {
           ])
         }))
         setQuestions(shuffled)
+        questionStartedAtRef.current = Date.now()
       }
       setLoading(false)
     }
