@@ -39,12 +39,12 @@ async function getPapersForCategory(supabase, categoryId, exams) {
 
   if (ids.length) {
     queries.push(supabase.from('pyp')
-      .select('id, exam_name, exam_slug, year, duration_minutes, file_url, description, created_at')
+      .select('id, exam_name, exam_slug, year, duration_minutes, file_url, created_at')
       .in('id', ids))
   }
   if (examSlugs.length) {
     queries.push(supabase.from('pyp')
-      .select('id, exam_name, exam_slug, year, duration_minutes, file_url, description, created_at')
+      .select('id, exam_name, exam_slug, year, duration_minutes, file_url, created_at')
       .in('exam_slug', examSlugs))
   }
 
