@@ -1,12 +1,46 @@
+import { notFound } from 'next/navigation'
 import AssessmentPageShell from '@/components/public/AssessmentPageShell'
-import { AssessmentFrame, FlowGrid, LevelQuestionGrid } from '@/components/public/AssessmentFlow'
-export default async function PyqBranchPage({ params }) {
- const { exam, paper, subject } = await params
- const root = `/pyqs/${exam}/${paper}`
- if (subject === 'year-wise') return <AssessmentPageShell><AssessmentFrame title="SSC CGL · Year Wise" subtitle="Choose the paper and shift." backHref={root} backLabel="SSC CGL"><FlowGrid items={[{title:'SSC CGL Shift 2nd · 10 Oct 2021',description:'Previous-year paper · DEMO',icon:'📝',href:`${root}/year-wise/ssc-cgl-shift-2nd-10-oct-2021`}]} /></AssessmentFrame></AssessmentPageShell>
- if (subject === 'subjects-wise') return <AssessmentPageShell><AssessmentFrame title="SSC CGL · Subjects Wise" subtitle="Choose a Hindi practice format." backHref={root} backLabel="SSC CGL"><FlowGrid items={[
- {title:'Hindi (Mixed All Topics)',description:'Questions from all Hindi topics together.',icon:'📖',href:`${root}/subjects-wise/hindi-mixed-all-topics`},
- {title:'Hindi (Separate Topics Wise)',description:'Choose a topic such as Sandhi.',icon:'📚',href:`${root}/subjects-wise/hindi-separate-topics-wise`}
- ]}/></AssessmentFrame></AssessmentPageShell>
- return <AssessmentPageShell><AssessmentFrame title="PYQs" subtitle="Choose a practice route." backHref={root} backLabel="SSC CGL"><LevelQuestionGrid flow="PYQ SSC CGL" counts={[20,40,100]}/></AssessmentFrame></AssessmentPageShell>
+import { AssessmentFrame, FlowGrid } from '@/components/public/AssessmentFlow'
+import { getPyqExamData, getPyqSubjects, getPyqInstructionHref } from '@/lib/pyp-navigation'
+
+export default async function PyqPracticeModePage({ params }) {
+  const { exam: categorySlug, paper: examSlug, subject: mode } = await params
+  const data = await getPyqExamData(categorySlug, examSlug)
+  if (!data) notFound()
+
+  const root = `/pyqs/${encodeURIComponent(categorySlug)}/${encodeURIComponent(examSlug)}`
+  const backHref = `${root}/${mode}`
+
+  if (mode === 'year-wise') {
+    const items = data.papers.map((paper) => ({
+      title: paper.year ? String(paper.year) : paper.exam_name,
+      description: [paper.exam_name, paper.duration_minutes ? `${paper.duration_minutes} minutes` : null].filter(Boolean).join(' · '),
+      href: getPyqInstructionHref(paper, { backHref }),
+    }))
+    return (
+      <AssessmentPageShell>
+        <AssessmentFrame title={`${data.examName} · Year-wise`} subtitle="Select a previous-year paper to start the test." backHref={root} backLabel={data.examName}>
+          {items.length ? <FlowGrid items={items} /> : <p className="sb-empty-state">No year-wise papers are available for this exam yet.</p>}
+        </AssessmentFrame>
+      </AssessmentPageShell>
+    )
+  }
+
+  if (mode === 'subject-wise') {
+    const subjects = await getPyqSubjects(data.papers)
+    const items = subjects.map((name) => ({
+      title: name,
+      description: 'Previous-year questions for this subject',
+      href: `${root}/subject-wise/${encodeURIComponent(name)}`,
+    }))
+    return (
+      <AssessmentPageShell>
+        <AssessmentFrame title={`${data.examName} · Subject-wise`} subtitle="Select a subject to see its available PYQ tests." backHref={root} backLabel={data.examName}>
+          {items.length ? <FlowGrid items={items} /> : <p className="sb-empty-state">No subject-wise questions are available for this exam yet.</p>}
+        </AssessmentFrame>
+      </AssessmentPageShell>
+    )
+  }
+
+  notFound()
 }
