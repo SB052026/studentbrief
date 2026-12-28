@@ -50,8 +50,12 @@ export async function POST(request) {
   const kind = body?.kind
   const testId = body?.testId
   const answers = body?.answers
+  const subject = body?.subject
   if (!['mock', 'pyp'].includes(kind) || typeof testId !== 'string' || !UUID_RE.test(testId)) {
     return jsonError('Invalid practice reference.', 400)
+  }
+  if (subject !== undefined && (kind !== 'pyp' || typeof subject !== 'string' || !subject.trim() || subject.length > 120)) {
+    return jsonError('Invalid subject filter.', 400)
   }
   if (!answers || typeof answers !== 'object' || Array.isArray(answers)) {
     return jsonError('Invalid answer payload.', 400)
@@ -107,15 +111,51 @@ export async function POST(request) {
     })
   }
 
-  const { data: result, error } = await admin.rpc('grade_guest_practice_secure', {
-    p_kind: kind,
-    p_test_id: testId,
-    p_answers: answers,
-  })
-  if (error || !result) {
-    console.error('Guest practice grading failed:', error?.message || 'Empty result')
-    const status = error?.code === 'P0002' ? 404 : error?.code === '22023' ? 400 : 503
-    return jsonError(status === 404 ? 'Practice paper not found.' : status === 400 ? 'Invalid submission.' : 'Result could not be calculated.', status)
+  let result
+  if (kind === 'pyp' && subject !== undefined) {
+    const { data: subjectQuestions, error: subjectError } = await admin
+      .from('pyp_questions')
+      .select('id,correct_option')
+      .eq('pyp_id', testId)
+      .eq('category', subject)
+      .limit(5000)
+
+    if (subjectError) {
+      console.error('PYQ subject grading lookup failed:', subjectError.message)
+      return jsonError('Result could not be calculated.', 503)
+    }
+    if (!subjectQuestions?.length) return jsonError('No questions found for this subject.', 404)
+
+    const validIds = new Set(subjectQuestions.map((question) => question.id))
+    if (entries.some(([id]) => !validIds.has(id))) {
+      return jsonError('Answers do not match the selected subject.', 400)
+    }
+
+    const correctCount = subjectQuestions.reduce((total, question) =>
+      total + (answers[question.id] && answers[question.id] === String(question.correct_option || '').toUpperCase() ? 1 : 0), 0)
+    const wrongCount = entries.length - correctCount
+    const total = subjectQuestions.length
+    result = {
+      total_questions: total,
+      correct_count: correctCount,
+      wrong_count: wrongCount,
+      skipped_count: Math.max(0, total - correctCount - wrongCount),
+      accuracy: entries.length ? Math.round((correctCount / entries.length) * 10000) / 100 : 0,
+      marks_obtained: correctCount,
+      max_marks: total,
+    }
+  } else {
+    const { data: gradedResult, error } = await admin.rpc('grade_guest_practice_secure', {
+      p_kind: kind,
+      p_test_id: testId,
+      p_answers: answers,
+    })
+    if (error || !gradedResult) {
+      console.error('Guest practice grading failed:', error?.message || 'Empty result')
+      const status = error?.code === 'P0002' ? 404 : error?.code === '22023' ? 400 : 503
+      return jsonError(status === 404 ? 'Practice paper not found.' : status === 400 ? 'Invalid submission.' : 'Result could not be calculated.', status)
+    }
+    result = gradedResult
   }
 
   if (kind === 'mock') {
@@ -143,10 +183,12 @@ export async function POST(request) {
           .eq('id', user.id)
           .maybeSingle()
         if (profile?.role === 'student') {
-          const { data: review, error: reviewError } = await admin
+          let reviewQuery = admin
             .from('pyp_questions')
             .select('id,correct_option,explanation')
             .eq('pyp_id', testId)
+          if (subject !== undefined) reviewQuery = reviewQuery.eq('category', subject)
+          const { data: review, error: reviewError } = await reviewQuery
           if (reviewError) {
             console.error('PYP answer review lookup failed:', reviewError.message)
           } else {
