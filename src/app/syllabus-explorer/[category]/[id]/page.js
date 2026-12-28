@@ -14,12 +14,6 @@ function makeExamSlug(value) {
     .replace(/^_+|_+$/g, '')
 }
 
-function belongsToCategory(examSlug, category) {
-  const slug = String(examSlug || '').toLowerCase()
-  const normalizedCategory = String(category || '').toLowerCase()
-  return Boolean(slug && normalizedCategory && (slug.startsWith(`${normalizedCategory}__`) || slug.startsWith(`${normalizedCategory}_`)))
-}
-
 function getSafePdfUrl(value) {
   try {
     const url = new URL(value)
@@ -34,7 +28,13 @@ export default async function SyllabusDetailPage({ params, searchParams }) {
   const query = searchParams ? await searchParams : {}
   const viewMode = query.view === '1'
 
-  if (!UUID_PATTERN.test(id) || !/^[a-z0-9_-]{1,120}$/i.test(category)) notFound()
+  if (
+    !UUID_PATTERN.test(id) ||
+    typeof category !== 'string' ||
+    category.length > 180 ||
+    /[/?#]/.test(category) ||
+    category.includes('\\\\')
+  ) notFound()
 
   const supabase = await createClient()
   const { data: categoryInfo } = await supabase
