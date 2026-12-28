@@ -1,6 +1,6 @@
 import AssessmentPageShell from '@/components/public/AssessmentPageShell'
 import { AssessmentFrame, FlowGrid } from '@/components/public/AssessmentFlow'
-import { getPyqCategories } from '@/lib/pyp-navigation'
+import { getPyqCategories, getPyqCategoryLabel } from '@/lib/pyp-navigation'
 
 export const metadata = {
   title: 'Previous Year Questions | StudentBrief',
@@ -10,7 +10,7 @@ export const metadata = {
 export default async function PyqsPage() {
   const { categories, error } = await getPyqCategories()
   const items = categories.map((category) => ({
-    title: category.full_name || category.name,
+    title: getPyqCategoryLabel(category),
     description: category.short_name || 'Browse available previous-year exams',
     href: `/pyqs/${encodeURIComponent(category.slug)}`,
   }))
