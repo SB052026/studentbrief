@@ -96,16 +96,23 @@ export default async function ExamCategoryPage({ params, searchParams }) {
   return (
     <div className="page-wrapper">
       <Navbar />
-      <PublicPageFrame title={departmentName} subtitle={category.exam_info || 'Department updates and preparation resources.'} backHref="/exam-categories" backLabel="Exam Categories">
-        <nav aria-label="Department resources" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 180px), 1fr))', gap: '10px' }}>
-          <Link href={`/exam-categories/${encodeURIComponent(exam)}?resource=mock-test`} style={actionLinkStyle}>Mock Test</Link>
-          <Link href={`/exam-categories/${encodeURIComponent(exam)}?resource=pyq`} style={actionLinkStyle}>PYQ</Link>
-          <Link href={`/exam-categories/${encodeURIComponent(exam)}?resource=syllabus`} style={actionLinkStyle}>Syllabus</Link>
-          <Link href={`/exam-categories/${encodeURIComponent(exam)}?resource=exam-pattern`} style={actionLinkStyle}>Exam Pattern</Link>
-        </nav>
-        <section aria-labelledby="department-latest-updates">
-          <h2 id="department-latest-updates" style={sectionTitle}>Latest Updates</h2>
+      <PublicPageFrame title={departmentName} backHref="/exam-categories" backLabel="Exam Categories">
+        <section aria-labelledby="department-exam-information" style={{ padding: '14px 16px', border: '1px solid #dbe3ef', borderRadius: '12px', background: '#fff', marginBottom: '18px' }}>
+          <h2 id="department-exam-information" style={{ color: '#26075F', fontSize: '.98rem', fontWeight: 800, marginBottom: '5px' }}>Exam Information</h2>
+          <p style={{ color: '#475569', fontSize: '.88rem', lineHeight: 1.65 }}>{category.exam_info || 'Department updates and preparation resources.'}</p>
+        </section>
+        <section aria-labelledby="department-latest-updates" style={{ padding: '14px 16px', border: '1px solid #dbe3ef', borderRadius: '12px', background: '#fff', marginBottom: '18px' }}>
+          <h2 id="department-latest-updates" style={{ ...sectionTitle, margin: '0 0 .75rem' }}>Latest Updates</h2>
           <ResourceList items={latestUpdates} getHref={(item) => item.href} getMeta={(item) => item.meta} emptyLabel="Is department ke liye abhi koi latest update nahi hai." />
+        </section>
+        <section aria-labelledby="department-actions" style={{ padding: '14px 16px', border: '1px solid #dbe3ef', borderRadius: '12px', background: '#fff' }}>
+          <h2 id="department-actions" style={{ ...sectionTitle, margin: '0 0 .75rem' }}>Action</h2>
+          <nav aria-label="Department resources" style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '10px' }}>
+            <Link href={`/exam-categories/${encodeURIComponent(exam)}?resource=mock-test`} style={actionLinkStyle}>Mock Test</Link>
+            <Link href={`/exam-categories/${encodeURIComponent(exam)}?resource=pyq`} style={actionLinkStyle}>PYQ</Link>
+            <Link href={`/exam-categories/${encodeURIComponent(exam)}?resource=syllabus`} style={actionLinkStyle}>Syllabus</Link>
+            <Link href={`/exam-categories/${encodeURIComponent(exam)}?resource=exam-pattern`} style={actionLinkStyle}>Exam Pattern</Link>
+          </nav>
         </section>
       </PublicPageFrame>
       <Footer />

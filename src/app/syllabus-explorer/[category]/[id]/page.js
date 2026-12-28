@@ -39,7 +39,7 @@ export default async function SyllabusDetailPage({ params, searchParams }) {
   const supabase = await createClient()
   const { data: categoryInfo } = await supabase
     .from('job_categories')
-    .select('name, slug')
+    .select('id, name, slug')
     .eq('slug', category)
     .maybeSingle()
 
@@ -56,8 +56,16 @@ export default async function SyllabusDetailPage({ params, searchParams }) {
   let examTitle = ''
 
   if (directResource) {
+    const { data: departmentMapping } = await supabase
+      .from('syllabus_department_map')
+      .select('syllabus_id')
+      .eq('syllabus_id', directResource.id)
+      .eq('job_category_id', categoryInfo.id)
+      .limit(1)
+      .maybeSingle()
+
     if (
-      !belongsToCategory(directResource.exam_slug, category) ||
+      !departmentMapping ||
       !['syllabus', 'exam_pattern'].includes(directResource.resource_type)
     ) {
       notFound()

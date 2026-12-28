@@ -321,7 +321,7 @@ export default function Home() {
               </div>
             </Link>
 
-            <Link href="/syllabus-explorer" style={{ textDecoration: 'none' }}>
+            <Link href="/syllabus" style={{ textDecoration: 'none' }}>
               <div style={{ background: 'linear-gradient(135deg, #0f766e, #14b8a6)' }} className="home-card">
                 <h3 style={{ fontWeight: 800, color: 'white', fontSize: '0.85rem', marginBottom: '4px' }}>Syllabus</h3>
                 <p style={{ color: 'rgba(204,251,241,0.8)', fontSize: '0.65rem', marginBottom: '0.6rem' }}>Exam wise syllabus</p>

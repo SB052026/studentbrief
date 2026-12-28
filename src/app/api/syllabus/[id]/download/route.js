@@ -48,10 +48,25 @@ export async function GET(request, { params }) {
   let resource = null
 
   if (directResource) {
-    if (
-      !belongsToCategory(directResource.exam_slug, department) ||
-      !['syllabus', 'exam_pattern'].includes(directResource.resource_type)
-    ) {
+    const { data: categoryInfo } = await supabase
+      .from('job_categories')
+      .select('id')
+      .eq('slug', department)
+      .maybeSingle()
+
+    if (!categoryInfo || !['syllabus', 'exam_pattern'].includes(directResource.resource_type)) {
+      return NextResponse.json({ error: 'Resource not found' }, { status: 404 })
+    }
+
+    const { data: departmentMapping } = await supabase
+      .from('syllabus_department_map')
+      .select('syllabus_id')
+      .eq('syllabus_id', directResource.id)
+      .eq('job_category_id', categoryInfo.id)
+      .limit(1)
+      .maybeSingle()
+
+    if (!departmentMapping) {
       return NextResponse.json({ error: 'Resource not found' }, { status: 404 })
     }
 
