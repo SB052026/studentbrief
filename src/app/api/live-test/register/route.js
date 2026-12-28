@@ -37,7 +37,7 @@ export async function GET(){
 export async function POST(request){
  let body
  try{body=await request.json()}catch{return NextResponse.json({ok:false,error:'Invalid request.'},{status:400})}
- const name=String(body?.name||'').trim().replace(/\\s+/g,' ')
+ const name=String(body?.name||'').trim().replace(/\s+/g,' ')
  const mobile=normalizeMobile(body?.mobile)
  const age=Number(body?.age)
  if(name.length<2||name.length>100)return NextResponse.json({ok:false,error:'Name 2 se 100 characters ke beech hona chahiye.'},{status:400})
@@ -63,7 +63,7 @@ export async function POST(request){
   return NextResponse.json({ok:false,error:'Registration closed. Test start hone se pehle hi registration ho sakta hai.'},{status:409})
 
  const clientIp=request.headers.get('x-real-ip')?.trim()||request.headers.get('x-forwarded-for')?.split(',')[0]?.trim()||''
- if(!clientIp||clientIp.length>64||/[\\s,]/.test(clientIp))
+ if(!clientIp||clientIp.length>64||/[\s,]/.test(clientIp))
   return NextResponse.json({ok:false,error:'Request source could not be verified.'},{status:400})
  const ipHash=createHash('sha256').update(clientIp).digest('hex')
  const {data:rateAllowed,error:rateError}=await serviceClient.rpc('consume_public_event_rate_limit',{
