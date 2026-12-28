@@ -16,7 +16,8 @@ function belongsToCategory(examSlug, department) {
 function getSafePdfUrl(value) {
   try {
     const url = new URL(value)
-    return url.protocol === 'https:' && url.pathname.toLowerCase().endsWith('.pdf') ? url : null
+    const isSupabaseStorage = url.hostname === 'supabase.co' || url.hostname.endsWith('.supabase.co')
+    return url.protocol === 'https:' && isSupabaseStorage && url.pathname.toLowerCase().endsWith('.pdf') ? url : null
   } catch {
     return null
   }
@@ -27,6 +28,7 @@ export async function GET(request, { params }) {
   const { searchParams } = new URL(request.url)
   const department = searchParams.get('department') || ''
   const exam = searchParams.get('exam') || ''
+  const inline = searchParams.get('inline') === '1'
 
   if (
     !UUID_PATTERN.test(id) ||
@@ -38,7 +40,6 @@ export async function GET(request, { params }) {
 
   const supabase = await createClient()
 
-  // New dashboard URLs use the syllabus table's own record ID.
   const { data: directResource } = await supabase
     .from('syllabus')
     .select('id, title, exam_slug, file_url, resource_type')
@@ -57,7 +58,6 @@ export async function GET(request, { params }) {
 
     resource = directResource
   } else {
-    // Backward compatibility for older category pages whose URLs contain jobs IDs.
     const { data: job } = await supabase
       .from('jobs')
       .select('id, title, job_categories!inner(slug)')
@@ -87,15 +87,35 @@ export async function GET(request, { params }) {
     return NextResponse.json({ error: 'Uploaded PDF is not available' }, { status: 404 })
   }
 
+  let upstream
+  try {
+    upstream = await fetch(fileUrl, { cache: 'no-store', redirect: 'error' })
+  } catch {
+    return NextResponse.json({ error: 'Unable to retrieve the uploaded PDF' }, { status: 502 })
+  }
+
+  const contentType = (upstream.headers.get('content-type') || '').split(';')[0].trim().toLowerCase()
+  if (!upstream.ok || contentType !== 'application/pdf' || !upstream.body) {
+    await upstream.body?.cancel().catch(() => {})
+    return NextResponse.json({ error: 'Uploaded file is not a valid PDF response' }, { status: 502 })
+  }
+
   const safeTitle = makeExamSlug(resource.title) || 'studentbrief-resource'
   const suffix = resource.resource_type === 'exam_pattern' ? 'exam-pattern' : 'syllabus'
   const fileName = `${safeTitle}-${suffix}.pdf`
-  if (fileUrl.hostname.endsWith('.supabase.co')) {
-    fileUrl.searchParams.set('download', fileName)
-  }
+  const disposition = inline ? 'inline' : 'attachment'
 
-  const response = NextResponse.redirect(fileUrl)
-  response.headers.set('Cache-Control', 'no-store')
-  response.headers.set('X-Content-Type-Options', 'nosniff')
-  return response
+  const headers = new Headers({
+    'Content-Type': 'application/pdf',
+    'Content-Disposition': `${disposition}; filename="${fileName}"`,
+    'Cache-Control': 'private, no-store, max-age=0',
+    'X-Content-Type-Options': 'nosniff',
+    'X-Frame-Options': 'SAMEORIGIN',
+    'Referrer-Policy': 'no-referrer',
+    'Cross-Origin-Resource-Policy': 'same-origin',
+  })
+  const contentLength = upstream.headers.get('content-length')
+  if (contentLength && /^\\d+$/.test(contentLength)) headers.set('Content-Length', contentLength)
+
+  return new NextResponse(upstream.body, { status: 200, headers })
 }
