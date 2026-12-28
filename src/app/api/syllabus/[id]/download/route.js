@@ -16,7 +16,7 @@ function belongsToCategory(examSlug, department) {
 function getSafePdfUrl(value) {
   try {
     const url = new URL(value)
-    const isSupabaseStorage = url.hostname === 'supabase.co' || url.hostname.endsWith('.supabase.co')
+    const isSupabaseStorage = url.hostname === 'baccijzgsxiuyuyiqdgm.supabase.co'
     return url.protocol === 'https:' && isSupabaseStorage && url.pathname.toLowerCase().endsWith('.pdf') ? url : null
   } catch {
     return null
@@ -115,7 +115,7 @@ export async function GET(request, { params }) {
     'Cross-Origin-Resource-Policy': 'same-origin',
   })
   const contentLength = upstream.headers.get('content-length')
-  if (contentLength && /^\\d+$/.test(contentLength)) headers.set('Content-Length', contentLength)
+  if (contentLength && /^\d+$/.test(contentLength)) headers.set('Content-Length', contentLength)
 
   return new NextResponse(upstream.body, { status: 200, headers })
 }
