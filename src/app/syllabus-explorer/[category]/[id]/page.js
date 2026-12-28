@@ -14,10 +14,9 @@ function makeExamSlug(value) {
     .replace(/^_+|_+$/g, '')
 }
 
-function belongsToCategory(examSlug, category) {
-  const slug = String(examSlug || '').toLowerCase()
-  const normalizedCategory = String(category || '').toLowerCase()
-  return Boolean(slug && normalizedCategory && (slug.startsWith(`${normalizedCategory}__`) || slug.startsWith(`${normalizedCategory}_`)))
+function belongsToDepartment(examSlug, department) {
+  const storedDepartment = String(examSlug || '').split('__')[0].toLowerCase()
+  return Boolean(storedDepartment && storedDepartment === String(department || '').toLowerCase())
 }
 
 function getSafePdfUrl(value) {
@@ -29,6 +28,12 @@ function getSafePdfUrl(value) {
   }
 }
 
+function getSyllabusTitle(resource, fallbackTitle) {
+  const source = String(resource?.exam_name || resource?.title || fallbackTitle || 'Exam').trim()
+  const examName = source.replace(/\s+syllabus\b/ig, '').replace(/\s+/g, ' ').trim()
+  return \`\${examName || 'Exam'} Syllabus\`
+}
+
 export default async function SyllabusDetailPage({ params, searchParams }) {
   const { category, id } = await params
   const query = searchParams ? await searchParams : {}
@@ -37,15 +42,6 @@ export default async function SyllabusDetailPage({ params, searchParams }) {
   if (!UUID_PATTERN.test(id) || !/^[a-z0-9_-]{1,120}$/i.test(category)) notFound()
 
   const supabase = await createClient()
-  const { data: categoryInfo } = await supabase
-    .from('job_categories')
-    .select('name, slug')
-    .eq('slug', category)
-    .maybeSingle()
-
-  if (!categoryInfo) notFound()
-
-  // New exam dashboard links carry syllabus table IDs directly.
   const { data: directResource } = await supabase
     .from('syllabus')
     .select('id, title, exam_slug, exam_name, description, content, file_url, resource_type, created_at')
@@ -56,17 +52,14 @@ export default async function SyllabusDetailPage({ params, searchParams }) {
   let examTitle = ''
 
   if (directResource) {
-    if (
-      !belongsToCategory(directResource.exam_slug, category) ||
-      !['syllabus', 'exam_pattern'].includes(directResource.resource_type)
-    ) {
+    if (directResource.resource_type !== 'syllabus' || !belongsToDepartment(directResource.exam_slug, category)) {
       notFound()
     }
 
     resource = directResource
-    examTitle = directResource.exam_name || directResource.title || categoryInfo.name
+    examTitle = directResource.exam_name || directResource.title || 'Exam'
   } else {
-    // Keep the older category listing URLs working; those contain jobs table IDs.
+    // Keep older URLs that contain a jobs table ID working.
     const { data: job } = await supabase
       .from('jobs')
       .select('id, title, exam_slug, job_categories!inner(name, slug)')
@@ -78,12 +71,10 @@ export default async function SyllabusDetailPage({ params, searchParams }) {
 
     examTitle = job.title
     const examSlug = job.exam_slug || makeExamSlug(job.title)
-    const compoundSlug = `${category}__${examSlug}`
-
     const { data: legacySyllabus } = await supabase
       .from('syllabus')
       .select('id, title, exam_slug, exam_name, description, content, file_url, resource_type, created_at')
-      .eq('exam_slug', compoundSlug)
+      .eq('exam_slug', \`\${category}__\${examSlug}\`)
       .eq('resource_type', 'syllabus')
       .order('created_at', { ascending: false })
       .limit(1)
@@ -92,49 +83,64 @@ export default async function SyllabusDetailPage({ params, searchParams }) {
     resource = legacySyllabus
   }
 
-  const resourceType = resource?.resource_type || 'syllabus'
-  const resourceLabel = resourceType === 'exam_pattern' ? 'Exam Pattern' : 'Syllabus'
-  const hasViewContent = Boolean(resource?.content?.trim())
-  const hasDownloadPdf = Boolean(getSafePdfUrl(resource?.file_url))
+  if (!resource) notFound()
+
+  const displayTitle = getSyllabusTitle(resource, examTitle)
+  const hasViewContent = Boolean(resource.content?.trim())
+  const safePdfUrl = getSafePdfUrl(resource.file_url)
+  const hasDownloadPdf = Boolean(safePdfUrl)
+  const viewHref = hasViewContent ? \`/syllabus-explorer/\${category}/\${id}?view=1\` : safePdfUrl
   const downloadHref = hasDownloadPdf
-    ? `/api/syllabus/${resource.id}/download?department=${encodeURIComponent(category)}`
+    ? \`/api/syllabus/\${resource.id}/download?department=\${encodeURIComponent(category)}\`
     : undefined
-  const detailHref = `/syllabus-explorer/${category}/${id}`
 
   return (
     <div className="page-wrapper">
       <Navbar />
       <main className="sb-page-container sb-detail-page">
-        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '.75rem', marginBottom: '1rem', flexWrap: 'wrap' }}>
-          <Link href="/syllabus-explorer" style={{ color: '#17365d', textDecoration: 'none' }}>Syllabus</Link>
-          <span style={{ color: '#94a3b8' }}></span>
-          <Link href={`/syllabus-explorer/${category}`} style={{ color: '#17365d', textDecoration: 'none' }}>{categoryInfo.name}</Link>
-          <span style={{ color: '#94a3b8' }}></span>
-          <span style={{ color: '#617187' }}>{resource?.title || examTitle}</span>
+        <div style={{ marginBottom: '1rem', fontSize: '.8rem' }}>
+          <Link href="/syllabus-explorer" style={{ color: '#17365d', textDecoration: 'none', fontWeight: 700 }}>All Syllabuses</Link>
+          <span style={{ color: '#94a3b8', margin: '0 .45rem' }}>/</span>
+          <span style={{ color: '#617187' }}>{displayTitle}</span>
         </div>
-
-        <section style={{ background: '#17365d', borderRadius: '16px', padding: '1.25rem', marginBottom: '1rem' }}>
-          <h1 style={{ fontSize: '1.2rem', fontWeight: 900, color: '#fff' }}>{resource?.title || `${examTitle} ${resourceLabel}`}</h1>
-          <p style={{ color: 'rgba(255,255,255,.82)', fontSize: '.8rem', marginTop: '.35rem' }}>{categoryInfo.name} · {resourceLabel}</p>
-        </section>
 
         {viewMode ? (
           <section style={{ background: '#fff', border: '1px solid #e3e8ef', borderRadius: '14px', padding: '1.1rem' }}>
-            <h2 style={{ fontSize: '1rem', fontWeight: 800, marginBottom: '.75rem', color: '#17365d' }}>{resource?.title || `${examTitle} ${resourceLabel}`}</h2>
-            {resource?.description ? <p style={{ color: '#617187', lineHeight: 1.7, marginBottom: '.75rem' }}>{resource.description}</p> : null}
-            {hasViewContent ? <div style={{ whiteSpace: 'pre-wrap', lineHeight: 1.8, color: '#26364a' }}>{resource.content}</div> : <p style={{ color: '#64748b' }}>{resourceLabel} ka written content abhi add nahi hua hai.</p>}
-            <Link href={detailHref} style={{ display: 'inline-flex', marginTop: '1rem', color: '#17365d', fontWeight: 700, textDecoration: 'none' }}> Back to {resourceLabel}</Link>
+            <h1 style={{ fontSize: '1.2rem', fontWeight: 900, color: '#17365d', marginBottom: '.75rem' }}>{displayTitle}</h1>
+            {resource.description ? <p style={{ color: '#617187', lineHeight: 1.7, marginBottom: '.75rem', whiteSpace: 'pre-wrap' }}>{resource.description}</p> : null}
+            {hasViewContent ? (
+              <div style={{ whiteSpace: 'pre-wrap', lineHeight: 1.8, color: '#26364a' }}>{resource.content}</div>
+            ) : (
+              <p style={{ color: '#64748b' }}>Written syllabus content has not been added yet.</p>
+            )}
+            <Link href={\`/syllabus-explorer/\${category}/\${id}\`} style={{ display: 'inline-flex', marginTop: '1rem', color: '#17365d', fontWeight: 700, textDecoration: 'none' }}>Back to syllabus</Link>
           </section>
         ) : (
-          <section style={{ background: '#fff', border: '1px solid #e3e8ef', borderRadius: '14px', padding: '1.1rem' }}>
-            <h2 style={{ fontSize: '1rem', fontWeight: 800, color: '#17365d' }}>{resourceLabel}</h2>
-            {resource?.description ? <p style={{ color: '#617187', lineHeight: 1.7, marginTop: '.5rem' }}>{resource.description}</p> : null}
-            {!hasViewContent && !hasDownloadPdf ? <p style={{ color: '#64748b', marginTop: '.6rem', fontSize: '.85rem' }}>{resourceLabel} ka text aur PDF abhi add nahi hue hain.</p> : null}
+          <>
+            <header style={{ background: '#17365d', borderRadius: '16px', padding: '1.25rem', marginBottom: '1rem' }}>
+              <h1 style={{ fontSize: '1.2rem', fontWeight: 900, color: '#fff' }}>{displayTitle}</h1>
+            </header>
+
+            <section aria-labelledby="exam-information-heading" style={{ background: '#fff', border: '1px solid #e3e8ef', borderRadius: '14px', padding: '1.1rem' }}>
+              <h2 id="exam-information-heading" style={{ fontSize: '1rem', fontWeight: 800, color: '#17365d', marginBottom: '.5rem' }}>Exam Information</h2>
+              <p style={{ color: resource.description ? '#26364a' : '#64748b', lineHeight: 1.7, whiteSpace: 'pre-wrap' }}>
+                {resource.description || 'Exam information has not been added by the admin yet.'}
+              </p>
+            </section>
+
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '.75rem', marginTop: '1rem' }}>
-              <Link href={hasViewContent ? `${detailHref}?view=1` : detailHref} aria-disabled={!hasViewContent} style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', minHeight: '44px', padding: '.7rem 1.1rem', borderRadius: '9px', background: hasViewContent ? '#17365d' : '#94a3b8', color: '#fff', textDecoration: 'none', fontWeight: 700, pointerEvents: hasViewContent ? 'auto' : 'none' }}>View {resourceLabel}</Link>
-              <a href={downloadHref} aria-disabled={!hasDownloadPdf} style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', minHeight: '44px', padding: '.7rem 1.1rem', borderRadius: '9px', background: hasDownloadPdf ? '#e97836' : '#94a3b8', color: '#fff', textDecoration: 'none', fontWeight: 700, pointerEvents: hasDownloadPdf ? 'auto' : 'none' }}>Download PDF</a>
+              {viewHref ? (
+                <a href={viewHref} target={!hasViewContent ? '_blank' : undefined} rel={!hasViewContent ? 'noopener noreferrer' : undefined} style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', minHeight: '44px', padding: '.7rem 1.1rem', borderRadius: '9px', background: '#17365d', color: '#fff', textDecoration: 'none', fontWeight: 700 }}>View</a>
+              ) : (
+                <span aria-disabled="true" style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', minHeight: '44px', padding: '.7rem 1.1rem', borderRadius: '9px', background: '#94a3b8', color: '#fff', fontWeight: 700, cursor: 'not-allowed' }}>View</span>
+              )}
+              {downloadHref ? (
+                <a href={downloadHref} style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', minHeight: '44px', padding: '.7rem 1.1rem', borderRadius: '9px', background: '#e97836', color: '#fff', textDecoration: 'none', fontWeight: 700 }}>Download</a>
+              ) : (
+                <span aria-disabled="true" style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', minHeight: '44px', padding: '.7rem 1.1rem', borderRadius: '9px', background: '#94a3b8', color: '#fff', fontWeight: 700, cursor: 'not-allowed' }}>Download</span>
+              )}
             </div>
-          </section>
+          </>
         )}
       </main>
       <Footer />
