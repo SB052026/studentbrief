@@ -31,7 +31,7 @@ function getSafePdfUrl(value) {
 function getSyllabusTitle(resource, fallbackTitle) {
   const source = String(resource?.exam_name || resource?.title || fallbackTitle || 'Exam').trim()
   const examName = source.replace(/\s+syllabus\b/ig, '').replace(/\s+/g, ' ').trim()
-  return \`${examName || 'Exam'} Syllabus\`
+  return `${examName || 'Exam'} Syllabus`
 }
 
 export default async function SyllabusDetailPage({ params, searchParams }) {
@@ -74,7 +74,7 @@ export default async function SyllabusDetailPage({ params, searchParams }) {
     const { data: legacySyllabus } = await supabase
       .from('syllabus')
       .select('id, title, exam_slug, exam_name, description, content, file_url, resource_type, created_at')
-      .eq('exam_slug', \`${category}__${examSlug}\`)
+      .eq('exam_slug', `${category}__${examSlug}`)
       .eq('resource_type', 'syllabus')
       .order('created_at', { ascending: false })
       .limit(1)
@@ -89,9 +89,9 @@ export default async function SyllabusDetailPage({ params, searchParams }) {
   const hasViewContent = Boolean(resource.content?.trim())
   const safePdfUrl = getSafePdfUrl(resource.file_url)
   const hasDownloadPdf = Boolean(safePdfUrl)
-  const viewHref = hasViewContent ? \`/syllabus-explorer/${category}/${id}?view=1\` : safePdfUrl
+  const viewHref = hasViewContent ? `/syllabus-explorer/${category}/${id}?view=1` : safePdfUrl
   const downloadHref = hasDownloadPdf
-    ? \`/api/syllabus/${resource.id}/download?department=${encodeURIComponent(category)}\`
+    ? `/api/syllabus/${resource.id}/download?department=${encodeURIComponent(category)}`
     : undefined
 
   return (
@@ -113,7 +113,7 @@ export default async function SyllabusDetailPage({ params, searchParams }) {
             ) : (
               <p style={{ color: '#64748b' }}>Written syllabus content has not been added yet.</p>
             )}
-            <Link href={\`/syllabus-explorer/${category}/${id}\`} style={{ display: 'inline-flex', marginTop: '1rem', color: '#17365d', fontWeight: 700, textDecoration: 'none' }}>Back to syllabus</Link>
+            <Link href={`/syllabus-explorer/${category}/${id}`} style={{ display: 'inline-flex', marginTop: '1rem', color: '#17365d', fontWeight: 700, textDecoration: 'none' }}>Back to syllabus</Link>
           </section>
         ) : (
           <>
