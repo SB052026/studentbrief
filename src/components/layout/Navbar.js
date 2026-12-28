@@ -446,7 +446,58 @@ export default function Navbar() {
 
       {searchOpen && (
         <div style={{ background: 'white', padding: '0.75rem 1rem', position: 'fixed', top: '56px', left: 0, right: 0, zIndex: 9999, boxShadow: '0 4px 20px rgba(0,0,0,0.15)' }}>
-          <div style={{ position: 'relative', display: 'block', width: '100%', maxWidth: '600px', margin: '0 auto', isolation: 'isolate' }}>
+          <style>{`
+            .sb-navbar-search-input-wrap {
+              position: relative !important;
+              display: block !important;
+              width: 100% !important;
+              height: 46px !important;
+              min-height: 46px !important;
+              max-width: 600px !important;
+              margin: 0 auto !important;
+              isolation: isolate;
+            }
+            .sb-navbar-search-input-wrap > input {
+              display: block !important;
+              width: 100% !important;
+              height: 46px !important;
+              min-height: 46px !important;
+              box-sizing: border-box !important;
+              padding: 10px 52px 10px 16px !important;
+            }
+            .sb-navbar-search-clear,
+            .sb-navbar-search-clear:hover,
+            .sb-navbar-search-clear:active,
+            .sb-navbar-search-clear:focus,
+            .sb-navbar-search-clear:focus-visible {
+              position: absolute !important;
+              right: 8px !important;
+              top: 50% !important;
+              transform: translateY(-50%) !important;
+              display: flex !important;
+              align-items: center !important;
+              justify-content: center !important;
+              width: 30px !important;
+              min-width: 30px !important;
+              max-width: 30px !important;
+              height: 30px !important;
+              min-height: 0 !important;
+              max-height: 30px !important;
+              margin: 0 !important;
+              padding: 0 !important;
+              box-sizing: border-box !important;
+              flex: 0 0 30px !important;
+              line-height: 1 !important;
+              z-index: 2 !important;
+              border: 0 !important;
+              border-radius: 50% !important;
+              background: transparent !important;
+              color: #64748b !important;
+              cursor: pointer !important;
+              transition: none !important;
+            }
+          `}</style>
+          <div className="sb-navbar-search-input-wrap">
             <input
               ref={searchInputRef}
               autoFocus
@@ -454,54 +505,36 @@ export default function Navbar() {
               onChange={e => handleSearch(e.target.value)}
               placeholder="Search jobs, results, mock tests..."
               aria-label="Search public website content"
-              style={{ width: '100%', padding: '10px 56px 10px 16px', borderRadius: '12px', border: '2px solid #1a3c8f', fontSize: '0.9rem', fontFamily: 'Poppins, sans-serif', outline: 'none', boxSizing: 'border-box' }}
+              style={{ borderRadius: '12px', border: '2px solid #1a3c8f', fontSize: '0.9rem', fontFamily: 'Poppins, sans-serif', outline: 'none' }}
             />
             <button
               type="button"
+              className="sb-navbar-search-clear"
               aria-label="Clear search"
               title="Clear search"
               aria-hidden={searchQuery.length === 0}
               tabIndex={searchQuery.length > 0 ? 0 : -1}
               onMouseDown={event => event.preventDefault()}
+              onPointerDown={event => {
+                if (event.pointerType === 'mouse') event.preventDefault()
+              }}
               onClick={() => {
                 setSearchQuery('')
+                setSearchError(false)
                 searchInputRef.current?.focus()
               }}
               style={{
-                position: 'absolute',
-                right: '8px',
-                top: '50%',
-                transform: 'translateY(-50%)',
-                width: '30px',
-                minWidth: '30px',
-                height: '30px',
-                minHeight: 0,
-                maxWidth: '30px',
-                margin: 0,
-                padding: 0,
-                flex: '0 0 30px',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                boxSizing: 'border-box',
-                zIndex: 2,
                 visibility: searchQuery.length > 0 ? 'visible' : 'hidden',
                 opacity: searchQuery.length > 0 ? 1 : 0,
                 pointerEvents: searchQuery.length > 0 ? 'auto' : 'none',
-                transition: 'none',
-                border: 0,
-                borderRadius: '50%',
-                background: 'transparent',
-                color: '#64748b',
-                cursor: 'pointer',
               }}
             >
               <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
                 <path d="M18 6 6 18M6 6l12 12" />
               </svg>
             </button>
-            {searching ? <span role="status" style={{ position: 'absolute', right: searchQuery.length > 0 ? '48px' : '12px', top: '50%', transform: 'translateY(-50%)', color: '#64748b', fontSize: '.72rem' }}>Loading</span> : null}
           </div>
+          {searching ? <div role="status" style={{ maxWidth: '600px', height: '14px', margin: '3px auto 0', textAlign: 'right', color: '#64748b', fontSize: '.72rem' }}>Loading</div> : null}
 
           {searchQuery.length >= 2 && searchLoaded && !searchError && (searchResults.length > 0 || searchCorrection) && (
             <div style={{ maxWidth: '600px', margin: '0.5rem auto 0', maxHeight: '60vh', overflowY: 'auto', borderRadius: '12px', border: '1px solid #e2e8f0' }}>
