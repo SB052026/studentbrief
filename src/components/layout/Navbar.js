@@ -1,9 +1,119 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useMemo } from 'react'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
 import { useUser } from '@/components/UserProvider'
+
+const SEARCH_SYNONYMS = {
+  'sarkari naukri': 'government job govt jobs naukri rojgar vacancy bharti सरकारी नौकरी',
+  'naukri': 'job jobs govt government sarkari rojgar vacancy नौकरी रोजगार',
+  'job': 'jobs naukri sarkari rojgar vacancy नौकरी',
+  'jobs': 'job naukri sarkari vacancy नौकरी',
+  'rojgar': 'employment job jobs naukri government रोजगार',
+  'vacancy': 'job jobs bharti naukri रिक्ति',
+  'pariksha': 'exam test परीक्षा',
+  'exam': 'pariksha test परीक्षा',
+  'result': 'results parinam natija परिणाम',
+  'parinam': 'result results natija परिणाम',
+  'admit card': 'hall ticket pravesh patra प्रवेश पत्र',
+  'pravesh patra': 'admit card hall ticket प्रवेश पत्र',
+  'answer key': 'answerkey uttar kunji उत्तर कुंजी',
+  'uttar kunji': 'answer key answerkey उत्तर कुंजी',
+  'syllabus': 'pathyakram पाठ्यक्रम',
+  'pathyakram': 'syllabus पाठ्यक्रम',
+  'mock test': 'practice test online test abhyas pariksha मॉक टेस्ट',
+  'previous year paper': 'pyq pyp previous year question paper पिछले वर्ष के प्रश्न पत्र',
+  'pyq': 'pyp previous year paper previous year question paper',
+  'live test': 'online exam live परीक्षा',
+  'नौकरी': 'job jobs govt government sarkari naukri',
+  'सरकारी नौकरी': 'government job govt jobs sarkari naukri',
+  'परीक्षा': 'exam test pariksha',
+  'परिणाम': 'result results parinam',
+  'प्रवेश पत्र': 'admit card hall ticket',
+  'उत्तर कुंजी': 'answer key answerkey',
+  'पाठ्यक्रम': 'syllabus pathyakram',
+  'मॉक टेस्ट': 'mock test practice test',
+  'पिछले वर्ष के प्रश्न पत्र': 'previous year paper pyq pyp',
+}
+
+function normalizeSearchText(value = '') {
+  return String(value)
+    .normalize('NFKC')
+    .toLocaleLowerCase()
+    .replace(/[^\\p{L}\\p{M}\\p{N}\\s]/gu, ' ')
+    .replace(/\\s+/g, ' ')
+    .trim()
+}
+
+function editDistanceWithinTwo(left, right) {
+  if (left === right) return 0
+  if (Math.abs(left.length - right.length) > 2) return 3
+
+  let previous = Array.from({ length: right.length + 1 }, (_, i) => i)
+  for (let i = 1; i <= left.length; i += 1) {
+    const current = [i]
+    let rowMinimum = i
+    for (let j = 1; j <= right.length; j += 1) {
+      const cost = left[i - 1] === right[j - 1] ? 0 : 1
+      current[j] = Math.min(
+        current[j - 1] + 1,
+        previous[j] + 1,
+        previous[j - 1] + cost
+      )
+      rowMinimum = Math.min(rowMinimum, current[j])
+    }
+    if (rowMinimum > 2) return 3
+    previous = current
+  }
+  return previous[right.length]
+}
+
+function scoreSearchItem(item, query) {
+  const title = normalizeSearchText(item.title)
+  const content = normalizeSearchText(item.search_text)
+  const aliases = normalizeSearchText(item.aliases)
+  const searchable = `${title} ${content} ${aliases}`
+  const searchableWords = new Set(searchable.split(' '))
+  const queryTokens = query.split(' ').filter(Boolean)
+  let score = 0
+
+  if (title === query) score += 140
+  else if (title.startsWith(query)) score += 115
+  else if (title.includes(query)) score += 95
+  if (content.includes(query)) score += 55
+  if (aliases.includes(query)) score += 45
+
+  const expandedTokens = new Set(queryTokens)
+  for (const [phrase, expansion] of Object.entries(SEARCH_SYNONYMS)) {
+    if (query.includes(phrase)) {
+      expansion.split(' ').forEach(token => expandedTokens.add(token))
+    }
+  }
+  queryTokens.forEach(token => {
+    const expansion = SEARCH_SYNONYMS[token]
+    if (expansion) expansion.split(' ').forEach(word => expandedTokens.add(word))
+  })
+
+  for (const token of expandedTokens) {
+    if (!token || token.length < 2) continue
+    if (searchableWords.has(token)) {
+      score += queryTokens.includes(token) ? 18 : 5
+      continue
+    }
+    if (token.length < 4) continue
+    const threshold = token.length >= 7 ? 2 : 1
+    for (const word of searchableWords) {
+      if (Math.abs(word.length - token.length) > threshold) continue
+      if (editDistanceWithinTwo(token, word) <= threshold) {
+        score += queryTokens.includes(token) ? 10 : 3
+        break
+      }
+    }
+  }
+
+  return score
+}
 
 export default function Navbar() {
   const { user, dbUser, signOut } = useUser()
@@ -11,10 +121,11 @@ export default function Navbar() {
   const [menuOpen, setMenuOpen] = useState(false)
   const [searchOpen, setSearchOpen] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
-  const [searchResults, setSearchResults] = useState([])
+  const [searchIndex, setSearchIndex] = useState([])
+  const [searchLoaded, setSearchLoaded] = useState(false)
+  const [searchError, setSearchError] = useState(false)
   const [searching, setSearching] = useState(false)
   const [siteSettings, setSiteSettings] = useState({ logo_url: '', logo_size: '38', slogan: 'Every Student Deserves to Excel' })
-
 
   async function handleStudentLogout() {
     if (loggingOut) return
@@ -22,7 +133,6 @@ export default function Navbar() {
     try { await signOut(); window.location.replace('/') }
     catch { setLoggingOut(false) }
   }
-
 
   useEffect(() => {
     async function fetchSiteSettings() {
@@ -46,38 +156,96 @@ export default function Navbar() {
     fetchSiteSettings()
   }, [])
 
-  async function handleSearch(query) {
-    // Sanitize input
-    const clean = query.replace(/[<>'"]/g, '').substring(0, 100)
+  useEffect(() => {
+    if (!searchOpen) return
+    let active = true
+
+    async function loadSearchIndex() {
+      setSearching(true)
+      setSearchLoaded(false)
+      setSearchError(false)
+      try {
+        const supabase = createClient()
+        const pageSize = 500
+        const allRows = []
+        let offset = 0
+
+        while (active) {
+          const { data, error } = await supabase
+            .from('search_index')
+            .select('id,title,type,section,search_text,aliases')
+            .order('title', { ascending: true })
+            .range(offset, offset + pageSize - 1)
+
+          if (error) throw error
+          allRows.push(...(data || []))
+          if (!data || data.length < pageSize || offset >= 9500) break
+          offset += pageSize
+        }
+
+        if (active) setSearchIndex(allRows)
+      } catch (error) {
+        if (active) setSearchError(true)
+      } finally {
+        if (active) {
+          setSearchLoaded(true)
+          setSearching(false)
+        }
+      }
+    }
+
+    loadSearchIndex()
+    return () => { active = false }
+  }, [searchOpen])
+
+  function handleSearch(query) {
+    const clean = query.replace(/[\\u0000-\\u001F\\u007F]/g, '').slice(0, 100)
     setSearchQuery(clean)
-    if (!clean || clean.length < 2) { setSearchResults([]); return }
-    setSearching(true)
-    try {
-      const supabase = createClient()
-      const { data } = await supabase.from('search_index').select('*').ilike('title', `%${clean}%`).limit(10)
-      setSearchResults(data || [])
-    } catch(e) {}
-    setSearching(false)
   }
+
+  const { searchResults, searchSuggestions } = useMemo(() => {
+    const query = normalizeSearchText(searchQuery)
+    if (query.length < 2 || !searchIndex.length) {
+      return { searchResults: [], searchSuggestions: [] }
+    }
+
+    const ranked = searchIndex
+      .map(item => ({ item, score: scoreSearchItem(item, query) }))
+      .filter(entry => entry.score > 0)
+      .sort((a, b) => b.score - a.score || String(a.item.title).localeCompare(String(b.item.title)))
+
+    const results = ranked.slice(0, 10).map(entry => entry.item)
+    const queryTokens = query.split(' ')
+    const prefixMatches = searchIndex.filter(item => {
+      const titleTokens = normalizeSearchText(item.title).split(' ')
+      return titleTokens[0]?.startsWith(queryTokens[0]) &&
+        queryTokens.every((token, index) => titleTokens[index]?.startsWith(token))
+    })
+    const suggestionSource = prefixMatches.length ? prefixMatches : results
+    const suggestions = [...new Set(suggestionSource.map(item => item.title).filter(Boolean))].slice(0, 4)
+
+    return { searchResults: results, searchSuggestions: suggestions }
+  }, [searchQuery, searchIndex])
 
   function getSearchLink(item) {
     if (item.type === 'job') return `/jobs-explorer/${item.id}`
     if (item.type === 'result') return `/results-explorer/${item.id}`
     if (item.type === 'answerkey') return `/answerkey-explorer/${item.id}`
     if (item.type === 'admitcard') return `/admitcard-explorer/${item.id}`
-    if (item.type === 'mock_test') return `/mock-test`
-    if (item.type === 'pyp') return `/pyqs`
+    if (item.type === 'mock_test') return '/mock-test'
+    if (item.type === 'pyp') return '/pyqs'
     if (item.type === 'syllabus') return '/syllabus-explorer'
+    if (item.type === 'live_test') return '/live-test'
     return '/'
   }
 
   function getTypeIcon(type) {
-    const initials = { job: 'J', result: 'R', answerkey: 'A', admitcard: 'A', syllabus: 'S', mock_test: 'M', pyp: 'P' }
+    const initials = { job: 'J', result: 'R', answerkey: 'A', admitcard: 'A', syllabus: 'S', mock_test: 'M', pyp: 'P', live_test: 'L' }
     return initials[type] || 'R'
   }
 
   function getTypeLabel(type) {
-    const labels = { job: 'Job', result: 'Result', answerkey: 'Answer Key', admitcard: 'Admit Card', syllabus: 'Syllabus', mock_test: 'Mock Test', pyp: 'PYP' }
+    const labels = { job: 'Job', result: 'Result', answerkey: 'Answer Key', admitcard: 'Admit Card', syllabus: 'Syllabus', mock_test: 'Mock Test', pyp: 'PYP', live_test: 'Live Test' }
     return labels[type] || type
   }
 
@@ -89,8 +257,6 @@ export default function Navbar() {
   return (
     <nav style={{ background: 'rgba(38,7,95,0.97)', backdropFilter: 'blur(12px)', borderBottom: '1px solid rgba(255,255,255,0.1)', position: 'sticky', top: 0, zIndex: 50 }}>
       <div style={{ maxWidth: '1200px', margin: '0 auto', padding: '0 10px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', height: '56px', boxSizing: 'border-box' }}>
-
-        {/* Logo */}
         <Link href="/" style={{ textDecoration: 'none', display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0, overflow: 'hidden' }}>
           <img src={siteSettings.logo_url || '/logo.png'} alt="StudentBrief" style={{ borderRadius: '8px', objectFit: 'cover', display: 'block', width: '36px', height: '36px', flexShrink: 0 }} />
           <div style={{ display: 'flex', flexDirection: 'column', lineHeight: 1.15, overflow: 'hidden' }}>
@@ -99,9 +265,14 @@ export default function Navbar() {
           </div>
         </Link>
 
-        {/* Right Side */}
         <div style={{ display: 'flex', alignItems: 'center', gap: '2px', flexShrink: 0 }}>
-          <button aria-label={searchOpen ? 'Close search' : 'Open search'} onClick={() => { setSearchOpen(prev => !prev); setSearchQuery(''); setSearchResults([]) }} style={{ background: 'none', border: 'none', color: 'white', width: '38px', height: '38px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+          <button aria-label={searchOpen ? 'Close search' : 'Open search'} onClick={() => {
+            setSearchOpen(prev => !prev)
+            setSearchQuery('')
+            setSearchIndex([])
+            setSearchLoaded(false)
+            setSearchError(false)
+          }} style={{ background: 'none', border: 'none', color: 'white', width: '38px', height: '38px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
             <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="11" cy="11" r="7" /><path d="m20 20-4-4" /></svg>
           </button>
           <button onClick={() => setMenuOpen(!menuOpen)} style={{ background: 'rgba(255,255,255,0.1)', border: '1px solid rgba(255,255,255,0.2)', color: 'white', width: '40px', height: '40px', borderRadius: '10px', cursor: 'pointer', fontSize: '1.1rem', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
@@ -110,33 +281,56 @@ export default function Navbar() {
         </div>
       </div>
 
-      {/* Search Bar */}
       {searchOpen && (
         <div style={{ background: 'white', padding: '0.75rem 1rem', position: 'fixed', top: '56px', left: 0, right: 0, zIndex: 9999, boxShadow: '0 4px 20px rgba(0,0,0,0.15)' }}>
           <div style={{ position: 'relative', maxWidth: '600px', margin: '0 auto' }}>
-            <input autoFocus value={searchQuery} onChange={e => handleSearch(e.target.value)} placeholder="Search jobs, results, mock tests..." style={{ width: '100%', padding: '10px 40px 10px 16px', borderRadius: '12px', border: '2px solid #1a3c8f', fontSize: '0.9rem', fontFamily: 'Poppins, sans-serif', outline: 'none', boxSizing: 'border-box' }} />
-            {searching ? <span style={{ position: 'absolute', right: '12px', top: '50%', transform: 'translateY(-50%)', color: '#64748b', fontSize: '.72rem' }}>Searching</span> : null}
+            <input
+              autoFocus
+              value={searchQuery}
+              onChange={e => handleSearch(e.target.value)}
+              placeholder="Search jobs, results, mock tests..."
+              aria-label="Search public website content"
+              style={{ width: '100%', padding: '10px 40px 10px 16px', borderRadius: '12px', border: '2px solid #1a3c8f', fontSize: '0.9rem', fontFamily: 'Poppins, sans-serif', outline: 'none', boxSizing: 'border-box' }}
+            />
+            {searching ? <span role="status" style={{ position: 'absolute', right: '12px', top: '50%', transform: 'translateY(-50%)', color: '#64748b', fontSize: '.72rem' }}>Loading</span> : null}
           </div>
-          {searchResults.length > 0 && (
+
+          {searchQuery.length >= 2 && searchLoaded && !searchError && searchSuggestions.length > 0 && (
+            <div style={{ maxWidth: '600px', margin: '0.5rem auto 0', padding: '8px 12px', borderRadius: '12px', border: '1px solid #e2e8f0', background: '#f8fafc' }}>
+              <p style={{ margin: '0 0 6px', fontSize: '0.68rem', fontWeight: 700, color: '#64748b' }}>SUGGESTED SEARCHES</p>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
+                {searchSuggestions.map((suggestion, index) => (
+                  <button key={`${suggestion}-${index}`} type="button" onClick={() => handleSearch(suggestion)} style={{ border: '1px solid #dbe3ef', borderRadius: '999px', padding: '6px 10px', background: 'white', color: '#1e3a8a', fontSize: '0.75rem', cursor: 'pointer' }}>
+                    {suggestion}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {searchQuery.length >= 2 && searchLoaded && !searchError && searchResults.length > 0 && (
             <div style={{ maxWidth: '600px', margin: '0.5rem auto 0', maxHeight: '60vh', overflowY: 'auto', borderRadius: '12px', border: '1px solid #e2e8f0' }}>
               {searchResults.map((item, i) => (
-                <Link key={i} href={getSearchLink(item)} onClick={() => { setSearchOpen(false); setSearchQuery(''); setSearchResults([]) }} style={{ textDecoration: 'none', display: 'flex', alignItems: 'center', gap: '12px', padding: '10px 16px', borderBottom: '1px solid #f1f5f9', background: 'white' }}>
+                <Link key={`${item.type}-${item.id}-${i}`} href={getSearchLink(item)} onClick={() => { setSearchOpen(false); setSearchQuery(''); setSearchIndex([]); setSearchLoaded(false) }} style={{ textDecoration: 'none', display: 'flex', alignItems: 'center', gap: '12px', padding: '10px 16px', borderBottom: '1px solid #f1f5f9', background: 'white' }}>
                   <span style={{ fontSize: '1.2rem', flexShrink: 0 }}>{getTypeIcon(item.type)}</span>
                   <div style={{ flex: 1, minWidth: 0 }}>
-                    <p style={{ fontSize: '0.85rem', fontWeight: 600, color: '#1e293b', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{item.title}</p>
-                    <p style={{ fontSize: '0.7rem', color: '#94a3b8' }}>{getTypeLabel(item.type)}</p>
+                    <p style={{ margin: 0, fontSize: '0.85rem', fontWeight: 600, color: '#1e293b', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{item.title}</p>
+                    <p style={{ margin: '3px 0 0', fontSize: '0.7rem', color: '#94a3b8' }}>{getTypeLabel(item.type)}</p>
                   </div>
                 </Link>
               ))}
             </div>
           )}
-          {searchQuery.length >= 2 && searchResults.length === 0 && !searching && (
+
+          {searchQuery.length >= 2 && searchLoaded && searchError && (
+            <div role="status" style={{ maxWidth: '600px', margin: '0.5rem auto 0', padding: '1rem', textAlign: 'center', color: '#b45309', fontSize: '0.85rem' }}>Search abhi load nahi ho paya. Dobara try karein.</div>
+          )}
+          {searchQuery.length >= 2 && searchLoaded && !searchError && searchResults.length === 0 && (
             <div style={{ maxWidth: '600px', margin: '0.5rem auto 0', padding: '1rem', textAlign: 'center', color: '#94a3b8', fontSize: '0.85rem', background: 'white', borderRadius: '12px', border: '1px solid #e2e8f0' }}>Koi result nahi mila</div>
           )}
         </div>
       )}
 
-      {/* Menu */}
       {menuOpen && (
         <div style={{ background: 'rgba(38,7,95,0.98)', backdropFilter: 'blur(10px)', padding: '0.75rem 1rem 1rem', display: 'flex', flexDirection: 'column', gap: '0.25rem', borderTop: '1px solid rgba(255,255,255,0.1)', position: 'fixed', top: '56px', left: 0, right: 0, zIndex: 9999, maxHeight: '80vh', overflowY: 'auto' }}>
           <Link href="/" onClick={() => setMenuOpen(false)} style={menuLink}>Home</Link>
@@ -153,8 +347,6 @@ export default function Navbar() {
           <Link href="/contact" onClick={() => setMenuOpen(false)} style={menuLink}>Contact Us</Link>
         </div>
       )}
-
-
     </nav>
   )
 }
