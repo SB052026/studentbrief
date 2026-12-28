@@ -15,10 +15,10 @@ export default function AdminCategoriesPage() {
 
   const tables = { job: 'job_categories', result: 'result_categories', answerkey: 'answerkey_categories', admitcard: 'admitcard_categories' }
   const tabs = [
-    { key: 'job', label: '💼 Jobs' },
-    { key: 'result', label: '📋 Results' },
-    { key: 'answerkey', label: '📝 Answer Keys' },
-    { key: 'admitcard', label: '🎫 Admit Cards' },
+    { key: 'job', label: ' Jobs' },
+    { key: 'result', label: ' Results' },
+    { key: 'answerkey', label: ' Answer Keys' },
+    { key: 'admitcard', label: ' Admit Cards' },
   ]
 
   async function fetchAll() {
@@ -46,7 +46,7 @@ export default function AdminCategoriesPage() {
     setSaving(true)
     const supabase = createClient()
     const slug = form.slug || form.name.toLowerCase().replace(/\s+/g, '-')
-    const d = { name: form.name, slug, icon: form.icon || '📋' }
+    const d = { name: form.name, slug, icon: form.icon || '' }
     if (editId) await supabase.from(tables[activeTab]).update(d).eq('id', editId)
     else await supabase.from(tables[activeTab]).insert(d)
     await fetchAll()
@@ -69,7 +69,7 @@ export default function AdminCategoriesPage() {
   return (
     <div>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
-        <h1 style={pageTitle}>📁 Categories</h1>
+        <h1 style={pageTitle}> Categories</h1>
         <button onClick={() => { resetForm(); setShowForm(true) }} style={{ background: '#f97316', color: 'white', border: 'none', padding: '8px 16px', borderRadius: '10px', cursor: 'pointer', fontSize: '0.8rem', fontWeight: 700, fontFamily: 'Poppins, sans-serif' }}>+ New</button>
       </div>
 
@@ -89,7 +89,7 @@ export default function AdminCategoriesPage() {
           <label style={labelStyle}>Slug (auto-generate hoga)</label>
           <input style={inputStyle} value={form.slug} onChange={e => setForm(p => ({ ...p, slug: e.target.value }))} placeholder="e.g. railway-jobs" />
           <label style={labelStyle}>Icon (Emoji)</label>
-          <input style={inputStyle} value={form.icon} onChange={e => setForm(p => ({ ...p, icon: e.target.value }))} placeholder="e.g. 🚂" />
+          <input style={inputStyle} value={form.icon?.replace(/[\p{Extended_Pictographic}\p{Regional_Indicator}\uFE0F\u200D]/gu, '') || ''} onChange={e => setForm(p => ({ ...p, icon: e.target.value.replace(/[\p{Extended_Pictographic}\p{Regional_Indicator}\uFE0F\u200D]/gu, '') }))} placeholder="Optional text label" />
           <div style={{ display: 'flex', gap: '0.75rem' }}>
             <button onClick={handleSave} disabled={saving} style={{ ...btnPrimary, flex: 1 }}>{saving ? 'Saving...' : editId ? 'Update' : 'Save'}</button>
             <button onClick={resetForm} style={{ ...btnSecondary, flex: 1 }}>Cancel</button>
@@ -102,7 +102,7 @@ export default function AdminCategoriesPage() {
           {data[activeTab].map(item => (
             <div key={item.id} style={{ background: 'white', borderRadius: '12px', padding: '1rem', boxShadow: '0 2px 8px rgba(0,0,0,0.06)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '1rem' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                <span style={{ fontSize: '1.5rem' }}>{item.icon}</span>
+                <span aria-hidden="true" style={{ fontSize: '1rem', fontWeight: 800 }}>{item.name?.trim()?.slice(0, 1)?.toUpperCase() || 'C'}</span>
                 <div>
                   <p style={{ fontWeight: 700, color: '#1e293b', fontSize: '0.88rem' }}>{item.name}</p>
                   <p style={{ fontSize: '0.7rem', color: '#94a3b8' }}>{item.slug}</p>
@@ -115,7 +115,7 @@ export default function AdminCategoriesPage() {
             </div>
           ))}
         </div>
-      ) : <div style={emptyState}><p style={{ fontSize: '2rem' }}>📁</p><p>Koi category nahi</p></div>}
+      ) : <div style={emptyState}><p style={{ fontSize: '2rem' }}></p><p>Koi category nahi</p></div>}
     </div>
   )
 }

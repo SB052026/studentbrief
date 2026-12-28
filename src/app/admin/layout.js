@@ -5,24 +5,24 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 
 const links = [
-  { href: '/sb-control-7f3c9a2e/panel', label: '📊 Dashboard' },
-  { href: '/sb-control-7f3c9a2e/panel/categories', label: '📁 Categories' },
-  { href: '/sb-control-7f3c9a2e/panel/jobs', label: '💼 Jobs' },
-  { href: '/sb-control-7f3c9a2e/panel/results', label: '📋 Results' },
-  { href: '/sb-control-7f3c9a2e/panel/answerkeys', label: '📝 Answer Keys' },
-  { href: '/sb-control-7f3c9a2e/panel/admitcards', label: '🎫 Admit Cards' },
-  { href: '/sb-control-7f3c9a2e/panel/mock-test', label: '🧪 Mock Test' },
-  { href: '/sb-control-7f3c9a2e/panel/live-test', label: '⏱️ Live Test Schedule' },
-  { href: '/sb-control-7f3c9a2e/panel/mock-categories', label: '📁 Mock Categories' },
-  { href: '/sb-control-7f3c9a2e/panel/pyp', label: '📄 PYP' },
-  { href: '/sb-control-7f3c9a2e/panel/syllabus', label: '📚 Syllabus' },
-  { href: '/sb-control-7f3c9a2e/panel/subjects', label: '🎯 Subject Mock' },
-  { href: '/sb-control-7f3c9a2e/panel/analytics', label: '📊 Analytics' },
-  { href: '/sb-control-7f3c9a2e/panel/contacts', label: '📞 Contacts' },
-  { href: '/sb-control-7f3c9a2e/panel/faqs', label: '❓ FAQs' },
-  { href: '/sb-control-7f3c9a2e/panel/careers', label: '🚀 Careers' },
-  { href: '/sb-control-7f3c9a2e/panel/articles', label: '📰 Articles' },
-  { href: '/sb-control-7f3c9a2e/panel/settings', label: '⚙️ Settings' },
+  { href: '/sb-control-7f3c9a2e/panel', label: ' Dashboard' },
+  { href: '/sb-control-7f3c9a2e/panel/categories', label: ' Categories' },
+  { href: '/sb-control-7f3c9a2e/panel/jobs', label: ' Jobs' },
+  { href: '/sb-control-7f3c9a2e/panel/results', label: ' Results' },
+  { href: '/sb-control-7f3c9a2e/panel/answerkeys', label: ' Answer Keys' },
+  { href: '/sb-control-7f3c9a2e/panel/admitcards', label: ' Admit Cards' },
+  { href: '/sb-control-7f3c9a2e/panel/mock-test', label: ' Mock Test' },
+  { href: '/sb-control-7f3c9a2e/panel/live-test', label: ' Live Test Schedule' },
+  { href: '/sb-control-7f3c9a2e/panel/mock-categories', label: ' Mock Categories' },
+  { href: '/sb-control-7f3c9a2e/panel/pyp', label: ' PYP' },
+  { href: '/sb-control-7f3c9a2e/panel/syllabus', label: ' Syllabus' },
+  { href: '/sb-control-7f3c9a2e/panel/subjects', label: ' Subject Mock' },
+  { href: '/sb-control-7f3c9a2e/panel/analytics', label: ' Analytics' },
+  { href: '/sb-control-7f3c9a2e/panel/contacts', label: ' Contacts' },
+  { href: '/sb-control-7f3c9a2e/panel/faqs', label: ' FAQs' },
+  { href: '/sb-control-7f3c9a2e/panel/careers', label: ' Careers' },
+  { href: '/sb-control-7f3c9a2e/panel/articles', label: ' Articles' },
+  { href: '/sb-control-7f3c9a2e/panel/settings', label: ' Settings' },
 ]
 
 export default function AdminLayout({ children }) {
@@ -54,7 +54,7 @@ export default function AdminLayout({ children }) {
         </Link>
         <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
           <button onClick={handleLogout} disabled={loggingOut} style={{ background: 'rgba(239,68,68,0.15)', border: '1px solid rgba(239,68,68,0.35)', color: '#fecaca', padding: '6px 12px', borderRadius: '8px', cursor: loggingOut ? 'wait' : 'pointer', fontSize: '0.75rem', fontWeight: 700 }}>
-            {loggingOut ? 'Signing out…' : '🚪 Logout'}
+            {loggingOut ? 'Signing out…' : ' Logout'}
           </button>
           <button aria-label="Toggle navigation" aria-expanded={menuOpen} onClick={() => setMenuOpen(!menuOpen)} style={{ background: 'rgba(255,255,255,0.1)', border: '1px solid rgba(255,255,255,0.2)', color: 'white', width: '38px', height: '38px', borderRadius: '10px', cursor: 'pointer', fontSize: '1.1rem' }}>
             {menuOpen ? '✕' : '☰'}

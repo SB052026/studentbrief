@@ -143,82 +143,28 @@ body {
   100% { transform: rotate(360deg); }
 }
 
-/* ================================
-   GLOBAL CARD TEXT FIX
-================================ */
-.home-card,
-.card,
-[class*="card"],
-section a > div,
-section > div > div,
-.category-box,
-.category-card,
-.category-item,
-[data-category-card],
-.item-card {
-  min-width: 0;
-  max-width: 100%;
-  overflow: hidden;
-  word-wrap: break-word;
-  overflow-wrap: anywhere;
+/* Scoped card sizing. Avoid broad [class*="card"] rules that distort unrelated layouts. */
+.home-cards-grid,
+.sb-category-grid,
+.sb-resource-list,
+.assessment-flow-grid,
+.assessment-level-grid {
+  align-items: stretch;
 }
 
-.home-card h3,
-.home-card p,
-.category-card h3,
-.category-card p,
-.category-box h3,
-.category-box p,
-.category-item h3,
-.category-item p,
-section a h3,
-section a p,
-section a span,
-.card-title,
-.card-text,
-.category-name,
-.category-description,
-.item-title,
-.item-description {
-  max-width: 100%;
-  overflow-wrap: anywhere;
-  word-break: break-word;
-  white-space: normal;
-  line-height: 1.3;
-}
-
-.home-card h3,
-.category-card h3,
-.category-box h3,
-.card-title,
-.item-title {
-  font-size: clamp(0.7rem, 2vw, 0.95rem);
-}
-
-.home-card p,
-.category-card p,
-.category-box p,
-.card-text,
-.item-description {
-  font-size: clamp(0.58rem, 1.7vw, 0.75rem);
-}
-
-.home-card,
-.category-box,
-.category-card,
-.item-card {
+.home-cards-grid > a,
+.sb-category-grid > a,
+.assessment-flow-grid > a {
   display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-  width: 100%;
+  min-width: 0;
 }
 
-.home-card > *,
-.category-card > *,
-.category-box > *,
-.item-card > * {
+.home-card,
+.sb-category-card,
+.sb-resource-row,
+.assessment-flow-card {
+  box-sizing: border-box;
+  min-width: 0;
   max-width: 100%;
 }
 
@@ -765,14 +711,12 @@ button, a, input, select, textarea {
 .sb-category-card:hover { border-color: #b8c7d8; box-shadow: 0 8px 20px rgba(20,43,73,.08); transform: translateY(-2px); }
 .sb-category-card-icon { display: grid; place-items: center; width: 42px; height: 42px; flex: 0 0 42px; border-radius: 10px; background: #eef2f7; font-size: 20px; }
 .sb-category-card-name { font-size: 15px; line-height: 1.35; font-weight: 700; overflow-wrap: anywhere; }
-.sb-category-card-arrow { margin-left: auto; color: #8a9aad; font-size: 18px; }
 .sb-resource-list { display: grid; gap: 10px; }
 .sb-resource-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px 18px; background: #fff; border: 1px solid var(--sb-line); border-radius: 10px; color: var(--sb-ink); text-decoration: none; box-shadow: 0 2px 7px rgba(20,43,73,.03); transition: border-color .18s, box-shadow .18s; }
 .sb-resource-row:hover { border-color: #b8c7d8; box-shadow: 0 6px 16px rgba(20,43,73,.07); }
 .sb-resource-row-copy { min-width: 0; display: grid; gap: 5px; }
 .sb-resource-row-copy strong { font-size: 14px; line-height: 1.45; font-weight: 650; }
 .sb-resource-row-copy small { font-size: 12px; color: var(--sb-orange); }
-.sb-resource-row-arrow { flex: 0 0 auto; color: #8494a8; font-size: 18px; }
 .sb-empty-state { padding: 48px 18px; text-align: center; color: #7b8b9e; background: #fff; border: 1px solid var(--sb-line); border-radius: 12px; }
 @media (max-width: 900px) { .sb-category-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 640px) {
@@ -784,7 +728,6 @@ button, a, input, select, textarea {
   .sb-category-card { min-height: 90px; padding: 13px 11px 17px; gap: 9px; }
   .sb-category-card-icon { display: none; }
   .sb-category-card-name { font-size: 13px; }
-  .sb-category-card-arrow { font-size: 15px; }
   .sb-resource-row { padding: 13px 12px; }
   .sb-resource-row-copy strong { font-size: 13px; }
 }
@@ -1038,7 +981,6 @@ button, a, input, select, textarea {
 .assessment-flow-copy { flex: 1; min-width: 0; }
 .assessment-flow-copy strong { display: block; color: #26075F; font-size: .94rem; line-height: 1.35; overflow-wrap: anywhere; }
 .assessment-flow-copy small { display: block; margin-top: 4px; color: #64748b; font-size: .78rem; line-height: 1.45; }
-.assessment-flow-arrow { color: #F4640B; font-size: 1.25rem; font-weight: 800; }
 .assessment-options { margin-top: 8px; }
 .assessment-options h2 { margin: 0 0 13px; color: #26075F; font-size: 1.05rem; }
 .assessment-level-grid { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 12px; }
@@ -1105,4 +1047,52 @@ button, a, input, select, textarea {
   background: #e97836 !important;
   color: #fff !important;
   padding: 7px 13px !important;
+}
+
+
+/* Consistent card rhythm and alignment across breakpoints. */
+.home-cards-grid .home-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
+  width: 100%;
+  height: 100%;
+  min-height: 184px;
+  text-align: left;
+  box-sizing: border-box;
+}
+.home-cards-grid .home-card > h3,
+.home-cards-grid .home-card > p,
+.home-cards-grid .home-card > .badge {
+  width: 100%;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.home-cards-grid .home-card > p {
+  flex: 1 1 auto;
+}
+.home-cards-grid .home-card > .badge {
+  width: fit-content;
+  margin-top: auto;
+  align-self: flex-start;
+}
+.sb-category-grid > a,
+.assessment-flow-grid > a {
+  height: 100%;
+}
+.sb-category-card,
+.assessment-flow-card {
+  height: 100%;
+  min-height: 96px;
+  align-items: center;
+}
+.sb-resource-row {
+  min-height: 76px;
+  align-items: center;
+}
+.sb-category-card-arrow,
+.sb-resource-row-arrow,
+.assessment-flow-arrow {
+  display: none !important;
 }

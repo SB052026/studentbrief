@@ -213,7 +213,7 @@ export default function AdminSubjectsPage() {
     if (!form.name) return alert('Name zaroori hai!')
     setSaving(true)
     const supabase = createClient()
-    const d = { name: form.name, icon: form.icon || '📚', color: form.color }
+    const d = { name: form.name, icon: form.icon || '', color: form.color }
     if (editId) await supabase.from('mock_subjects').update(d).eq('id', editId)
     else await supabase.from('mock_subjects').insert(d)
     await fetchAll()
@@ -234,7 +234,7 @@ export default function AdminSubjectsPage() {
   }
 
   const tabs = [
-    { key: 'subjects', label: '📚 Subjects' },
+    { key: 'subjects', label: ' Subjects' },
   ]
 
   const tableMap = { subjects: 'mock_subjects' }
@@ -243,7 +243,7 @@ export default function AdminSubjectsPage() {
   return (
     <div>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
-        <h1 style={pageTitle}>🎯 Subject Mock</h1>
+        <h1 style={pageTitle}> Subject Mock</h1>
         <button onClick={() => { resetForm(); setShowForm(true) }} style={{ background: '#f97316', color: 'white', border: 'none', padding: '8px 16px', borderRadius: '10px', cursor: 'pointer', fontSize: '0.8rem', fontWeight: 700, fontFamily: 'Poppins, sans-serif' }}>+ New</button>
       </div>
 
@@ -264,7 +264,7 @@ export default function AdminSubjectsPage() {
           <label style={labelStyle}>Name *</label>
           <input style={inputStyle} value={form.name} onChange={e => setForm(p => ({ ...p, name: e.target.value }))} placeholder="Name likhein..." />
           <label style={labelStyle}>Icon (Emoji)</label>
-          <input style={inputStyle} value={form.icon} onChange={e => setForm(p => ({ ...p, icon: e.target.value }))} placeholder="e.g. 📚" />
+          <input style={inputStyle} value={form.icon?.replace(/[\p{Extended_Pictographic}\p{Regional_Indicator}\uFE0F\u200D]/gu, '') || ''} onChange={e => setForm(p => ({ ...p, icon: e.target.value.replace(/[\p{Extended_Pictographic}\p{Regional_Indicator}\uFE0F\u200D]/gu, '') }))} placeholder="Optional text label" />
           <label style={labelStyle}>Color</label>
           <input style={{ ...inputStyle, padding: '6px', height: '44px' }} type="color" value={form.color} onChange={e => setForm(p => ({ ...p, color: e.target.value }))} />
           <div style={{ display: 'flex', gap: '0.75rem' }}>
@@ -279,13 +279,13 @@ export default function AdminSubjectsPage() {
           {currentData.map(item => (
             <div key={item.id} style={{ background: 'white', borderRadius: '12px', padding: '1rem', boxShadow: '0 2px 8px rgba(0,0,0,0.06)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '1rem' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                <span style={{ fontSize: '1.5rem' }}>{item.icon}</span>
+                <span aria-hidden="true" style={{ fontSize: '1rem', fontWeight: 800 }}>{item.name?.trim()?.slice(0, 1)?.toUpperCase() || 'S'}</span>
                 <div>
                   <p style={{ fontWeight: 700, color: '#1e293b', fontSize: '0.88rem' }}>{item.name}</p>
                   <p style={{ fontSize: '0.7rem', color: '#94a3b8' }}>
-                    {item.mock_subjects?.name && `${item.mock_subjects.name} → `}
-                    {item.mock_topics?.name && `${item.mock_topics.name} → `}
-                    {item.mock_sections?.name && `${item.mock_sections.name} → `}
+                    {item.mock_subjects?.name && `${item.mock_subjects.name}  `}
+                    {item.mock_topics?.name && `${item.mock_topics.name}  `}
+                    {item.mock_sections?.name && `${item.mock_sections.name}  `}
                     {item.name}
                   </p>
                 </div>
@@ -297,18 +297,18 @@ export default function AdminSubjectsPage() {
             </div>
           ))}
         </div>
-      ) : <div style={emptyState}><p style={{ fontSize: '2rem' }}>📚</p><p>Koi data nahi</p></div>}
+      ) : <div style={emptyState}><p style={{ fontSize: '2rem' }}></p><p>Koi data nahi</p></div>}
     {/* Questions View */}
     {selectedTest && (
       <div style={{ marginTop: '2rem' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
           <div>
-            <button onClick={() => { setSelectedTest(null); setQuestions([]) }} style={{ background: 'none', border: 'none', color: '#1a3c8f', cursor: 'pointer', fontWeight: 700, fontFamily: 'Poppins, sans-serif', fontSize: '0.85rem' }}>← Back</button>
+            <button onClick={() => { setSelectedTest(null); setQuestions([]) }} style={{ background: 'none', border: 'none', color: '#1a3c8f', cursor: 'pointer', fontWeight: 700, fontFamily: 'Poppins, sans-serif', fontSize: '0.85rem' }}> Back</button>
             <h2 style={{ fontSize: '1.1rem', fontWeight: 900, color: '#1a3c8f', marginBottom: 0 }}>{selectedTest.title}</h2>
           </div>
           <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
             <label style={{ background: '#16a34a', color: 'white', border: 'none', padding: '8px 14px', borderRadius: '10px', cursor: 'pointer', fontSize: '0.78rem', fontWeight: 700, fontFamily: 'Poppins, sans-serif' }}>
-              📊 CSV Upload
+               CSV Upload
               <input type="file" accept=".csv" onChange={handleCSVUpload} style={{ display: 'none' }} />
             </label>
             <button onClick={() => setShowQForm(true)} style={{ background: '#f97316', color: 'white', border: 'none', padding: '8px 16px', borderRadius: '10px', cursor: 'pointer', fontSize: '0.8rem', fontWeight: 700, fontFamily: 'Poppins, sans-serif' }}>+ Question</button>
@@ -322,7 +322,7 @@ export default function AdminSubjectsPage() {
             <label style={labelStyle}>Question</label>
             <textarea style={{ ...inputStyle, height: '70px', resize: 'vertical' }} value={qForm.question} onChange={e => setQForm(p => ({ ...p, question: e.target.value }))} placeholder="Question text (ya sirf image upload karo)" />
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '0.6rem' }}>
-              <label style={{ fontSize: '0.7rem', color: '#64748b', fontWeight: 600 }}>🖼️ Question Image:</label>
+              <label style={{ fontSize: '0.7rem', color: '#64748b', fontWeight: 600 }}> Question Image:</label>
               <input type="file" accept={PUBLIC_IMAGE_ACCEPT} onChange={e => uploadImage(e.target.files[0], 'question_image')} style={{ fontSize: '0.7rem' }} />
               {qForm.question_image && <img src={qForm.question_image} alt="Q" style={{ width: '40px', height: '40px', objectFit: 'cover', borderRadius: '6px' }} />}
             </div>
@@ -332,7 +332,7 @@ export default function AdminSubjectsPage() {
                 <label style={labelStyle}>Option {opt.toUpperCase()}</label>
                 <input style={inputStyle} value={qForm[`option_${opt}`]} onChange={e => setQForm(p => ({ ...p, [`option_${opt}`]: e.target.value }))} placeholder={`Option ${opt.toUpperCase()} text`} />
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '0.6rem' }}>
-                  <label style={{ fontSize: '0.7rem', color: '#64748b', fontWeight: 600 }}>🖼️ Option {opt.toUpperCase()} Image:</label>
+                  <label style={{ fontSize: '0.7rem', color: '#64748b', fontWeight: 600 }}> Option {opt.toUpperCase()} Image:</label>
                   <input type="file" accept={PUBLIC_IMAGE_ACCEPT} onChange={e => uploadImage(e.target.files[0], `option_${opt}_image`)} style={{ fontSize: '0.7rem' }} />
                   {qForm[`option_${opt}_image`] && <img src={qForm[`option_${opt}_image`]} alt={opt} style={{ width: '40px', height: '40px', objectFit: 'cover', borderRadius: '6px' }} />}
                 </div>
@@ -347,7 +347,7 @@ export default function AdminSubjectsPage() {
             <label style={labelStyle}>Explanation</label>
             <textarea style={{ ...inputStyle, height: '60px', resize: 'vertical' }} value={qForm.explanation} onChange={e => setQForm(p => ({ ...p, explanation: e.target.value }))} />
 
-            {uploading && <p style={{ fontSize: '0.72rem', color: '#1a3c8f', fontWeight: 600, marginBottom: '0.5rem' }}>⏳ Image upload ho rahi hai...</p>}
+            {uploading && <p style={{ fontSize: '0.72rem', color: '#1a3c8f', fontWeight: 600, marginBottom: '0.5rem' }}> Image upload ho rahi hai...</p>}
 
             <div style={{ display: 'flex', gap: '0.75rem' }}>
               <button onClick={handleSaveQuestion} disabled={qSaving || uploading} style={{ ...btnPrimary, flex: 1 }}>{qSaving ? 'Saving...' : 'Save'}</button>
@@ -379,7 +379,7 @@ export default function AdminSubjectsPage() {
     {/* Subject Mock Tests Section */}
     <div style={{ marginTop: '2rem' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
-        <h2 style={{ fontSize: '1.1rem', fontWeight: 900, color: '#1a3c8f' }}>🧪 Subject Mock Tests</h2>
+        <h2 style={{ fontSize: '1.1rem', fontWeight: 900, color: '#1a3c8f' }}> Subject Mock Tests</h2>
         <div style={{ display: 'flex', gap: '0.5rem' }}>
           <button onClick={() => { setShowTestSection(!showTestSection); if(!showTestSection) fetchTests() }} style={{ background: '#dbeafe', color: '#1e40af', border: 'none', padding: '8px 14px', borderRadius: '10px', cursor: 'pointer', fontSize: '0.78rem', fontWeight: 700, fontFamily: 'Poppins, sans-serif' }}>
             {showTestSection ? 'Hide Tests' : 'Show Tests'}
@@ -393,31 +393,31 @@ export default function AdminSubjectsPage() {
           {showTestForm && (
             <div style={{ background: 'white', borderRadius: '12px', padding: '1.25rem', boxShadow: '0 2px 8px rgba(0,0,0,0.06)', marginBottom: '1rem' }}>
               <h3 style={{ fontWeight: 800, color: '#1a3c8f', marginBottom: '1rem', fontSize: '0.95rem' }}>{testEditId ? 'Edit Test' : 'Naya Subject Mock Test'}</h3>
-              <label style={labelStyle}>📝 Test Title *</label>
+              <label style={labelStyle}> Test Title *</label>
               <input style={inputStyle} value={testForm.title} onChange={e => setTestForm(p => ({ ...p, title: e.target.value }))} placeholder="e.g. GS History Test 1" />
-              <label style={labelStyle}>📚 Subject</label>
+              <label style={labelStyle}> Subject</label>
               <select style={inputStyle} value={testForm.subject_id} onChange={e => setTestForm(p => ({ ...p, subject_id: e.target.value, topic_id: '' }))}>
                 <option value="">Subject Select Karo</option>
-                {subjects.map(s => <option key={s.id} value={s.id}>{s.icon} {s.name}</option>)}
+                {subjects.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
               </select>
-              <label style={labelStyle}>📖 Topic (for performance analysis)</label>
+              <label style={labelStyle}> Topic (for performance analysis)</label>
               <select style={inputStyle} value={testForm.topic_id} onChange={e => setTestForm(p => ({ ...p, topic_id: e.target.value }))}>
                 <option value="">Topic not mapped</option>
                 {topics.filter(topic => !testForm.subject_id || topic.subject_id === testForm.subject_id).map(topic => <option key={topic.id} value={topic.id}>{topic.name}</option>)}
               </select>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem' }}>
                 <div>
-                  <label style={labelStyle}>⏱️ Duration (min)</label>
+                  <label style={labelStyle}> Duration (min)</label>
                   <input style={inputStyle} type="number" value={testForm.duration_minutes} onChange={e => setTestForm(p => ({ ...p, duration_minutes: e.target.value }))} />
                 </div>
                 <div>
-                  <label style={labelStyle}>❓ Questions</label>
+                  <label style={labelStyle}> Questions</label>
                   <input style={inputStyle} type="number" value={testForm.total_questions} onChange={e => setTestForm(p => ({ ...p, total_questions: e.target.value }))} />
                 </div>
               </div>
-              <label style={labelStyle}>🏆 Total Marks</label>
+              <label style={labelStyle}> Total Marks</label>
               <input style={inputStyle} type="number" value={testForm.total_marks} onChange={e => setTestForm(p => ({ ...p, total_marks: e.target.value }))} placeholder="100" />
-              <label style={labelStyle}>🖼️ Test Logo (Optional)</label>
+              <label style={labelStyle}> Test Logo (Optional)</label>
               <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '0.6rem' }}>
                 <input type="file" accept={PUBLIC_IMAGE_ACCEPT} style={{ flex: 1, fontSize: '0.78rem' }}
                   onChange={async e => {
@@ -432,7 +432,7 @@ export default function AdminSubjectsPage() {
                 />
                 {testForm.logo_url && <img src={testForm.logo_url} alt="logo" style={{ width: '40px', height: '40px', borderRadius: '8px', objectFit: 'cover' }} />}
               </div>
-              <label style={labelStyle}>📄 PDF Link (Optional)</label>
+              <label style={labelStyle}> PDF Link (Optional)</label>
               <input style={inputStyle} value={testForm.pdf_url} onChange={e => setTestForm(p => ({ ...p, pdf_url: e.target.value }))} placeholder="https://..." />
               <div style={{ display: 'flex', gap: '0.75rem' }}>
                 <button onClick={handleSaveTest} disabled={testSaving} style={{ ...btnPrimary, flex: 1 }}>{testSaving ? 'Saving...' : testEditId ? 'Update' : 'Save'}</button>

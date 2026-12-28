@@ -28,7 +28,7 @@ export default async function JobsExplorerPage() {
     <div className="page-wrapper">
       <Navbar />
       <main className="sb-page-container">
-        <ExplorerHeading title="💼 Latest Jobs" subtitle="Select an update to view full details" />
+        <ExplorerHeading title=" Latest Jobs" subtitle="Select an update to view full details" />
         <ResourceList items={items || []} getHref={(item) => "/jobs-explorer/" + item.id} getMeta={(item) => item.job_categories?.name || 'Job'} getDates={(item) => ({ startDate: formatDate(item.published_date), lastDate: formatDate(item.last_date) })} emptyLabel="No updates found" />
       </main>
       <Footer />

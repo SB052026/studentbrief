@@ -27,9 +27,9 @@ export default async function JobCategoryPage({ params }) {
       <main className="flex-1 max-w-7xl mx-auto w-full px-4 py-10">
         <div className="flex items-center gap-2 mb-6">
           <Link href="/jobs" className="text-blue-600 hover:underline text-sm">Jobs</Link>
-          <span className="text-gray-400">→</span>
+          <span className="text-gray-400"></span>
           <span className="text-sm font-medium text-gray-700">
-            {categoryData?.icon} {categoryData?.name}
+            {categoryData?.name}
           </span>
         </div>
         <h1 className="section-title mb-6">{categoryData?.name}</h1>
@@ -45,9 +45,9 @@ export default async function JobCategoryPage({ params }) {
                   <div>
                     <h2 className="font-semibold text-gray-800 mb-1">{job.title}</h2>
                     <div className="flex flex-wrap gap-3 text-xs text-gray-500">
-                      <span>📅 Last Date: {formatDate(job.last_date)}</span>
-                      <span>🎓 {job.education}</span>
-                      <span>👤 Age: {job.age_min}-{job.age_max} yrs</span>
+                      <span> Last Date: {formatDate(job.last_date)}</span>
+                      <span> {job.education}</span>
+                      <span> Age: {job.age_min}-{job.age_max} yrs</span>
                     </div>
                   </div>
                   <div className="flex items-center gap-2">
@@ -56,7 +56,7 @@ export default async function JobCategoryPage({ params }) {
                         Exam: {formatDate(job.exam_date)}
                       </span>
                     )}
-                    <span className="text-orange-500 text-sm font-medium">View →</span>
+                    <span className="text-orange-500 text-sm font-medium">View </span>
                   </div>
                 </div>
               </Link>
@@ -66,7 +66,7 @@ export default async function JobCategoryPage({ params }) {
           <EmptyState
             title="Koi job nahi mili"
             description="Is category me abhi koi job available nahi hai"
-            icon="💼"
+            icon=""
           />
         )}
       </main>

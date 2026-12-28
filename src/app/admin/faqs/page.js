@@ -55,7 +55,7 @@ export default function AdminFaqsPage() {
   return (
     <div>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
-        <h1 style={pageTitle}>❓ FAQs</h1>
+        <h1 style={pageTitle}> FAQs</h1>
         <button onClick={() => { resetForm(); setShowForm(true) }} style={{ background: '#f97316', color: 'white', border: 'none', padding: '8px 16px', borderRadius: '10px', cursor: 'pointer', fontSize: '0.8rem', fontWeight: 700, fontFamily: 'Poppins, sans-serif' }}>+ New FAQ</button>
       </div>
 
@@ -74,8 +74,8 @@ export default function AdminFaqsPage() {
             <div>
               <label style={labelStyle}>Status</label>
               <select style={inputStyle} value={form.is_active} onChange={e => setForm(p => ({ ...p, is_active: e.target.value === 'true' }))}>
-                <option value="true">✅ Active</option>
-                <option value="false">❌ Inactive</option>
+                <option value="true"> Active</option>
+                <option value="false"> Inactive</option>
               </select>
             </div>
           </div>
@@ -94,7 +94,7 @@ export default function AdminFaqsPage() {
                 <div style={{ flex: 1 }}>
                   <p style={{ fontWeight: 700, color: '#1e293b', fontSize: '0.88rem', marginBottom: '4px' }}>Q: {faq.question}</p>
                   <p style={{ fontSize: '0.78rem', color: '#64748b', lineHeight: 1.5 }}>A: {faq.answer}</p>
-                  <p style={{ fontSize: '0.65rem', color: '#94a3b8', marginTop: '4px' }}>Order: {faq.order_no} • {faq.is_active ? '✅ Active' : '❌ Inactive'}</p>
+                  <p style={{ fontSize: '0.65rem', color: '#94a3b8', marginTop: '4px' }}>Order: {faq.order_no} • {faq.is_active ? ' Active' : ' Inactive'}</p>
                 </div>
                 <div style={{ display: 'flex', gap: '0.5rem', flexShrink: 0 }}>
                   <button onClick={() => handleEdit(faq)} style={btnEdit}>Edit</button>
@@ -105,7 +105,7 @@ export default function AdminFaqsPage() {
           ))}
         </div>
       ) : (
-        <div style={emptyState}><p style={{ fontSize: '2rem' }}>❓</p><p>Koi FAQ nahi hai</p></div>
+        <div style={emptyState}><p style={{ fontSize: '2rem' }}></p><p>Koi FAQ nahi hai</p></div>
       )}
     </div>
   )

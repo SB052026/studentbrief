@@ -3,7 +3,7 @@ import Link from 'next/link'
 export function ExplorerHeading({ title, subtitle, backHref, backLabel = 'Back' }) {
   return (
     <div className="sb-explorer-heading">
-      {backHref ? <Link className="sb-back-link" href={backHref}>← {backLabel}</Link> : null}
+      {backHref ? <Link className="sb-back-link" href={backHref}>{backLabel}</Link> : null}
       <div className="sb-heading-title">
         <span className="sb-heading-accent" aria-hidden="true" />
         <div>
@@ -21,9 +21,8 @@ export function CategoryGrid({ categories = [], basePath, emptyLabel = 'No categ
     <div className="sb-category-grid">
       {categories.map((category) => (
         <Link className="sb-category-card" key={category.id} href={`${basePath}/${category.slug}`}>
-          <span className="sb-category-card-icon" aria-hidden="true">{category.icon || '📋'}</span>
+          <span className="sb-category-card-icon" aria-hidden="true">{category.name?.trim()?.slice(0, 1)?.toUpperCase() || 'C'}</span>
           <span className="sb-category-card-name">{category.name}</span>
-          <span className="sb-category-card-arrow" aria-hidden="true">→</span>
         </Link>
       ))}
     </div>
@@ -48,7 +47,6 @@ export function ResourceList({ items = [], getHref, getMeta, getDates, emptyLabe
                 </small>
               ) : null}
             </span>
-            <span className="sb-resource-row-arrow" aria-hidden="true">→</span>
           </Link>
         )
       })}

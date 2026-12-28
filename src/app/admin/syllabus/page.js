@@ -109,7 +109,7 @@ export default function AdminSyllabusPage() {
   return (
     <div>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
-        <h1 style={pageTitle}>📚 Syllabus</h1>
+        <h1 style={pageTitle}> Syllabus</h1>
         <button onClick={() => { resetForm(); setShowForm(true) }} style={{ background: '#f97316', color: 'white', border: 'none', padding: '8px 16px', borderRadius: '10px', cursor: 'pointer', fontSize: '0.8rem', fontWeight: 700, fontFamily: 'Poppins, sans-serif' }}>+ New</button>
       </div>
 
@@ -129,7 +129,7 @@ export default function AdminSyllabusPage() {
             <option value="syllabus">Syllabus</option>
             <option value="exam_pattern">Exam Pattern</option>
           </select>
-          <label style={labelStyle}>📥 Upload PDF (Optional, max 50 MB)</label>
+          <label style={labelStyle}> Upload PDF (Optional, max 50 MB)</label>
           <input type="file" accept="application/pdf,.pdf" disabled={uploading} style={{ ...inputStyle, padding: '8px' }} onChange={e => { uploadPdf(e.target.files?.[0]); e.target.value = '' }} />
           {uploading && <p style={{ fontSize: '0.75rem', color: '#1a3c8f', marginBottom: '0.5rem' }}>PDF upload ho rahi hai...</p>}
           {pdfFileName && <p style={{ fontSize: '0.75rem', color: '#15803d', marginBottom: '0.5rem' }}>Uploaded: {pdfFileName}</p>}
@@ -138,10 +138,10 @@ export default function AdminSyllabusPage() {
           <label style={labelStyle}>Description</label>
           <textarea style={{ ...inputStyle, height: '60px', resize: 'vertical' }} value={form.description} onChange={e => setForm(p => ({ ...p, description: e.target.value }))} />
           
-          <label style={labelStyle}>📄 Syllabus Content (Manual)</label>
+          <label style={labelStyle}> Syllabus Content (Manual)</label>
           <textarea style={{ ...inputStyle, height: '200px', resize: 'vertical' }} value={form.content} onChange={e => setForm(p => ({ ...p, content: e.target.value }))} placeholder="Syllabus content yahan likhein... ya .txt file upload karein" />
           
-          <label style={labelStyle}>📁 TXT File Upload (Optional - Content auto fill hoga)</label>
+          <label style={labelStyle}> TXT File Upload (Optional - Content auto fill hoga)</label>
           <input type="file" accept=".txt" style={{ ...inputStyle, padding: '8px' }} onChange={e => {
             const file = e.target.files[0]
             if (!file) return
@@ -171,7 +171,7 @@ export default function AdminSyllabusPage() {
             </div>
           ))}
         </div>
-      ) : <div style={emptyState}><p style={{ fontSize: '2rem' }}>📚</p><p>Koi syllabus nahi</p></div>}
+      ) : <div style={emptyState}><p style={{ fontSize: '2rem' }}></p><p>Koi syllabus nahi</p></div>}
     </div>
   )
 }

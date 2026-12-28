@@ -64,8 +64,8 @@ export default function Footer() {
           <div>
             <h4 style={{ fontWeight: 700, color: '#F4640B', fontSize: '0.9rem', marginBottom: '0.75rem' }}>Contact</h4>
             <ul style={{ listStyle: 'none', display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-              <li style={{ color: 'rgba(191,219,254,0.7)', fontSize: '0.8rem' }}>📧 support@studentbrief.in</li>
-              <li style={{ color: 'rgba(191,219,254,0.7)', fontSize: '0.8rem' }}>🌐 www.studentbrief.in</li>
+              <li style={{ color: 'rgba(191,219,254,0.7)', fontSize: '0.8rem' }}>support@studentbrief.in</li>
+              <li style={{ color: 'rgba(191,219,254,0.7)', fontSize: '0.8rem' }}>www.studentbrief.in</li>
             </ul>
           </div>
         </div>
@@ -74,13 +74,13 @@ export default function Footer() {
           <p style={{ color: 'rgba(191,219,254,0.6)', fontSize: '0.8rem' }}>
             {(settings.social_facebook || settings.social_instagram || settings.social_youtube || settings.social_twitter) && (
             <div style={{ display: 'flex', gap: '0.75rem', justifyContent: 'center', marginBottom: '0.75rem' }}>
-              {settings.social_facebook && <a href={settings.social_facebook} target="_blank" rel="noopener noreferrer" style={{ color: 'rgba(191,219,254,0.7)', fontSize: '1.2rem', textDecoration: 'none' }}>📘</a>}
-              {settings.social_instagram && <a href={settings.social_instagram} target="_blank" rel="noopener noreferrer" style={{ color: 'rgba(191,219,254,0.7)', fontSize: '1.2rem', textDecoration: 'none' }}>📸</a>}
-              {settings.social_youtube && <a href={settings.social_youtube} target="_blank" rel="noopener noreferrer" style={{ color: 'rgba(191,219,254,0.7)', fontSize: '1.2rem', textDecoration: 'none' }}>▶️</a>}
-              {settings.social_twitter && <a href={settings.social_twitter} target="_blank" rel="noopener noreferrer" style={{ color: 'rgba(191,219,254,0.7)', fontSize: '1.2rem', textDecoration: 'none' }}>🐦</a>}
+              {settings.social_facebook && <a href={settings.social_facebook} target="_blank" rel="noopener noreferrer" style={{ color: 'rgba(191,219,254,0.7)', fontSize: '1.2rem', textDecoration: 'none' }} >Facebook</a>}
+              {settings.social_instagram && <a href={settings.social_instagram} target="_blank" rel="noopener noreferrer" style={{ color: 'rgba(191,219,254,0.7)', fontSize: '1.2rem', textDecoration: 'none' }}>Instagram</a>}
+              {settings.social_youtube && <a href={settings.social_youtube} target="_blank" rel="noopener noreferrer" style={{ color: 'rgba(191,219,254,0.7)', fontSize: '1.2rem', textDecoration: 'none' }}>YouTube</a>}
+              {settings.social_twitter && <a href={settings.social_twitter} target="_blank" rel="noopener noreferrer" style={{ color: 'rgba(191,219,254,0.7)', fontSize: '1.2rem', textDecoration: 'none' }}>X</a>}
             </div>
           )}
-          © 2026 StudentBrief.in — All Rights Reserved
+           2026 StudentBrief.in — All Rights Reserved
           </p>
         </div>
       </div>

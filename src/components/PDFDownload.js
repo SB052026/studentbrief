@@ -82,7 +82,7 @@ export default function PDFDownload({ url, title, type = 'pdf', category = '', b
         ...btnStyle
       }}
     >
-      {downloading ? '⏳ Opening...' : '📥 Download PDF'}
+      {downloading ? ' Opening...' : ' Download PDF'}
     </button>
   )
 }

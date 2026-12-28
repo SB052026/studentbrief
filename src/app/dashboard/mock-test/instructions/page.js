@@ -70,7 +70,7 @@ function InstructionsContent() {
   }
 
   async function handleStart() {
-    setLocStatus('📍 Location verify ho rahi hai...')
+    setLocStatus(' Location verify ho rahi hai...')
     const location = await getLocation()
     const device = getDevice()
     await submitPublicEvent('user_activity', {
@@ -97,13 +97,13 @@ function InstructionsContent() {
       <div style={{ background: 'linear-gradient(135deg, #26075F, #590981)', borderRadius: '16px', padding: '1.25rem', marginBottom: '1rem' }}>
         <h1 style={{ fontSize: '1.2rem', fontWeight: 900, color: 'white', marginBottom: '4px' }}>{testTitle || test?.title}</h1>
         <div style={{ display: 'flex', gap: '1rem', marginTop: '0.5rem' }}>
-          <span style={{ background: 'rgba(255,255,255,0.2)', color: 'white', padding: '3px 10px', borderRadius: '9999px', fontSize: '0.72rem', fontWeight: 700 }}>⏱️ {test?.duration_minutes} min</span>
-          <span style={{ background: 'rgba(255,255,255,0.2)', color: 'white', padding: '3px 10px', borderRadius: '9999px', fontSize: '0.72rem', fontWeight: 700 }}>❓ {test?.total_questions} Questions</span>
+          <span style={{ background: 'rgba(255,255,255,0.2)', color: 'white', padding: '3px 10px', borderRadius: '9999px', fontSize: '0.72rem', fontWeight: 700 }}> {test?.duration_minutes} min</span>
+          <span style={{ background: 'rgba(255,255,255,0.2)', color: 'white', padding: '3px 10px', borderRadius: '9999px', fontSize: '0.72rem', fontWeight: 700 }}> {test?.total_questions} Questions</span>
         </div>
       </div>
 
       <div style={{ background: 'white', borderRadius: '16px', padding: '1.25rem', boxShadow: '0 4px 20px rgba(0,0,0,0.06)', marginBottom: '1rem' }}>
-        <h2 style={{ fontWeight: 800, color: '#26075F', fontSize: '0.95rem', marginBottom: '1rem' }}>📋 Instructions</h2>
+        <h2 style={{ fontWeight: 800, color: '#26075F', fontSize: '0.95rem', marginBottom: '1rem' }}> Instructions</h2>
         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
           {instructions.replace(/\\n/g, '\n').split('\n').filter(l => l.trim()).map((line, i) => (
             <div key={i} style={{ display: 'flex', alignItems: 'flex-start', gap: '8px' }}>
@@ -123,7 +123,7 @@ function InstructionsContent() {
       )}
 
       <button onClick={handleStart} style={{ width: '100%', padding: '16px', borderRadius: '14px', background: 'linear-gradient(135deg, #F4640B, #FDB10D)', color: 'white', border: 'none', fontWeight: 800, fontSize: '1.05rem', cursor: 'pointer', fontFamily: 'Poppins, sans-serif', boxShadow: '0 8px 25px rgba(249,115,22,0.4)' }}>
-        🚀 Start Test
+         Start Test
       </button>
     </main>
   )

@@ -18,7 +18,7 @@ export default async function ResultsDetailPage({ params, searchParams }) {
         <Navbar />
         <main className="sb-page-container">
           <h1>Result nahi mila</h1>
-          <Link href="/results-explorer">← Back to Results</Link>
+          <Link href="/results-explorer"> Back to Results</Link>
         </main>
         <Footer />
       </div>
@@ -34,7 +34,7 @@ export default async function ResultsDetailPage({ params, searchParams }) {
       <main className="sb-page-container sb-detail-page">
         <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.75rem', marginBottom: '1rem', flexWrap: 'wrap' }}>
           <Link href="/results-explorer" style={{ color: '#1a3c8f', textDecoration: 'none' }}>Results</Link>
-          <span style={{ color: '#94a3b8' }}>→</span>
+          <span style={{ color: '#94a3b8' }}></span>
           <span style={{ color: '#64748b' }}>{result.title}</span>
         </div>
 
@@ -45,7 +45,7 @@ export default async function ResultsDetailPage({ params, searchParams }) {
 
         <div className="sb-detail-grid"><div className="sb-detail-main">
         <div style={sectionStyle}>
-          <h3 style={{ fontWeight: 700, color: '#1a3c8f', fontSize: '0.9rem', marginBottom: '8px' }}>📅 Details</h3>
+          <h3 style={{ fontWeight: 700, color: '#1a3c8f', fontSize: '0.9rem', marginBottom: '8px' }}> Details</h3>
           <table style={{ width: '100%', borderCollapse: 'collapse' }}>
             <tbody>
               {[
@@ -67,7 +67,7 @@ export default async function ResultsDetailPage({ params, searchParams }) {
 
         {result.description && (
           <div style={sectionStyle}>
-            <h3 style={{ fontWeight: 700, color: '#1a3c8f', fontSize: '0.9rem', marginBottom: '8px' }}>📋 Description</h3>
+            <h3 style={{ fontWeight: 700, color: '#1a3c8f', fontSize: '0.9rem', marginBottom: '8px' }}> Description</h3>
             <p style={{ fontSize: '0.82rem', color: '#475569', lineHeight: 1.6 }}>{result.description}</p>
           </div>
         )}
@@ -75,7 +75,7 @@ export default async function ResultsDetailPage({ params, searchParams }) {
           </div><aside className="sb-detail-aside"><div className="sb-action-panel"><h2>Important Links</h2>
         {result.result_link && (
           <a href={result.result_link} target="_blank" rel="noopener noreferrer" style={{ display: 'block', textAlign: 'center', background: 'linear-gradient(135deg, #16a34a, #22c55e)', color: 'white', padding: '14px', borderRadius: '12px', fontWeight: 800, fontSize: '0.95rem', textDecoration: 'none', marginTop: '1rem' }}>
-            View Result — Official Website →
+            View Result — Official Website 
           </a>
         )}
           <div className="sb-howto-panel"><h3>Before you proceed</h3><p>Use the official link and verify the exam details before submitting information.</p></div></div></aside></div>

@@ -116,17 +116,17 @@ export default function AdminJobsPage() {
 
   const smallInput = { padding: '8px 10px', borderRadius: '8px', border: '1.5px solid #e2e8f0', fontSize: '0.8rem', fontFamily: 'Poppins, sans-serif', outline: 'none', width: '100%', boxSizing: 'border-box' }
   const sections = [
-    { key: 'basic', label: '📋 Basic' },
-    { key: 'dates', label: '📅 Dates' },
-    { key: 'age', label: '👤 Age' },
-    { key: 'fee', label: '💰 Fee' },
-    { key: 'details', label: '📄 Details' },
+    { key: 'basic', label: ' Basic' },
+    { key: 'dates', label: ' Dates' },
+    { key: 'age', label: ' Age' },
+    { key: 'fee', label: ' Fee' },
+    { key: 'details', label: ' Details' },
   ]
 
   return (
     <div>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
-        <h1 style={pageTitle}>💼 Jobs</h1>
+        <h1 style={pageTitle}> Jobs</h1>
         <button onClick={() => { resetForm(); setShowForm(true) }} style={{ background: '#f97316', color: 'white', border: 'none', padding: '8px 16px', borderRadius: '10px', cursor: 'pointer', fontSize: '0.8rem', fontWeight: 700, fontFamily: 'Poppins, sans-serif' }}>+ New</button>
       </div>
 
@@ -166,7 +166,7 @@ export default function AdminJobsPage() {
 
           {activeSection === 'dates' && (
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem' }}>
-              {[['published_date','📅 Published'],['last_date','⏰ Last Date'],['exam_date','📆 Exam'],['physical_date','🏃 Physical'],['medical_date','🏥 Medical']].map(([key, lbl]) => (
+              {[['published_date',' Published'],['last_date',' Last Date'],['exam_date',' Exam'],['physical_date',' Physical'],['medical_date',' Medical']].map(([key, lbl]) => (
                 <div key={key}>
                   <label style={labelStyle}>{lbl}</label>
                   <input style={inputStyle} type="date" value={form[key]} onChange={e => setForm(p => ({ ...p, [key]: e.target.value }))} />
@@ -231,7 +231,7 @@ export default function AdminJobsPage() {
 
           {activeSection === 'details' && (
             <div>
-              {[['selection_process','📋 Selection Process'],['documents','📄 Documents'],['physical_measurements','🏃 Physical'],['medical_criteria','🏥 Medical']].map(([key, lbl]) => (
+              {[['selection_process',' Selection Process'],['documents',' Documents'],['physical_measurements',' Physical'],['medical_criteria',' Medical']].map(([key, lbl]) => (
                 <div key={key}>
                   <label style={labelStyle}>{lbl}</label>
                   <textarea style={{ ...inputStyle, height: '60px', resize: 'vertical' }} value={form[key]} onChange={e => setForm(p => ({ ...p, [key]: e.target.value }))} />
@@ -266,7 +266,7 @@ export default function AdminJobsPage() {
           ))}
         </div>
       ) : (
-        <div style={emptyState}><p style={{ fontSize: '2rem' }}>💼</p><p>Koi job nahi</p></div>
+        <div style={emptyState}><p style={{ fontSize: '2rem' }}></p><p>Koi job nahi</p></div>
       )}
     </div>
   )

@@ -21,7 +21,7 @@ export default async function JobDetailPage({ params }) {
         <main style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '50vh' }}>
           <div style={{ textAlign: 'center' }}>
             <h2 style={{ fontWeight: 700, color: '#475569' }}>Job nahi mili</h2>
-            <Link href="/jobs-explorer" style={{ color: '#1a3c8f', marginTop: '8px', display: 'block' }}>← Wapas Jobs pe jao</Link>
+            <Link href="/jobs-explorer" style={{ color: '#1a3c8f', marginTop: '8px', display: 'block' }}> Wapas Jobs pe jao</Link>
           </div>
         </main>
         <Footer />
@@ -44,7 +44,7 @@ export default async function JobDetailPage({ params }) {
         {/* Breadcrumb */}
         <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '6px', fontSize: '0.75rem', marginBottom: '1rem' }}>
           <Link href="/jobs-explorer" style={{ color: '#1a3c8f', textDecoration: 'none' }}>Jobs</Link>
-          <span style={{ color: '#94a3b8' }}>→</span>
+          <span style={{ color: '#94a3b8' }}></span>
           <Link href={`/jobs-explorer/${category}`} style={{ color: '#1a3c8f', textDecoration: 'none' }}>{job.job_categories?.name}</Link>
         </div>
 
@@ -60,7 +60,7 @@ export default async function JobDetailPage({ params }) {
         {/* Description */}
         {job.description && (
           <div style={{ ...sectionStyle, borderLeft: '4px solid #f97316' }}>
-            <h3 style={headingStyle}>📋 Job Description</h3>
+            <h3 style={headingStyle}> Job Description</h3>
             <p style={{ color: '#475569', fontSize: '0.85rem', lineHeight: 1.7 }}>{job.description}</p>
           </div>
         )}
@@ -69,23 +69,23 @@ export default async function JobDetailPage({ params }) {
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '0.75rem', marginBottom: '1rem' }}>
           {job.age_criteria?.[0]?.min_age && (
             <div style={{ background: '#dbeafe', borderRadius: '12px', padding: '0.875rem', textAlign: 'center' }}>
-              <p style={{ fontSize: '0.65rem', color: '#1e40af', marginBottom: '4px', fontWeight: 600 }}>👤 Age Limit</p>
+              <p style={{ fontSize: '0.65rem', color: '#1e40af', marginBottom: '4px', fontWeight: 600 }}> Age Limit</p>
               <p style={{ fontSize: '0.85rem', fontWeight: 800, color: '#1e293b' }}>{job.age_criteria?.[0]?.min_age}-{job.age_criteria?.[0]?.max_age} Yrs</p>
             </div>
           )}
           <div style={{ background: '#dcfce7', borderRadius: '12px', padding: '0.875rem', textAlign: 'center' }}>
-            <p style={{ fontSize: '0.65rem', color: '#166534', marginBottom: '4px', fontWeight: 600 }}>📅 Last Date</p>
+            <p style={{ fontSize: '0.65rem', color: '#166534', marginBottom: '4px', fontWeight: 600 }}> Last Date</p>
             <p style={{ fontSize: '0.85rem', fontWeight: 800, color: '#ef4444' }}>{formatDate(job.last_date)}</p>
           </div>
           <div style={{ background: '#fef3c7', borderRadius: '12px', padding: '0.875rem', textAlign: 'center' }}>
-            <p style={{ fontSize: '0.65rem', color: '#92400e', marginBottom: '4px', fontWeight: 600 }}>📝 Exam Date</p>
+            <p style={{ fontSize: '0.65rem', color: '#92400e', marginBottom: '4px', fontWeight: 600 }}> Exam Date</p>
             <p style={{ fontSize: '0.85rem', fontWeight: 800, color: '#1e293b' }}>{formatDate(job.exam_date)}</p>
           </div>
         </div>
 
         {/* Important Dates */}
         <div style={sectionStyle}>
-          <h3 style={headingStyle}>📅 Important Dates</h3>
+          <h3 style={headingStyle}> Important Dates</h3>
           <table style={tableStyle}>
             <tbody>
               {[
@@ -107,7 +107,7 @@ export default async function JobDetailPage({ params }) {
         {/* Age Criteria Table */}
         {job.age_criteria && job.age_criteria.length > 0 && (
           <div style={sectionStyle}>
-            <h3 style={headingStyle}>👤 Age Limit (Category Wise)</h3>
+            <h3 style={headingStyle}> Age Limit (Category Wise)</h3>
             <div style={{ overflowX: 'auto' }}>
               <table style={tableStyle}>
                 <thead>
@@ -136,7 +136,7 @@ export default async function JobDetailPage({ params }) {
         {/* Fee Criteria Table */}
         {job.fee_criteria && job.fee_criteria.length > 0 && (
           <div style={sectionStyle}>
-            <h3 style={headingStyle}>💰 Application Fee</h3>
+            <h3 style={headingStyle}> Application Fee</h3>
             <div style={{ overflowX: 'auto' }}>
               <table style={tableStyle}>
                 <thead>
@@ -163,7 +163,7 @@ export default async function JobDetailPage({ params }) {
         {/* Vacancy Details */}
         {job.vacancy_details && (
           <div style={sectionStyle}>
-            <h3 style={headingStyle}>📊 Vacancy Details</h3>
+            <h3 style={headingStyle}> Vacancy Details</h3>
             <p style={{ color: '#475569', fontSize: '0.85rem', lineHeight: 1.7, whiteSpace: 'pre-line' }}>{job.vacancy_details}</p>
           </div>
         )}
@@ -171,7 +171,7 @@ export default async function JobDetailPage({ params }) {
         {/* Education */}
         {job.education && (
           <div style={sectionStyle}>
-            <h3 style={headingStyle}>🎓 Education Qualification</h3>
+            <h3 style={headingStyle}> Education Qualification</h3>
             <p style={{ color: '#475569', fontSize: '0.85rem', lineHeight: 1.7 }}>{job.education}</p>
           </div>
         )}
@@ -179,7 +179,7 @@ export default async function JobDetailPage({ params }) {
         {/* Selection Process */}
         {job.selection_process && (
           <div style={sectionStyle}>
-            <h3 style={headingStyle}>📋 Selection Process</h3>
+            <h3 style={headingStyle}> Selection Process</h3>
             <p style={{ color: '#475569', fontSize: '0.85rem', lineHeight: 1.7 }}>{job.selection_process}</p>
           </div>
         )}
@@ -187,7 +187,7 @@ export default async function JobDetailPage({ params }) {
         {/* Physical Requirements */}
         {job.physical_measurements && (
           <div style={sectionStyle}>
-            <h3 style={headingStyle}>🏃 Physical Requirements</h3>
+            <h3 style={headingStyle}> Physical Requirements</h3>
             <p style={{ color: '#475569', fontSize: '0.85rem', lineHeight: 1.7, whiteSpace: 'pre-line' }}>{job.physical_measurements}</p>
           </div>
         )}
@@ -195,7 +195,7 @@ export default async function JobDetailPage({ params }) {
         {/* Medical Criteria */}
         {job.medical_criteria && (
           <div style={sectionStyle}>
-            <h3 style={headingStyle}>🏥 Medical Criteria</h3>
+            <h3 style={headingStyle}> Medical Criteria</h3>
             <p style={{ color: '#475569', fontSize: '0.85rem', lineHeight: 1.7, whiteSpace: 'pre-line' }}>{job.medical_criteria}</p>
           </div>
         )}
@@ -203,7 +203,7 @@ export default async function JobDetailPage({ params }) {
         {/* Required Documents */}
         {job.documents && (
           <div style={sectionStyle}>
-            <h3 style={headingStyle}>📄 Required Documents</h3>
+            <h3 style={headingStyle}> Required Documents</h3>
             <p style={{ color: '#475569', fontSize: '0.85rem', lineHeight: 1.7, whiteSpace: 'pre-line' }}>{job.documents}</p>
           </div>
         )}
@@ -212,7 +212,7 @@ export default async function JobDetailPage({ params }) {
           <aside className="sb-detail-aside">
             <div className="sb-action-panel">
               <h2>Important Links</h2>
-              {job.apply_link ? <a className="sb-primary-action" href={job.apply_link} target="_blank" rel="noopener noreferrer">Apply Now <span>→</span></a> : <p className="sb-no-action">Application link not available yet.</p>}
+              {job.apply_link ? <a className="sb-primary-action" href={job.apply_link} target="_blank" rel="noopener noreferrer">Apply Now <span></span></a> : <p className="sb-no-action">Application link not available yet.</p>}
               <Link className="sb-secondary-action" href="/dashboard/mock-test">Mock Tests</Link>
               <Link className="sb-secondary-action" href="/dashboard/pyp">Previous Year Papers</Link>
               <Link className="sb-secondary-action" href={`/syllabus-explorer/${category}/${id}`}>View Syllabus</Link>
