@@ -68,23 +68,9 @@ async function getPapersForCategory(supabase, categoryId, exams) {
 
 export async function getPyqCategories() {
   const supabase = await createServerClient()
-  const { data: exams, error: examError } = await supabase
-    .from('exam_catalog')
-    .select('category_id')
-    .eq('is_active', true)
-
-  if (examError) {
-    console.error('PYQ exam catalog lookup failed:', examError.message)
-    return { categories: [], error: true }
-  }
-
-  const ids = [...new Set((exams || []).map((row) => row.category_id).filter(Boolean))]
-  if (!ids.length) return { categories: [], error: false }
-
   const { data, error } = await supabase
     .from('job_categories')
     .select('id, name, slug, icon, full_name, short_name')
-    .in('id', ids)
     .order('name')
 
   if (error) {
