@@ -11,7 +11,7 @@ export default async function PyqExamPage({ params }) {
   const root = `/pyqs/${encodeURIComponent(categorySlug)}/${encodeURIComponent(examSlug)}`
   return (
     <AssessmentPageShell>
-      <AssessmentFrame title={data.examName} subtitle="Choose how you want to practise previous-year questions." backHref={`/pyqs/${encodeURIComponent(categorySlug)}`} backLabel={data.category.name}>
+      <AssessmentFrame demo={false} title={data.examName} subtitle="Choose how you want to practise previous-year questions." backHref={`/pyqs/${encodeURIComponent(categorySlug)}`} backLabel={data.category.name}>
         <FlowGrid items={[
           { title: 'Year-wise Mock Test', description: 'Choose a year-wise previous-year paper.', href: `${root}/year-wise` },
           { title: 'Subject-wise', description: 'Choose a subject and practise its PYQ questions.', href: `${root}/subject-wise` },
