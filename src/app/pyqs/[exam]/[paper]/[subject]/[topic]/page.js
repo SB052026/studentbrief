@@ -20,7 +20,7 @@ export default async function PyqSubjectTestsPage({ params }) {
 
   return (
     <AssessmentPageShell>
-      <AssessmentFrame title={`${data.examName} · ${subjectName}`} subtitle="Select a previous-year subject test." backHref={`${root.split('/').slice(0, -1).join('/')}`} backLabel="Subjects">
+      <AssessmentFrame demo={false} title={`${data.examName} · ${subjectName}`} subtitle="Select a previous-year subject test." backHref={`${root.split('/').slice(0, -1).join('/')}`} backLabel="Subjects">
         {items.length ? <FlowGrid items={items} /> : <p className="sb-empty-state">No papers contain questions for this subject yet.</p>}
       </AssessmentFrame>
     </AssessmentPageShell>
