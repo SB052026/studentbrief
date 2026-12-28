@@ -68,8 +68,19 @@ export default function PypPracticePage({ params, searchParams }) {
 
         const { data: authData, error: authError } = await supabase.auth.getUser()
         if (!active) return
-        if (authError) throw authError
-        setIsGuest(!authData?.user)
+        let user = authData?.user || null
+        if (authError) {
+          console.warn('PYP auth lookup failed; continuing with guest access.', {
+            code: authError.code || null,
+            status: authError.status || null,
+          })
+          user = null
+          try {
+            await supabase.auth.signOut({ scope: 'local' })
+          } catch {}
+          if (!active) return
+        }
+        setIsGuest(!user)
 
         const { data: questionsData, error: questionsError } = await supabase
           .from('guest_pyp_questions').select('*').eq('pyp_id', resolvedPypId)
