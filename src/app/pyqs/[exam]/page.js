@@ -20,7 +20,7 @@ export default async function PyqCategoryPage({ params }) {
 
   return (
     <AssessmentPageShell>
-      <AssessmentFrame title={getPyqCategoryLabel(data.category)} subtitle="Select an examination." backHref="/pyqs" backLabel="PYQ Categories">
+      <AssessmentFrame demo={false} title={getPyqCategoryLabel(data.category)} subtitle="Select an examination." backHref="/pyqs" backLabel="PYQ Categories">
         {data.error ? <p className="sb-empty-state">Exams could not be loaded. Please try again.</p> : items.length ? <FlowGrid items={items} /> : <p className="sb-empty-state">No PYQ exams are configured for this category yet.</p>}
       </AssessmentFrame>
     </AssessmentPageShell>
