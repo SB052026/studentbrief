@@ -9,6 +9,8 @@ import Footer from '@/components/layout/Footer'
 export default function PYPInstructionsPage({ params, searchParams }) {
   const [pyp, setPyp] = useState(null)
   const [examSlug, setExamSlug] = useState(null)
+  const [subject, setSubject] = useState(null)
+  const [backHref, setBackHref] = useState('/dashboard/pyp')
   const [instructions, setInstructions] = useState('')
   const [loading, setLoading] = useState(true)
   const [locStatus, setLocStatus] = useState('')
@@ -18,13 +20,29 @@ export default function PYPInstructionsPage({ params, searchParams }) {
       const [resolvedParams, resolvedSearchParams] = await Promise.all([params, searchParams || Promise.resolve({})])
       const { id } = resolvedParams
       const selectedExamSlug = resolvedSearchParams.exam || null
+      const selectedSubject = typeof resolvedSearchParams.subject === 'string' ? resolvedSearchParams.subject.trim() : null
+      const requestedBack = resolvedSearchParams.back
+      const safeBack = typeof requestedBack === 'string' && requestedBack.startsWith('/pyqs/') && !requestedBack.startsWith('//') && !requestedBack.includes('\\')
+        ? requestedBack
+        : '/dashboard/pyp'
       setExamSlug(selectedExamSlug)
+      setSubject(selectedSubject || null)
+      setBackHref(safeBack)
       const supabase = createClient()
-      const [{ data: pypData }, { data: instrData }, { count: questionCount }] = await Promise.all([
+      const [{ data: pypData }, { data: instrData }] = await Promise.all([
         (() => { let query = supabase.from('pyp').select('*').eq('id', id); if (selectedExamSlug) query = query.eq('exam_slug', selectedExamSlug); return query.single() })(),
         supabase.from('site_settings').select('value').eq('key', 'pyp_instructions').single(),
-        supabase.from('guest_pyp_questions').select('id', { count: 'exact', head: true }).eq('pyp_id', id),
       ])
+      let questionCount = null
+      if (selectedSubject) {
+        const countParams = new URLSearchParams({ paperId: id, subject: selectedSubject, countOnly: 'true' })
+        const response = await fetch(`/api/guest-practice/questions?${countParams.toString()}`, { cache: 'no-store' })
+        const payload = await response.json().catch(() => ({}))
+        if (response.ok && payload.ok) questionCount = payload.count
+      } else {
+        const { count } = await supabase.from('guest_pyp_questions').select('id', { count: 'exact', head: true }).eq('pyp_id', id)
+        questionCount = count
+      }
       setPyp(pypData)
       let instr = instrData?.value || ''
       instr = instr.replace('{questions}', questionCount ?? '?')
@@ -82,7 +100,12 @@ export default function PYPInstructionsPage({ params, searchParams }) {
       device,
     })
     setLocStatus('')
-    const practiceUrl = `/dashboard/pyp/${encodeURIComponent(id)}/practice${examSlug ? `?exam=${encodeURIComponent(examSlug)}` : ''}`
+    const query = new URLSearchParams()
+    if (examSlug) query.set('exam', examSlug)
+    if (subject) query.set('subject', subject)
+    if (backHref.startsWith('/pyqs/')) query.set('back', backHref)
+    const suffix = query.toString()
+    const practiceUrl = `/dashboard/pyp/${encodeURIComponent(id)}/practice${suffix ? `?${suffix}` : ''}`
     window.location.assign(practiceUrl)
   }
 
@@ -101,8 +124,9 @@ export default function PYPInstructionsPage({ params, searchParams }) {
       <Navbar />
       <main className="sb-assessment-instructions" style={{ flex: 1, maxWidth: '700px', margin: '0 auto', width: '100%', padding: '1.5rem 1rem' }}>
         <div style={{ background: 'linear-gradient(135deg, #590981, #F4640B)', borderRadius: '16px', padding: '1.25rem', marginBottom: '1rem' }}>
-          <h1 style={{ fontSize: '1.2rem', fontWeight: 900, color: 'white', marginBottom: '4px' }}>{pyp?.exam_name}</h1>
+          <h1 style={{ fontSize: '1.2rem', fontWeight: 900, color: 'white', marginBottom: '4px' }}>{pyp?.exam_name}{pyp?.year ? ` · ${pyp.year}` : ''}</h1>
           <span style={{ background: 'rgba(255,255,255,0.2)', color: 'white', padding: '3px 10px', borderRadius: '9999px', fontSize: '0.72rem', fontWeight: 700 }}> Previous Year Paper</span>
+          {subject && <span style={{ display: 'inline-block', marginTop: '8px', background: 'rgba(255,255,255,0.16)', color: 'white', padding: '4px 10px', borderRadius: '9999px', fontSize: '0.72rem', fontWeight: 700 }}>{subject} · Subject-wise</span>}
         </div>
 
         <div style={{ background: 'white', borderRadius: '16px', padding: '1.25rem', boxShadow: '0 4px 20px rgba(0,0,0,0.06)', marginBottom: '1rem' }}>
