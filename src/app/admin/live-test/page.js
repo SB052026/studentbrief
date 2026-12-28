@@ -46,7 +46,7 @@ export default function AdminLiveTestSchedulePage(){
  const allNumbers=students.map(s=>s.mobile).join('\n')
  if(loading)return <div style={{padding:24,color:'#64748b'}}>Loading schedule...</div>
  return <div style={{maxWidth:900}}>
-  <h1 style={pageTitle}>⏱️ Live Test Schedule</h1>
+  <h1 style={pageTitle}> Live Test Schedule</h1>
   <p style={{color:'#64748b',fontSize:13,marginBottom:18}}>Start time aur duration yahan set honge. Schedule enabled hone par students ko waiting-room countdown dikhega.</p>
   <section style={{background:'#fff',border:'1px solid #e2e8f0',borderRadius:12,padding:18,marginBottom:22}}>
    <label style={labelStyle}>Test Start Date & Time</label>

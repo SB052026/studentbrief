@@ -30,12 +30,12 @@ export default function MockSubCategoryPage({ params }) {
       <main className="sb-assessment-list" style={{ flex: 1, maxWidth: '900px', margin: '0 auto', width: '100%', padding: '1.5rem 1rem' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.75rem', marginBottom: '1rem' }}>
           <Link href="/dashboard/mock-test" style={{ color: '#26075F', textDecoration: 'none' }}>Mock Test</Link>
-          <span style={{ color: '#94a3b8' }}>→</span>
+          <span style={{ color: '#94a3b8' }}></span>
           <span style={{ color: '#64748b' }}>{category?.name}</span>
         </div>
 
         <h1 style={{ fontSize: '1.5rem', fontWeight: 900, color: '#26075F', marginBottom: '0.25rem' }}>
-          {category?.icon} {category?.name}
+          {category?.name}
         </h1>
         <p style={{ color: '#64748b', fontSize: '0.9rem', marginBottom: '1.5rem' }}>Select exam</p>
 
@@ -47,10 +47,10 @@ export default function MockSubCategoryPage({ params }) {
               <Link key={sub.id} href={`/dashboard/mock-test/category/${category?.id}/${sub.id}`} style={{ textDecoration: 'none' }}>
                 <div style={{ background: 'white', borderRadius: '14px', padding: '1rem 1.25rem', boxShadow: '0 2px 12px rgba(0,0,0,0.06)', display: 'flex', alignItems: 'center', gap: '12px' }}>
                   <div style={{ width: '44px', height: '44px', borderRadius: '12px', background: `${category?.color}20`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.5rem', flexShrink: 0 }}>
-                    {sub.icon}
+                    {sub.name?.trim()?.slice(0, 1)?.toUpperCase() || 'S'}
                   </div>
                   <h3 style={{ fontWeight: 700, color: '#1e293b', fontSize: '0.95rem', flex: 1 }}>{sub.name}</h3>
-                  <span style={{ color: '#94a3b8' }}>→</span>
+                  <span style={{ color: '#94a3b8' }}></span>
                 </div>
               </Link>
             ))}

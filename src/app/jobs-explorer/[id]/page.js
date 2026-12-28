@@ -14,7 +14,7 @@ export default async function JobsExplorerDetailPage({ params, searchParams }) {
   const { data: job } = await jobQuery.single()
 
   if (!job) {
-    return <div className="page-wrapper"><Navbar /><main className="sb-page-container"><h1>Job nahi mila</h1><Link href="/jobs-explorer">← Back to Jobs</Link></main><Footer /></div>
+    return <div className="page-wrapper"><Navbar /><main className="sb-page-container"><h1>Job nahi mila</h1><Link href="/jobs-explorer"> Back to Jobs</Link></main><Footer /></div>
   }
 
   const sectionStyle = { background: 'white', borderRadius: '12px', padding: '1rem', marginBottom: '0.75rem', boxShadow: '0 2px 8px rgba(0,0,0,0.06)' }
@@ -28,7 +28,7 @@ export default async function JobsExplorerDetailPage({ params, searchParams }) {
       <main style={{ flex: 1, maxWidth: '900px', margin: '0 auto', width: '100%', padding: '1rem' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.75rem', marginBottom: '1rem', flexWrap: 'wrap' }}>
           <Link href="/jobs-explorer" style={{ color: '#1a3c8f', textDecoration: 'none' }}>Jobs</Link>
-          <span style={{ color: '#94a3b8' }}>→</span>
+          <span style={{ color: '#94a3b8' }}></span>
           <span style={{ color: '#64748b' }}>{job?.title}</span>
         </div>
 
@@ -39,13 +39,13 @@ export default async function JobsExplorerDetailPage({ params, searchParams }) {
 
         {job?.description && (
           <div style={sectionStyle}>
-            <h3 style={{ fontWeight: 700, color: '#1a3c8f', fontSize: '0.9rem', marginBottom: '8px' }}>📋 Description</h3>
+            <h3 style={{ fontWeight: 700, color: '#1a3c8f', fontSize: '0.9rem', marginBottom: '8px' }}> Description</h3>
             <p style={{ fontSize: '0.82rem', color: '#475569', lineHeight: 1.6 }}>{job.description}</p>
           </div>
         )}
 
         <div style={sectionStyle}>
-          <h3 style={{ fontWeight: 700, color: '#1a3c8f', fontSize: '0.9rem', marginBottom: '8px' }}>📅 Important Dates</h3>
+          <h3 style={{ fontWeight: 700, color: '#1a3c8f', fontSize: '0.9rem', marginBottom: '8px' }}> Important Dates</h3>
           <table style={{ width: '100%', borderCollapse: 'collapse' }}>
             <tbody>
               {[
@@ -66,7 +66,7 @@ export default async function JobsExplorerDetailPage({ params, searchParams }) {
 
         {job?.age_criteria?.length > 0 && (
           <div style={sectionStyle}>
-            <h3 style={{ fontWeight: 700, color: '#1a3c8f', fontSize: '0.9rem', marginBottom: '8px' }}>👤 Age Limit</h3>
+            <h3 style={{ fontWeight: 700, color: '#1a3c8f', fontSize: '0.9rem', marginBottom: '8px' }}> Age Limit</h3>
             <div style={{ overflowX: 'auto' }}>
               <table style={{ width: '100%', borderCollapse: 'collapse' }}>
                 <thead>
@@ -91,7 +91,7 @@ export default async function JobsExplorerDetailPage({ params, searchParams }) {
 
         {job?.fee_criteria?.length > 0 && (
           <div style={sectionStyle}>
-            <h3 style={{ fontWeight: 700, color: '#1a3c8f', fontSize: '0.9rem', marginBottom: '8px' }}>💰 Application Fee</h3>
+            <h3 style={{ fontWeight: 700, color: '#1a3c8f', fontSize: '0.9rem', marginBottom: '8px' }}> Application Fee</h3>
             <table style={{ width: '100%', borderCollapse: 'collapse' }}>
               <thead>
                 <tr>
@@ -112,28 +112,28 @@ export default async function JobsExplorerDetailPage({ params, searchParams }) {
 
         {job?.education && (
           <div style={sectionStyle}>
-            <h3 style={{ fontWeight: 700, color: '#1a3c8f', fontSize: '0.9rem', marginBottom: '8px' }}>🎓 Education</h3>
+            <h3 style={{ fontWeight: 700, color: '#1a3c8f', fontSize: '0.9rem', marginBottom: '8px' }}> Education</h3>
             <p style={{ fontSize: '0.82rem', color: '#475569' }}>{job.education}</p>
           </div>
         )}
 
         {job?.selection_process && (
           <div style={sectionStyle}>
-            <h3 style={{ fontWeight: 700, color: '#1a3c8f', fontSize: '0.9rem', marginBottom: '8px' }}>📋 Selection Process</h3>
+            <h3 style={{ fontWeight: 700, color: '#1a3c8f', fontSize: '0.9rem', marginBottom: '8px' }}> Selection Process</h3>
             <p style={{ fontSize: '0.82rem', color: '#475569', lineHeight: 1.6 }}>{job.selection_process}</p>
           </div>
         )}
 
         {job?.vacancy_details && (
           <div style={sectionStyle}>
-            <h3 style={{ fontWeight: 700, color: '#1a3c8f', fontSize: '0.9rem', marginBottom: '8px' }}>📊 Vacancy Details</h3>
+            <h3 style={{ fontWeight: 700, color: '#1a3c8f', fontSize: '0.9rem', marginBottom: '8px' }}> Vacancy Details</h3>
             <p style={{ fontSize: '0.82rem', color: '#475569', lineHeight: 1.6, whiteSpace: 'pre-line' }}>{job.vacancy_details}</p>
           </div>
         )}
 
         {job?.apply_link && (
           <a href={job.apply_link} target="_blank" rel="noopener noreferrer" style={{ display: 'block', textAlign: 'center', background: 'linear-gradient(135deg, #f97316, #fb923c)', color: 'white', padding: '14px', borderRadius: '12px', fontWeight: 800, fontSize: '0.95rem', textDecoration: 'none', marginTop: '1rem', boxShadow: '0 8px 25px rgba(249,115,22,0.3)' }}>
-            Apply Now — Official Website →
+            Apply Now — Official Website 
           </a>
         )}
       </main>

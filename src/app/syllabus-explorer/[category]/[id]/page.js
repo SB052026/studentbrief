@@ -107,9 +107,9 @@ export default async function SyllabusDetailPage({ params, searchParams }) {
       <main className="sb-page-container sb-detail-page">
         <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '.75rem', marginBottom: '1rem', flexWrap: 'wrap' }}>
           <Link href="/syllabus-explorer" style={{ color: '#17365d', textDecoration: 'none' }}>Syllabus</Link>
-          <span style={{ color: '#94a3b8' }}>→</span>
+          <span style={{ color: '#94a3b8' }}></span>
           <Link href={`/syllabus-explorer/${category}`} style={{ color: '#17365d', textDecoration: 'none' }}>{categoryInfo.name}</Link>
-          <span style={{ color: '#94a3b8' }}>→</span>
+          <span style={{ color: '#94a3b8' }}></span>
           <span style={{ color: '#617187' }}>{resource?.title || examTitle}</span>
         </div>
 
@@ -123,7 +123,7 @@ export default async function SyllabusDetailPage({ params, searchParams }) {
             <h2 style={{ fontSize: '1rem', fontWeight: 800, marginBottom: '.75rem', color: '#17365d' }}>{resource?.title || `${examTitle} ${resourceLabel}`}</h2>
             {resource?.description ? <p style={{ color: '#617187', lineHeight: 1.7, marginBottom: '.75rem' }}>{resource.description}</p> : null}
             {hasViewContent ? <div style={{ whiteSpace: 'pre-wrap', lineHeight: 1.8, color: '#26364a' }}>{resource.content}</div> : <p style={{ color: '#64748b' }}>{resourceLabel} ka written content abhi add nahi hua hai.</p>}
-            <Link href={detailHref} style={{ display: 'inline-flex', marginTop: '1rem', color: '#17365d', fontWeight: 700, textDecoration: 'none' }}>← Back to {resourceLabel}</Link>
+            <Link href={detailHref} style={{ display: 'inline-flex', marginTop: '1rem', color: '#17365d', fontWeight: 700, textDecoration: 'none' }}> Back to {resourceLabel}</Link>
           </section>
         ) : (
           <section style={{ background: '#fff', border: '1px solid #e3e8ef', borderRadius: '14px', padding: '1.1rem' }}>

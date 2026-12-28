@@ -27,9 +27,9 @@ export default async function ResultCategoryPage({ params }) {
       <main className="flex-1 max-w-7xl mx-auto w-full px-4 py-10">
         <div className="flex items-center gap-2 mb-6">
           <Link href="/results" className="text-blue-600 hover:underline text-sm">Results</Link>
-          <span className="text-gray-400">→</span>
+          <span className="text-gray-400"></span>
           <span className="text-sm font-medium text-gray-700">
-            {categoryData?.icon} {categoryData?.name}
+            {categoryData?.name}
           </span>
         </div>
         <h1 className="section-title mb-6">{categoryData?.name}</h1>
@@ -45,16 +45,16 @@ export default async function ResultCategoryPage({ params }) {
                   <div>
                     <h2 className="font-semibold text-gray-800 mb-1">{result.title}</h2>
                     <div className="flex flex-wrap gap-3 text-xs text-gray-500">
-                      <span>🏢 {result.organization}</span>
-                      <span>📅 Result Date: {formatDate(result.result_date)}</span>
-                      <span>📋 {result.post_name}</span>
+                      <span> {result.organization}</span>
+                      <span> Result Date: {formatDate(result.result_date)}</span>
+                      <span> {result.post_name}</span>
                     </div>
                   </div>
                   <div className="flex items-center gap-2">
                     <span className={`text-xs px-3 py-1 rounded-full font-medium ${result.result_status === 'Declared' ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800'}`}>
                       {result.result_status}
                     </span>
-                    <span className="text-orange-500 text-sm font-medium">View →</span>
+                    <span className="text-orange-500 text-sm font-medium">View </span>
                   </div>
                 </div>
               </Link>
@@ -64,7 +64,7 @@ export default async function ResultCategoryPage({ params }) {
           <EmptyState
             title="Koi result nahi mila"
             description="Is category me abhi koi result available nahi hai"
-            icon="📋"
+            icon=""
           />
         )}
       </main>

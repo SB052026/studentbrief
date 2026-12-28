@@ -13,7 +13,7 @@ export default async function AnswerKeyDetailPage({ params, searchParams }) {
   const { data: item } = await itemQuery.single()
 
   if (!item) {
-    return <div className="page-wrapper"><Navbar /><main className="sb-page-container"><h1>Answer key nahi mili</h1><Link href="/answerkey-explorer">← Back to Answer Keys</Link></main><Footer /></div>
+    return <div className="page-wrapper"><Navbar /><main className="sb-page-container"><h1>Answer key nahi mili</h1><Link href="/answerkey-explorer"> Back to Answer Keys</Link></main><Footer /></div>
   }
 
   const sectionStyle = { background: 'white', borderRadius: '12px', padding: '1rem', marginBottom: '0.75rem', boxShadow: '0 2px 8px rgba(0,0,0,0.06)' }
@@ -26,7 +26,7 @@ export default async function AnswerKeyDetailPage({ params, searchParams }) {
       <main className="sb-page-container sb-detail-page">
         <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.75rem', marginBottom: '1rem', flexWrap: 'wrap' }}>
           <Link href="/answerkey-explorer" style={{ color: '#1a3c8f', textDecoration: 'none' }}>Answer Keys</Link>
-          <span style={{ color: '#94a3b8' }}>→</span>
+          <span style={{ color: '#94a3b8' }}></span>
           <span style={{ color: '#64748b' }}>{item.title}</span>
         </div>
 
@@ -38,21 +38,21 @@ export default async function AnswerKeyDetailPage({ params, searchParams }) {
 
         <div className="sb-detail-grid"><div className="sb-detail-main">
           <div style={sectionStyle}>
-            <h3 style={{ fontWeight: 800, color: '#1a3c8f', fontSize: '0.9rem', marginBottom: '0.75rem' }}>📅 Important Dates</h3>
+            <h3 style={{ fontWeight: 800, color: '#1a3c8f', fontSize: '0.9rem', marginBottom: '0.75rem' }}> Important Dates</h3>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: '0.75rem' }}>
               <div><p style={labelStyle}>Exam Date</p><p style={valueStyle}>{formatDate(item.exam_date)}</p></div>
             </div>
           </div>
 
           <div style={sectionStyle}>
-            <h3 style={{ fontWeight: 800, color: '#1a3c8f', fontSize: '0.9rem', marginBottom: '0.75rem' }}>📋 Answer Key Information</h3>
+            <h3 style={{ fontWeight: 800, color: '#1a3c8f', fontSize: '0.9rem', marginBottom: '0.75rem' }}> Answer Key Information</h3>
             <p style={{ color: '#475569', fontSize: '0.84rem', lineHeight: 1.7, whiteSpace: 'pre-line' }}>{item.description || 'No additional information provided.'}</p>
           </div>
         </div>
         <aside className="sb-detail-aside"><div className="sb-action-panel">
           <h2>Important Links</h2>
           {item.answerkey_link
-            ? <a className="sb-primary-action" href={item.answerkey_link} target="_blank" rel="noopener noreferrer">Download Answer Key <span>→</span></a>
+            ? <a className="sb-primary-action" href={item.answerkey_link} target="_blank" rel="noopener noreferrer">Download Answer Key <span></span></a>
             : <p className="sb-no-action">Download link is not available for this sample entry.</p>}
           <div className="sb-howto-panel"><h3>Before you proceed</h3><p>Check the official notice and objection deadline before submitting any challenge.</p></div>
         </div></aside></div>

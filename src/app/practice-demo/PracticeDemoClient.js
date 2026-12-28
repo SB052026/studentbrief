@@ -59,7 +59,7 @@ export default function PracticeDemoClient({ initialLanguage = 'en', endAt }) {
           <section style={{ background: '#fff', border: '1px solid #DFE5F2', borderRadius: 14, padding: 18 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
               <p style={{ color: '#64748b', fontSize: '.82rem' }}>Question {index + 1} of {activeQuestions.length}</p>
-              <p aria-label="Time remaining" style={{ color: timeLeft < 300 ? '#b91c1c' : '#172f68', fontWeight: 900, fontVariantNumeric: 'tabular-nums', fontSize: 16 }}>⏱ {formatTime(timeLeft)}</p>
+              <p aria-label="Time remaining" style={{ color: timeLeft < 300 ? '#b91c1c' : '#172f68', fontWeight: 900, fontVariantNumeric: 'tabular-nums', fontSize: 16 }}> {formatTime(timeLeft)}</p>
             </div>
             <h1 style={{ color: '#26075F', fontSize: '1.1rem', margin: '12px 0' }}>{question.q}</h1>
             <div style={{ display: 'grid', gap: 9 }}>

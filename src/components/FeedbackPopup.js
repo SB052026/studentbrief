@@ -124,14 +124,14 @@ export default function FeedbackPopup() {
       {submitted ? (
         <div style={{ textAlign: 'center', padding: '1rem' }}>
           <p style={{ fontSize: '2.5rem', marginBottom: '0.5rem' }}>
-            {rating >= 4 ? '🎉' : '🙏'}
+            {rating >= 4 ? '' : ''}
           </p>
           <p style={{ fontWeight: 700, color: '#1a3c8f', fontSize: '0.95rem' }}>
             Thank you for your feedback!
           </p>
           {rating >= 4 && (
             <a href="https://g.page/r/CQrx6_yARiIDEAI/review" target="_blank" rel="noopener noreferrer" style={{ display: 'inline-block', marginTop: '0.5rem', background: '#1a3c8f', color: 'white', padding: '6px 14px', borderRadius: '8px', fontSize: '0.78rem', fontWeight: 700, textDecoration: 'none' }}>
-              ⭐ Leave Google Review
+               Leave Google Review
             </a>
           )}
         </div>
@@ -149,7 +149,7 @@ export default function FeedbackPopup() {
           <div style={{ display: 'flex', justifyContent: 'center', gap: '8px', marginBottom: '1rem' }}>
             {[1,2,3,4,5].map(star => (
               <button key={star} onClick={() => setRating(star)} style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: '2rem', filter: star <= rating ? 'none' : 'grayscale(100%)', transition: 'transform 0.1s', transform: star <= rating ? 'scale(1.1)' : 'scale(1)' }}>
-                ⭐
+                
               </button>
             ))}
           </div>
@@ -165,7 +165,7 @@ export default function FeedbackPopup() {
 
           {rating >= 4 && (
             <p style={{ fontSize: '0.75rem', color: '#16a34a', textAlign: 'center', marginBottom: '0.75rem', fontWeight: 600 }}>
-              🌟 Great! Please also leave a Google Review!
+               Great! Please also leave a Google Review!
             </p>
           )}
 

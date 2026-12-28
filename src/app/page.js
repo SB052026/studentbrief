@@ -207,87 +207,69 @@ export default function Home() {
             Browse jobs, exam updates and practice resources.
           </p>
           <div className="home-cards-grid">
-            <Link href="/live-test" className="home-live-test-link" style={{ textDecoration: 'none' }}>
-              <div style={{ background: '#142b49' }} className="home-card home-live-test-card">
-                <div className="home-card-icon">⚡</div>
+            <Link href="/live-test" className="home-live-test-link" style={{ textDecoration: 'none', display: 'flex', height: '100%' }}>
+              <div style={{ background: '#142b49' , textAlign: 'center', alignItems: 'center', width: '100%' }} className="home-card home-live-test-card">
                 <h3 style={{ fontWeight: 800, color: 'white', fontSize: '0.85rem', marginBottom: '4px' }}>Live Test</h3>
                 <p style={{ color: 'rgba(191,219,254,0.8)', fontSize: '0.65rem', marginBottom: '0.35rem' }}>Take live examinations</p>
                 <LiveTestCountdown startAt={liveTestSchedule.isScheduled ? liveTestSchedule.startAt : null} serverNow={liveTestSchedule.serverNow} compact />
-                <span className="badge">Start Now →</span>
               </div>
             </Link>
 
-            <Link href="/jobs-explorer" style={{ textDecoration: 'none' }}>
-              <div style={{ background: 'linear-gradient(135deg, #26075F, #590981)' }} className="home-card">
-                <div className="home-card-icon">💼</div>
+            <Link href="/jobs-explorer" style={{ textDecoration: 'none', display: 'flex', height: '100%' }}>
+              <div style={{ background: 'linear-gradient(135deg, #26075F, #590981)' , textAlign: 'center', alignItems: 'center', width: '100%' }} className="home-card">
                 <h3 style={{ fontWeight: 800, color: 'white', fontSize: '0.85rem', marginBottom: '4px' }}>Latest Jobs</h3>
                 <p style={{ color: 'rgba(191,219,254,0.8)', fontSize: '0.65rem', marginBottom: '0.6rem' }}>Govt, Bank, Railway Jobs</p>
-                <span className="badge">View →</span>
               </div>
             </Link>
 
-            <Link href="/results-explorer" style={{ textDecoration: 'none' }}>
-              <div style={{ background: 'linear-gradient(135deg, #16a34a, #22c55e)' }} className="home-card">
-                <div className="home-card-icon">📊</div>
+            <Link href="/results-explorer" style={{ textDecoration: 'none', display: 'flex', height: '100%' }}>
+              <div style={{ background: 'linear-gradient(135deg, #16a34a, #22c55e)' , textAlign: 'center', alignItems: 'center', width: '100%' }} className="home-card">
                 <h3 style={{ fontWeight: 800, color: 'white', fontSize: '0.85rem', marginBottom: '4px' }}>Latest Results</h3>
                 <p style={{ color: 'rgba(220,252,231,0.8)', fontSize: '0.65rem', marginBottom: '0.6rem' }}>SSC, Railway, Bank Results</p>
-                <span className="badge">View →</span>
               </div>
             </Link>
 
-            <Link href="/admitcard-explorer" style={{ textDecoration: 'none' }}>
-              <div style={{ background: 'linear-gradient(135deg, #C22805, #f59e0b)' }} className="home-card">
-                <div className="home-card-icon">🎫</div>
+            <Link href="/admitcard-explorer" style={{ textDecoration: 'none', display: 'flex', height: '100%' }}>
+              <div style={{ background: 'linear-gradient(135deg, #C22805, #f59e0b)' , textAlign: 'center', alignItems: 'center', width: '100%' }} className="home-card">
                 <h3 style={{ fontWeight: 800, color: 'white', fontSize: '0.85rem', marginBottom: '4px' }}>Admit Cards</h3>
                 <p style={{ color: 'rgba(254,243,199,0.8)', fontSize: '0.65rem', marginBottom: '0.6rem' }}>View Latest Admit Cards</p>
-                <span className="badge">View →</span>
               </div>
             </Link>
 
-            <Link href="/answerkey-explorer" style={{ textDecoration: 'none' }}>
-              <div style={{ background: 'linear-gradient(135deg, #C22805, #ec4899)' }} className="home-card">
-                <div className="home-card-icon">📝</div>
+            <Link href="/answerkey-explorer" style={{ textDecoration: 'none', display: 'flex', height: '100%' }}>
+              <div style={{ background: 'linear-gradient(135deg, #C22805, #ec4899)' , textAlign: 'center', alignItems: 'center', width: '100%' }} className="home-card">
                 <h3 style={{ fontWeight: 800, color: 'white', fontSize: '0.85rem', marginBottom: '4px' }}>Answer Keys</h3>
                 <p style={{ color: 'rgba(252,231,243,0.8)', fontSize: '0.65rem', marginBottom: '0.6rem' }}>View Latest Answer Keys</p>
-                <span className="badge">View →</span>
               </div>
             </Link>
 
-            <Link href="/pyqs" style={{ textDecoration: 'none' }}>
-              <div style={{ background: 'linear-gradient(135deg, #0891b2, #06b6d4)' }} className="home-card">
-                <div className="home-card-icon">📄</div>
+            <Link href="/pyqs" style={{ textDecoration: 'none', display: 'flex', height: '100%' }}>
+              <div style={{ background: 'linear-gradient(135deg, #0891b2, #06b6d4)' , textAlign: 'center', alignItems: 'center', width: '100%' }} className="home-card">
                 <h3 style={{ fontWeight: 800, color: 'white', fontSize: '0.85rem', marginBottom: '2px' }}>PYQs</h3>
                 <span style={{ background: '#F4640B', color: 'white', fontSize: '0.55rem', fontWeight: 800, padding: '2px 7px', borderRadius: '9999px', letterSpacing: '0.5px' }}>FREE</span>
                 <p style={{ color: 'rgba(207,250,254,0.8)', fontSize: '0.65rem', marginBottom: '0.6rem' }}>Previous Year Papers</p>
-                <span className="badge">View Papers →</span>
               </div>
             </Link>
 
-            <Link href="/mock-test" style={{ textDecoration: 'none' }}>
-              <div style={{ background: 'linear-gradient(135deg, #7c3aed, #9c5cf0)' }} className="home-card">
-                <div className="home-card-icon">📝</div>
+            <Link href="/mock-test" style={{ textDecoration: 'none', display: 'flex', height: '100%' }}>
+              <div style={{ background: 'linear-gradient(135deg, #7c3aed, #9c5cf0)' , textAlign: 'center', alignItems: 'center', width: '100%' }} className="home-card">
                 <h3 style={{ fontWeight: 800, color: 'white', fontSize: '0.85rem', marginBottom: '2px' }}>Mock Test</h3>
                 <span style={{ background: '#F4640B', color: 'white', fontSize: '0.55rem', fontWeight: 800, padding: '2px 7px', borderRadius: '9999px', letterSpacing: '0.5px' }}>FREE</span>
                 <p style={{ color: 'rgba(237,233,254,0.8)', fontSize: '0.65rem', marginBottom: '0.6rem' }}>Practice with Mock Tests</p>
-                <span className="badge">Start Now →</span>
               </div>
             </Link>
 
-            <Link href="/syllabus-explorer" style={{ textDecoration: 'none' }}>
-              <div style={{ background: 'linear-gradient(135deg, #0f766e, #14b8a6)' }} className="home-card">
-                <div className="home-card-icon">📚</div>
+            <Link href="/syllabus-explorer" style={{ textDecoration: 'none', display: 'flex', height: '100%' }}>
+              <div style={{ background: 'linear-gradient(135deg, #0f766e, #14b8a6)' , textAlign: 'center', alignItems: 'center', width: '100%' }} className="home-card">
                 <h3 style={{ fontWeight: 800, color: 'white', fontSize: '0.85rem', marginBottom: '4px' }}>Syllabus</h3>
                 <p style={{ color: 'rgba(204,251,241,0.8)', fontSize: '0.65rem', marginBottom: '0.6rem' }}>Exam wise syllabus</p>
-                <span className="badge">View →</span>
               </div>
             </Link>
 
-            <Link href="/exam-categories" style={{ textDecoration: 'none' }}>
-              <div style={{ background: 'linear-gradient(135deg, #590981, #26075F)' }} className="home-card">
-                <div className="home-card-icon">🎓</div>
+            <Link href="/exam-categories" style={{ textDecoration: 'none', display: 'flex', height: '100%' }}>
+              <div style={{ background: 'linear-gradient(135deg, #590981, #26075F)' , textAlign: 'center', alignItems: 'center', width: '100%' }} className="home-card">
                 <h3 style={{ fontWeight: 800, color: 'white', fontSize: '0.85rem', marginBottom: '4px' }}>Exam Categories</h3>
                 <p style={{ color: 'rgba(237,233,254,0.8)', fontSize: '0.65rem', marginBottom: '0.6rem' }}>Browse exams by category</p>
-                <span className="badge">Explore →</span>
               </div>
             </Link>
 
@@ -350,7 +332,6 @@ export default function Home() {
                         <img loading="lazy" decoding="async" src={article.image_url} alt={article.title} className="article-img" style={{ width: '100%', height: '220px', objectFit: 'cover', display: 'block' }} />
                       ) : (
                         <div className="article-img" style={{ width: '100%', height: '220px', background: 'linear-gradient(135deg, #26075F, #590981)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                          <span style={{ fontSize: '3rem' }}>📰</span>
                         </div>
                       )}
                       <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, background: 'linear-gradient(to top, rgba(0,0,0,0.9) 0%, rgba(0,0,0,0.5) 50%, transparent 100%)', padding: '1.5rem 1rem 1rem' }}>

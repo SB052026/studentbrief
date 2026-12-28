@@ -184,24 +184,24 @@ export default function ContactPage() {
     <div className="page-wrapper">
       <Navbar />
       <main style={{ flex: 1, maxWidth: '600px', margin: '0 auto', width: '100%', padding: '1.5rem 1rem' }}>
-        <h1 style={{ fontSize: '1.4rem', fontWeight: 900, color: '#1a3c8f', marginBottom: '0.25rem' }}>📞 Contact Us</h1>
+        <h1 style={{ fontSize: '1.4rem', fontWeight: 900, color: '#1a3c8f', marginBottom: '0.25rem' }}> Contact Us</h1>
         <p style={{ color: '#64748b', fontSize: '0.85rem', marginBottom: '1.5rem' }}>Hamse sampark karein — hum madad ke liye taiyaar hain!</p>
 
         {/* Contact Info */}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '0.75rem', marginBottom: '1.5rem' }}>
           <div style={{ background: '#dbeafe', borderRadius: '12px', padding: '1rem', textAlign: 'center' }}>
-            <p style={{ fontSize: '1.2rem', marginBottom: '4px' }}>📧</p>
+            <p style={{ fontSize: '1.2rem', marginBottom: '4px' }}></p>
             <p style={{ fontSize: '0.65rem', fontWeight: 700, color: '#1e40af' }}>{siteSettings.contact_email || 'studentbrief26@gmail.com'}</p>
           </div>
           <div style={{ background: '#dcfce7', borderRadius: '12px', padding: '1rem', textAlign: 'center' }}>
-            <p style={{ fontSize: '1.2rem', marginBottom: '4px' }}>📍</p>
+            <p style={{ fontSize: '1.2rem', marginBottom: '4px' }}></p>
             <p style={{ fontSize: '0.65rem', fontWeight: 700, color: '#166534' }}>Bawal, Rewari, Haryana</p>
           </div>
         </div>
 
         {submitted ? (
           <div style={{ background: 'linear-gradient(135deg, #dcfce7, #bbf7d0)', borderRadius: '16px', padding: '2rem', textAlign: 'center' }}>
-            <span style={{ fontSize: '3rem', display: 'block', marginBottom: '0.75rem' }}>🎉</span>
+            <span style={{ fontSize: '3rem', display: 'block', marginBottom: '0.75rem' }}></span>
             <h2 style={{ fontWeight: 900, color: '#16a34a', fontSize: '1.1rem', marginBottom: '0.5rem' }}>Message Sent!</h2>
             <p style={{ color: '#166534', fontSize: '0.82rem' }}>Hum jald hi aapse sampark karenge.</p>
           </div>
@@ -213,7 +213,7 @@ export default function ContactPage() {
               <div style={{ background: '#f0fdf4', border: '1.5px solid #86efac', borderRadius: '12px', padding: '12px 14px', marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '10px' }}>
                 {googleUser.user_metadata?.avatar_url && <img src={googleUser.user_metadata.avatar_url} alt="avatar" style={{ width: '36px', height: '36px', borderRadius: '50%' }} />}
                 <div>
-                  <p style={{ fontSize: '0.82rem', fontWeight: 700, color: '#166534' }}>✅ Google se connected!</p>
+                  <p style={{ fontSize: '0.82rem', fontWeight: 700, color: '#166534' }}> Google se connected!</p>
                   <p style={{ fontSize: '0.72rem', color: '#16a34a' }}>{googleUser.user_metadata?.full_name} • {googleUser.email}</p>
                 </div>
               </div>
@@ -231,13 +231,13 @@ export default function ContactPage() {
               style={{ position: 'absolute', left: '-10000px', width: '1px', height: '1px', opacity: 0 }}
             />
 
-            <label style={labelStyle}>👤 Name *</label>
+            <label style={labelStyle}> Name *</label>
             <input style={inputStyle} value={form.name} onChange={e => setForm(p => ({ ...p, name: e.target.value }))} placeholder="Apna naam likhein" />
 
-            <label style={labelStyle}>📱 Mobile *</label>
+            <label style={labelStyle}> Mobile *</label>
             <input style={inputStyle} type="tel" value={form.mobile} onChange={e => setForm(p => ({ ...p, mobile: e.target.value.replace(/\D/g, '') }))} placeholder="10 digit mobile number" maxLength={10} />
 
-            <label style={labelStyle}>📧 Email (Optional)</label>
+            <label style={labelStyle}> Email (Optional)</label>
             <input style={{ ...inputStyle, background: googleUser ? '#f0fdf4' : 'white' }} type="email" value={form.email} onChange={e => setForm(p => ({ ...p, email: e.target.value }))} placeholder="Email address" readOnly={!!googleUser} />
 
             {/* Google Login Button */}
@@ -253,20 +253,20 @@ export default function ContactPage() {
               </button>
             )}
 
-            <label style={labelStyle}>💬 Message *</label>
+            <label style={labelStyle}> Message *</label>
             <textarea style={{ ...inputStyle, height: '100px', resize: 'vertical' }} value={form.message} onChange={e => setForm(p => ({ ...p, message: e.target.value }))} placeholder="Apna message likhein..." />
 
-            <p style={{ fontSize: '0.7rem', color: '#94a3b8', marginBottom: '0.75rem' }}>📍 Submit karte samay aapki location automatically fetch hogi</p>
+            <p style={{ fontSize: '0.7rem', color: '#94a3b8', marginBottom: '0.75rem' }}> Submit karte samay aapki location automatically fetch hogi</p>
 
             <button onClick={handleSubmit} disabled={saving} style={{ width: '100%', padding: '14px', background: 'linear-gradient(135deg, #1a3c8f, #2952c4)', color: 'white', border: 'none', borderRadius: '12px', fontWeight: 800, fontSize: '0.95rem', cursor: 'pointer', fontFamily: 'Poppins, sans-serif', boxShadow: '0 8px 24px rgba(26,60,143,0.3)' }}>
-              {saving ? '⏳ Sending...' : '📨 Send Message'}
+              {saving ? ' Sending...' : ' Send Message'}
             </button>
           </div>
         )}
         {/* FAQ PLACEHOLDER */}
         {false && (
           <div style={{ marginTop: '2rem' }}>
-            <h2 style={{ fontSize: '1.2rem', fontWeight: 900, color: '#1a3c8f', marginBottom: '0.25rem' }}>❓ Frequently Asked Questions</h2>
+            <h2 style={{ fontSize: '1.2rem', fontWeight: 900, color: '#1a3c8f', marginBottom: '0.25rem' }}> Frequently Asked Questions</h2>
             <p style={{ color: '#64748b', fontSize: '0.82rem', marginBottom: '1rem' }}>Click on question to see answer</p>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
               {faqs.map(faq => (
@@ -291,7 +291,7 @@ export default function ContactPage() {
         {/* FAQ Section */}
         {faqs.length > 0 && (
           <div style={{ marginTop: '2rem' }}>
-            <h2 style={{ fontSize: '1.2rem', fontWeight: 900, color: '#1a3c8f', marginBottom: '0.25rem' }}>❓ Frequently Asked Questions</h2>
+            <h2 style={{ fontSize: '1.2rem', fontWeight: 900, color: '#1a3c8f', marginBottom: '0.25rem' }}> Frequently Asked Questions</h2>
             <p style={{ color: '#64748b', fontSize: '0.82rem', marginBottom: '1rem' }}>Click on question to see answer</p>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
               {faqs.map(faq => (

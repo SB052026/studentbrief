@@ -58,24 +58,24 @@ export default function AdminAnalyticsPage() {
       supabase.from('site_settings').upsert({ key: 'pyp_instructions', value: instructions.pyp }, { onConflict: 'key' }),
     ])
     setSaving(false)
-    setMsg('✅ Saved!')
+    setMsg(' Saved!')
     setTimeout(() => setMsg(''), 3000)
   }
 
   const tabs = [
-    { key: 'realtime', label: '🔴 Realtime' },
-    { key: 'locations', label: '📍 Locations' },
-    { key: 'devices', label: '📱 Devices' },
-    { key: 'pdf', label: '📥 PDF Downloads' },
-    { key: 'feedback', label: '⭐ Feedback' },
-    { key: 'instructions', label: '📋 Instructions' },
+    { key: 'realtime', label: ' Realtime' },
+    { key: 'locations', label: ' Locations' },
+    { key: 'devices', label: ' Devices' },
+    { key: 'pdf', label: ' PDF Downloads' },
+    { key: 'feedback', label: ' Feedback' },
+    { key: 'instructions', label: ' Instructions' },
   ]
 
   return (
     <div>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
-        <h1 style={pageTitle}>📊 Analytics</h1>
-        <button onClick={fetchData} style={{ background: '#dbeafe', color: '#1e40af', border: 'none', padding: '8px 14px', borderRadius: '10px', cursor: 'pointer', fontSize: '0.78rem', fontWeight: 700, fontFamily: 'Poppins, sans-serif' }}>🔄 Refresh</button>
+        <h1 style={pageTitle}> Analytics</h1>
+        <button onClick={fetchData} style={{ background: '#dbeafe', color: '#1e40af', border: 'none', padding: '8px 14px', borderRadius: '10px', cursor: 'pointer', fontSize: '0.78rem', fontWeight: 700, fontFamily: 'Poppins, sans-serif' }}> Refresh</button>
       </div>
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '0.75rem', marginBottom: '1.5rem' }}>
@@ -110,16 +110,16 @@ export default function AdminAnalyticsPage() {
                 </div>
                 {act.location_name && (
                   <div style={{ fontSize: '0.7rem', color: '#64748b', marginTop: '2px' }}>
-                    <p>📍 {act.location_name.split(',').slice(0,3).join(',')}</p>
+                    <p> {act.location_name.split(',').slice(0,3).join(',')}</p>
                     {act.location_lat && act.location_lng && (
                       <a href={`https://www.google.com/maps?q=${act.location_lat},${act.location_lng}`} target="_blank" rel="noopener noreferrer" style={{ color: '#1a3c8f', fontWeight: 600, fontSize: '0.65rem' }}>
-                        🗺️ Map pe dekho ({act.location_lat?.toFixed(4)}, {act.location_lng?.toFixed(4)})
+                         Map pe dekho ({act.location_lat?.toFixed(4)}, {act.location_lng?.toFixed(4)})
                       </a>
                     )}
                   </div>
                 )}
-                <p style={{ fontSize: '0.7rem', color: '#64748b' }}>📱 {act.device || 'Unknown'}</p>
-                <p style={{ fontSize: '0.65rem', color: '#94a3b8' }}>🕐 {new Date(act.created_at).toLocaleString('en-IN')}</p>
+                <p style={{ fontSize: '0.7rem', color: '#64748b' }}> {act.device || 'Unknown'}</p>
+                <p style={{ fontSize: '0.65rem', color: '#94a3b8' }}> {new Date(act.created_at).toLocaleString('en-IN')}</p>
               </div>
             ))
           }
@@ -132,7 +132,7 @@ export default function AdminAnalyticsPage() {
             locationStats.map(([city, count], i) => (
               <div key={i} style={{ marginBottom: '0.75rem' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '4px' }}>
-                  <span style={{ fontSize: '0.82rem', fontWeight: 600, color: '#1e293b' }}>📍 {city}</span>
+                  <span style={{ fontSize: '0.82rem', fontWeight: 600, color: '#1e293b' }}> {city}</span>
                   <span style={{ fontSize: '0.82rem', fontWeight: 700, color: '#1a3c8f' }}>{count}</span>
                 </div>
                 <div style={{ height: '6px', background: '#f1f5f9', borderRadius: '9999px' }}>
@@ -149,7 +149,7 @@ export default function AdminAnalyticsPage() {
           {deviceStats.map(([device, count], i) => (
             <div key={i} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '10px', background: '#f8fafc', borderRadius: '10px', marginBottom: '0.5rem' }}>
               <span style={{ fontSize: '0.85rem', fontWeight: 600, color: '#1e293b' }}>
-                {device === 'Android' ? '🤖' : device === 'iOS' ? '🍎' : '🖥️'} {device}
+                {device === 'Android' ? '' : device === 'iOS' ? '' : ''} {device}
               </span>
               <span style={{ background: '#dbeafe', color: '#1e40af', padding: '3px 10px', borderRadius: '9999px', fontSize: '0.75rem', fontWeight: 700 }}>{count}</span>
             </div>
@@ -175,19 +175,19 @@ export default function AdminAnalyticsPage() {
                 <p style={{ fontWeight: 700, color: '#1e293b', fontSize: '0.82rem' }}>{dl.pdf_title}</p>
                 <span style={{ background: '#dcfce7', color: '#166534', padding: '2px 8px', borderRadius: '9999px', fontSize: '0.65rem', fontWeight: 700 }}>{dl.pdf_type}</span>
               </div>
-              {dl.category && <p style={{ fontSize: '0.7rem', color: '#64748b' }}>📋 {dl.category}</p>}
+              {dl.category && <p style={{ fontSize: '0.7rem', color: '#64748b' }}> {dl.category}</p>}
               {dl.location_name && (
                 <div style={{ fontSize: '0.7rem', color: '#64748b' }}>
-                  <p>📍 {dl.location_name.split(',').slice(0,3).join(',')}</p>
+                  <p> {dl.location_name.split(',').slice(0,3).join(',')}</p>
                   {dl.location_lat && dl.location_lng && (
                     <a href={`https://www.google.com/maps?q=${dl.location_lat},${dl.location_lng}`} target="_blank" rel="noopener noreferrer" style={{ color: '#1a3c8f', fontWeight: 600, fontSize: '0.65rem' }}>
-                      🗺️ Map pe dekho
+                       Map pe dekho
                     </a>
                   )}
                 </div>
               )}
-              <p style={{ fontSize: '0.7rem', color: '#64748b' }}>📱 {dl.device || 'Unknown'}</p>
-              <p style={{ fontSize: '0.65rem', color: '#94a3b8' }}>🕐 {new Date(dl.created_at).toLocaleString('en-IN')}</p>
+              <p style={{ fontSize: '0.7rem', color: '#64748b' }}> {dl.device || 'Unknown'}</p>
+              <p style={{ fontSize: '0.65rem', color: '#94a3b8' }}> {new Date(dl.created_at).toLocaleString('en-IN')}</p>
             </div>
           ))}
           {pdfDownloads.length === 0 && <p style={{ textAlign: 'center', color: '#94a3b8', padding: '2rem' }}>Koi download nahi hua abhi</p>}
@@ -216,11 +216,11 @@ export default function AdminAnalyticsPage() {
             {feedbacks.map((fb, i) => (
               <div key={i} style={{ background: 'white', borderRadius: '12px', padding: '0.875rem', boxShadow: '0 2px 8px rgba(0,0,0,0.06)' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '4px' }}>
-                  <p style={{ fontSize: '1rem' }}>{'⭐'.repeat(fb.rating)}</p>
+                  <p style={{ fontSize: '1rem' }}>{''.repeat(fb.rating)}</p>
                   <span style={{ fontSize: '0.65rem', color: '#94a3b8' }}>{new Date(fb.created_at).toLocaleString('en-IN')}</span>
                 </div>
                 {fb.comment && <p style={{ fontSize: '0.78rem', color: '#475569', marginBottom: '4px' }}>"{fb.comment}"</p>}
-                <p style={{ fontSize: '0.7rem', color: '#64748b' }}>📱 {fb.device} • 📄 {fb.page}</p>
+                <p style={{ fontSize: '0.7rem', color: '#64748b' }}> {fb.device} •  {fb.page}</p>
               </div>
             ))}
             {feedbacks.length === 0 && <p style={{ textAlign: 'center', color: '#94a3b8', padding: '2rem' }}>Koi feedback nahi abhi</p>}
@@ -234,12 +234,12 @@ export default function AdminAnalyticsPage() {
           <div style={{ background: '#f0f4ff', borderRadius: '8px', padding: '8px 12px', marginBottom: '1rem', fontSize: '0.75rem', color: '#1a3c8f' }}>
             Use: <code style={{ background: '#e0e7ff', padding: '1px 4px', borderRadius: '4px' }}>{'{questions}'}</code> aur <code style={{ background: '#e0e7ff', padding: '1px 4px', borderRadius: '4px' }}>{'{duration}'}</code>
           </div>
-          <label style={labelStyle}>🧪 Mock Test Instructions</label>
+          <label style={labelStyle}> Mock Test Instructions</label>
           <textarea style={{ ...inputStyle, height: '140px', resize: 'vertical' }} value={instructions.mock} onChange={e => setInstructions(p => ({ ...p, mock: e.target.value }))} />
-          <label style={labelStyle}>📄 PYP Instructions</label>
+          <label style={labelStyle}> PYP Instructions</label>
           <textarea style={{ ...inputStyle, height: '140px', resize: 'vertical' }} value={instructions.pyp} onChange={e => setInstructions(p => ({ ...p, pyp: e.target.value }))} />
           <button onClick={saveInstructions} disabled={saving} style={{ ...btnPrimary, marginTop: '0.5rem' }}>
-            {saving ? 'Saving...' : '💾 Save'}
+            {saving ? 'Saving...' : ' Save'}
           </button>
         </div>
       )}

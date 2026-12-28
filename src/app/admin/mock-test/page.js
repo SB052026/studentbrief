@@ -244,7 +244,7 @@ export default function AdminMockTestPage() {
   return (
     <div>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' }}>
-        <h1 style={{ fontSize: '1.3rem', fontWeight: 900, color: '#1a3c8f' }}>🧪 Mock Tests</h1>
+        <h1 style={{ fontSize: '1.3rem', fontWeight: 900, color: '#1a3c8f' }}> Mock Tests</h1>
         <button onClick={() => setShowTestForm(true)} style={{ background: 'linear-gradient(135deg, #f97316, #fb923c)', color: 'white', border: 'none', padding: '8px 16px', borderRadius: '10px', cursor: 'pointer', fontWeight: 700, fontFamily: 'Poppins, sans-serif' }}>
           + New Test
         </button>
@@ -254,12 +254,12 @@ export default function AdminMockTestPage() {
         <div style={{ background: 'white', borderRadius: '16px', padding: '1.5rem', boxShadow: '0 4px 20px rgba(0,0,0,0.08)', marginBottom: '1.5rem' }}>
           <h2 style={{ fontWeight: 800, color: '#1a3c8f', marginBottom: '1rem', fontSize: '1rem' }}>Naya Mock Test</h2>
 
-          <label style={labelStyle}>📝 Test Title *</label>
+          <label style={labelStyle}> Test Title *</label>
           <input style={inputStyle} value={testForm.title} onChange={e => setTestForm(p => ({ ...p, title: e.target.value }))} placeholder="e.g. SSC GD Full Test 1" />
           <label style={labelStyle}>Exam Slug (e.g. ssc_cgl)</label>
           <input style={inputStyle} value={testForm.exam_slug} onChange={e => setTestForm(p => ({ ...p, exam_slug: e.target.value }))} placeholder="ssc_cgl" />
 
-          <label style={labelStyle}>🖼️ Test Logo (Optional)</label>
+          <label style={labelStyle}> Test Logo (Optional)</label>
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '0.6rem' }}>
             <input
               type="file"
@@ -282,40 +282,40 @@ export default function AdminMockTestPage() {
             />
             {testForm.logo_url && <img src={testForm.logo_url} alt="logo" style={{ width: '40px', height: '40px', borderRadius: '8px', objectFit: 'cover' }} />}
           </div>
-          <label style={labelStyle}>📄 PDF Link (Optional - Download ke liye)</label>
+          <label style={labelStyle}> PDF Link (Optional - Download ke liye)</label>
           <input style={inputStyle} value={testForm.pdf_url || ''} onChange={e => setTestForm(p => ({ ...p, pdf_url: e.target.value }))} placeholder="https://... (PDF link)" />
 
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem' }}>
             <div>
-              <label style={labelStyle}>⏱️ Duration (minutes)</label>
+              <label style={labelStyle}> Duration (minutes)</label>
               <input style={inputStyle} type="number" value={testForm.duration_minutes} onChange={e => setTestForm(p => ({ ...p, duration_minutes: e.target.value }))} placeholder="30" />
             </div>
             <div>
-              <label style={labelStyle}>❓ Total Questions</label>
+              <label style={labelStyle}> Total Questions</label>
               <input style={inputStyle} type="number" value={testForm.total_questions} onChange={e => setTestForm(p => ({ ...p, total_questions: e.target.value }))} placeholder="10" />
             </div>
             <div>
-              <label style={labelStyle}>🏆 Total Marks</label>
+              <label style={labelStyle}> Total Marks</label>
               <input style={inputStyle} type="number" value={testForm.total_marks} onChange={e => setTestForm(p => ({ ...p, total_marks: e.target.value }))} placeholder="100" />
             </div>
           </div>
 
-          <label style={labelStyle}>📁 Category *</label>
+          <label style={labelStyle}> Category *</label>
           <select style={inputStyle} value={testForm.mock_category_id} onChange={e => { setTestForm(p => ({ ...p, mock_category_id: e.target.value, mock_subcategory_id: '' })); if(e.target.value){ fetchMockSubcategories(e.target.value) } else { setMockSubcategories([]) } }}>
             <option value="">Category Select Karo (Railway, SSC, Army...)</option>
-            {mockCategories.map(c => <option key={c.id} value={c.id}>{c.icon} {c.name}</option>)}
+            {mockCategories.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select>
 
           {mockSubcategories.length > 0 && (
             <>
-              <label style={labelStyle}>📋 Sub-Category *</label>
+              <label style={labelStyle}> Sub-Category *</label>
               <select style={inputStyle} value={testForm.mock_subcategory_id} onChange={e => setTestForm(p => ({ ...p, mock_subcategory_id: e.target.value }))}>
                 <option value="">Sub-Category Select Karo (RRB Group D, SSC GD...)</option>
-                {mockSubcategories.map(s => <option key={s.id} value={s.id}>{s.icon} {s.name}</option>)}
+                {mockSubcategories.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
               </select>
             </>
           )}
-          <label style={labelStyle}>➖ Negative Marking</label>
+          <label style={labelStyle}> Negative Marking</label>
           <select style={inputStyle} value={testForm.negative_marking} onChange={e => setTestForm(p => ({ ...p, negative_marking: e.target.value }))}>
             <option value="0">No Negative Marking</option>
             <option value="0.25">-0.25 per wrong answer</option>
@@ -324,7 +324,7 @@ export default function AdminMockTestPage() {
             <option value="1">-1 per wrong answer</option>
           </select>
 
-          <label style={labelStyle}>🎯 Last Cut Off (Category Wise)</label>
+          <label style={labelStyle}> Last Cut Off (Category Wise)</label>
           <div style={{ background: '#f8fafc', borderRadius: '10px', padding: '0.75rem', border: '1.5px solid #e2e8f0', marginBottom: '0.6rem' }}>
             {['General', 'OBC', 'SC', 'ST', 'EWS'].map(cat => (
               <div key={cat} style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '6px' }}>
@@ -358,7 +358,7 @@ export default function AdminMockTestPage() {
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: selectedTest?.id === test.id ? '1rem' : 0 }}>
                 <div>
                   <h3 style={{ fontWeight: 700, color: '#1e293b', fontSize: '0.9rem' }}>{test.title}</h3>
-                  <p style={{ fontSize: '0.72rem', color: '#64748b' }}>⏱️ {test.duration_minutes} min • 📝 {test.total_questions} questions</p>
+                  <p style={{ fontSize: '0.72rem', color: '#64748b' }}> {test.duration_minutes} min •  {test.total_questions} questions</p>
                 </div>
                 <div style={{ display: 'flex', gap: '0.5rem' }}>
                   <button onClick={() => { setSelectedTest(test); fetchQuestions(test.id) }} style={{ background: '#dbeafe', color: '#1e40af', border: 'none', padding: '6px 10px', borderRadius: '8px', cursor: 'pointer', fontWeight: 700, fontSize: '0.72rem' }}>
@@ -379,7 +379,7 @@ export default function AdminMockTestPage() {
                         {showQForm ? 'Hide Form' : 'Add Question'}
                       </button>
                       <label style={{ background: '#dbeafe', color: '#1e40af', border: 'none', padding: '5px 10px', borderRadius: '8px', cursor: 'pointer', fontSize: '0.72rem', fontWeight: 700, fontFamily: 'Poppins, sans-serif' }}>
-                        📊 CSV Upload
+                         CSV Upload
                         <input type="file" accept=".csv" style={{ display: 'none' }} onChange={e => handleCSVUpload(e, test.id)} />
                       </label>
                     </div>
@@ -390,7 +390,7 @@ export default function AdminMockTestPage() {
                       <label style={{ fontSize: '0.72rem', fontWeight: 700, color: '#475569' }}>Question *</label>
                       <textarea style={{ ...inputStyle, height: '70px', resize: 'vertical' }} value={qForm.question} onChange={e => setQForm(p => ({ ...p, question: e.target.value }))} placeholder="Question text likhein..." />
                       <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '0.6rem' }}>
-                        <label style={{ fontSize: '0.7rem', color: '#64748b', fontWeight: 600 }}>🖼️ Question Image:</label>
+                        <label style={{ fontSize: '0.7rem', color: '#64748b', fontWeight: 600 }}> Question Image:</label>
                         <input type="file" accept={PUBLIC_IMAGE_ACCEPT} onChange={e => uploadImage(e.target.files[0], 'question_image')} style={{ fontSize: '0.7rem' }} />
                         {qForm.question_image && <img src={qForm.question_image} alt="Q" style={{ width: '40px', height: '40px', objectFit: 'cover', borderRadius: '6px' }} />}
                       </div>
@@ -398,7 +398,7 @@ export default function AdminMockTestPage() {
                       <label style={{ fontSize: '0.72rem', fontWeight: 700, color: '#475569' }}>Option A *</label>
                       <input style={inputStyle} value={qForm.option_a} onChange={e => setQForm(p => ({ ...p, option_a: e.target.value }))} placeholder="Option A text (khali chhod sakte hain agar image ho)" />
                       <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '0.6rem' }}>
-                        <label style={{ fontSize: '0.7rem', color: '#64748b', fontWeight: 600 }}>🖼️ Option A Image:</label>
+                        <label style={{ fontSize: '0.7rem', color: '#64748b', fontWeight: 600 }}> Option A Image:</label>
                         <input type="file" accept={PUBLIC_IMAGE_ACCEPT} onChange={e => uploadImage(e.target.files[0], 'option_a_image')} style={{ fontSize: '0.7rem' }} />
                         {qForm.option_a_image && <img src={qForm.option_a_image} alt="A" style={{ width: '40px', height: '40px', objectFit: 'cover', borderRadius: '6px' }} />}
                       </div>
@@ -406,7 +406,7 @@ export default function AdminMockTestPage() {
                       <label style={{ fontSize: '0.72rem', fontWeight: 700, color: '#475569' }}>Option B *</label>
                       <input style={inputStyle} value={qForm.option_b} onChange={e => setQForm(p => ({ ...p, option_b: e.target.value }))} placeholder="Option B text" />
                       <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '0.6rem' }}>
-                        <label style={{ fontSize: '0.7rem', color: '#64748b', fontWeight: 600 }}>🖼️ Option B Image:</label>
+                        <label style={{ fontSize: '0.7rem', color: '#64748b', fontWeight: 600 }}> Option B Image:</label>
                         <input type="file" accept={PUBLIC_IMAGE_ACCEPT} onChange={e => uploadImage(e.target.files[0], 'option_b_image')} style={{ fontSize: '0.7rem' }} />
                         {qForm.option_b_image && <img src={qForm.option_b_image} alt="B" style={{ width: '40px', height: '40px', objectFit: 'cover', borderRadius: '6px' }} />}
                       </div>
@@ -414,7 +414,7 @@ export default function AdminMockTestPage() {
                       <label style={{ fontSize: '0.72rem', fontWeight: 700, color: '#475569' }}>Option C *</label>
                       <input style={inputStyle} value={qForm.option_c} onChange={e => setQForm(p => ({ ...p, option_c: e.target.value }))} placeholder="Option C text" />
                       <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '0.6rem' }}>
-                        <label style={{ fontSize: '0.7rem', color: '#64748b', fontWeight: 600 }}>🖼️ Option C Image:</label>
+                        <label style={{ fontSize: '0.7rem', color: '#64748b', fontWeight: 600 }}> Option C Image:</label>
                         <input type="file" accept={PUBLIC_IMAGE_ACCEPT} onChange={e => uploadImage(e.target.files[0], 'option_c_image')} style={{ fontSize: '0.7rem' }} />
                         {qForm.option_c_image && <img src={qForm.option_c_image} alt="C" style={{ width: '40px', height: '40px', objectFit: 'cover', borderRadius: '6px' }} />}
                       </div>
@@ -422,11 +422,11 @@ export default function AdminMockTestPage() {
                       <label style={{ fontSize: '0.72rem', fontWeight: 700, color: '#475569' }}>Option D *</label>
                       <input style={inputStyle} value={qForm.option_d} onChange={e => setQForm(p => ({ ...p, option_d: e.target.value }))} placeholder="Option D text" />
                       <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '0.6rem' }}>
-                        <label style={{ fontSize: '0.7rem', color: '#64748b', fontWeight: 600 }}>🖼️ Option D Image:</label>
+                        <label style={{ fontSize: '0.7rem', color: '#64748b', fontWeight: 600 }}> Option D Image:</label>
                         <input type="file" accept={PUBLIC_IMAGE_ACCEPT} onChange={e => uploadImage(e.target.files[0], 'option_d_image')} style={{ fontSize: '0.7rem' }} />
                         {qForm.option_d_image && <img src={qForm.option_d_image} alt="D" style={{ width: '40px', height: '40px', objectFit: 'cover', borderRadius: '6px' }} />}
                       </div>
-                      {uploading && <p style={{ fontSize: '0.72rem', color: '#1a3c8f', fontWeight: 600 }}>⏳ Image upload ho rahi hai...</p>}
+                      {uploading && <p style={{ fontSize: '0.72rem', color: '#1a3c8f', fontWeight: 600 }}> Image upload ho rahi hai...</p>}
                       <select value={qForm.correct_option} onChange={e => setQForm(p => ({ ...p, correct_option: e.target.value }))} style={inputStyle}>
                         <option value="A">A Sahi Hai</option>
                         <option value="B">B Sahi Hai</option>
@@ -449,7 +449,7 @@ export default function AdminMockTestPage() {
                     <div key={q.id} style={{ background: '#f8fafc', borderRadius: '10px', padding: '0.75rem', marginBottom: '0.5rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                       <div style={{ flex: 1 }}>
                         <p style={{ fontSize: '0.82rem', fontWeight: 600, color: '#1e293b', marginBottom: '2px' }}>{i + 1}. {q.question}</p>
-                        <p style={{ fontSize: '0.7rem', color: '#16a34a', fontWeight: 700 }}>✅ Sahi: {q.correct_option}</p>
+                        <p style={{ fontSize: '0.7rem', color: '#16a34a', fontWeight: 700 }}> Sahi: {q.correct_option}</p>
                       </div>
                       <button onClick={() => handleDeleteQuestion(q.id)} style={{ background: '#fee2e2', color: '#991b1b', border: 'none', padding: '4px 8px', borderRadius: '6px', cursor: 'pointer', fontWeight: 700, fontSize: '0.7rem' }}>
                         Delete

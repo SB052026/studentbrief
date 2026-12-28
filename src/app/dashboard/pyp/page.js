@@ -29,7 +29,7 @@ export default function PypPage() {
     <div className="page-wrapper">
       <Navbar />
       <main className="sb-assessment-list" style={{ flex: 1, maxWidth: '900px', margin: '0 auto', width: '100%', padding: '1.5rem 1rem' }}>
-        <h1 style={{ fontSize: '1.5rem', fontWeight: 900, color: '#26075F', marginBottom: '0.25rem' }}>📄 Previous Year Papers</h1>
+        <h1 style={{ fontSize: '1.5rem', fontWeight: 900, color: '#26075F', marginBottom: '0.25rem' }}> Previous Year Papers</h1>
         <p style={{ color: '#64748b', fontSize: '0.9rem', marginBottom: '1.5rem' }}>Practice karo ya PDF download karo</p>
         {loading ? (
           <div style={{ textAlign: 'center', padding: '3rem' }}>
@@ -44,15 +44,15 @@ export default function PypPage() {
                     <span style={{ background: '#fef3c7', color: '#92400e', padding: '3px 10px', borderRadius: '9999px', fontSize: '0.7rem', fontWeight: 700 }}>{paper.year}</span>
                     <h3 style={{ fontWeight: 700, color: '#1e293b', marginTop: '6px', fontSize: '0.95rem' }}>{paper.exam_name}</h3>
                   </div>
-                  <span style={{ fontSize: '2rem' }}>📄</span>
+                  <span style={{ fontSize: '2rem' }}></span>
                 </div>
                 <div style={{ display: 'flex', gap: '0.75rem' }}>
                   <Link href={`/dashboard/pyp/${paper.id}/instructions`} style={{ flex: 1, display: 'block', textAlign: 'center', background: 'linear-gradient(135deg, #26075F, #590981)', color: 'white', padding: '10px', borderRadius: '10px', fontWeight: 700, fontSize: '0.82rem', textDecoration: 'none' }}>
-                    📝 Practice करो
+                     Practice करो
                   </Link>
                   {paper.file_url ? (
                     <a href={paper.file_url} target="_blank" rel="noopener noreferrer" style={{ flex: 1, display: 'block', textAlign: 'center', background: 'linear-gradient(135deg, #16a34a, #22c55e)', color: 'white', padding: '10px', borderRadius: '10px', fontWeight: 700, fontSize: '0.82rem', textDecoration: 'none' }}>
-                      ⬇️ Download PDF
+                       Download PDF
                     </a>
                   ) : (
                     <div style={{ flex: 1, textAlign: 'center', background: '#F8F5FB', color: '#94a3b8', padding: '10px', borderRadius: '10px', fontSize: '0.82rem' }}>
@@ -64,7 +64,7 @@ export default function PypPage() {
             ))}
           </div>
         ) : (
-          <EmptyState title="Koi paper nahi mila" description="Abhi koi previous year paper available nahi hai" icon="📄" />
+          <EmptyState title="Koi paper nahi mila" description="Abhi koi previous year paper available nahi hai" icon="" />
         )}
       </main>
       <Footer />

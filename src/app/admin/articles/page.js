@@ -87,7 +87,7 @@ export default function AdminArticlesPage() {
   return (
     <div>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
-        <h1 style={pageTitle}>📰 Articles & Updates</h1>
+        <h1 style={pageTitle}> Articles & Updates</h1>
         <button onClick={() => { resetForm(); setShowForm(true) }} style={{ background: '#f97316', color: 'white', border: 'none', padding: '8px 16px', borderRadius: '10px', cursor: 'pointer', fontSize: '0.8rem', fontWeight: 700, fontFamily: 'Poppins, sans-serif' }}>+ New Article</button>
       </div>
 
@@ -101,20 +101,20 @@ export default function AdminArticlesPage() {
           <label style={labelStyle}>Description</label>
           <textarea style={{ ...inputStyle, height: '80px', resize: 'vertical' }} value={form.description} onChange={e => setForm(p => ({ ...p, description: e.target.value }))} placeholder="Short description..." />
 
-          <label style={labelStyle}>🖼️ Image Upload</label>
+          <label style={labelStyle}> Image Upload</label>
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '0.6rem' }}>
             <input type="file" accept={PUBLIC_IMAGE_ACCEPT} style={{ flex: 1, fontSize: '0.78rem' }} onChange={e => uploadImage(e.target.files[0])} />
             {uploading && <span style={{ fontSize: '0.72rem', color: '#1a3c8f' }}>Uploading...</span>}
             {form.image_url && <img src={form.image_url} alt="preview" style={{ width: '60px', height: '45px', objectFit: 'cover', borderRadius: '6px' }} />}
           </div>
 
-          <label style={labelStyle}>🖼️ Image URL (ya upar se upload karo)</label>
+          <label style={labelStyle}> Image URL (ya upar se upload karo)</label>
           <input style={inputStyle} value={form.image_url} onChange={e => setForm(p => ({ ...p, image_url: e.target.value }))} placeholder="https://..." />
 
-          <label style={labelStyle}>🎥 Video URL (Optional)</label>
+          <label style={labelStyle}> Video URL (Optional)</label>
           <input style={inputStyle} value={form.video_url} onChange={e => setForm(p => ({ ...p, video_url: e.target.value }))} placeholder="https://... (.mp4)" />
 
-          <label style={labelStyle}>🔗 Link (Click karne par kahan jayega)</label>
+          <label style={labelStyle}> Link (Click karne par kahan jayega)</label>
           <input style={inputStyle} value={form.link} onChange={e => setForm(p => ({ ...p, link: e.target.value }))} placeholder="https://..." />
 
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem' }}>
@@ -125,8 +125,8 @@ export default function AdminArticlesPage() {
             <div>
               <label style={labelStyle}>Status</label>
               <select style={inputStyle} value={form.is_active} onChange={e => setForm(p => ({ ...p, is_active: e.target.value === 'true' }))}>
-                <option value="true">✅ Active</option>
-                <option value="false">❌ Inactive</option>
+                <option value="true"> Active</option>
+                <option value="false"> Inactive</option>
               </select>
             </div>
           </div>
@@ -145,7 +145,7 @@ export default function AdminArticlesPage() {
               {article.image_url && <img src={article.image_url} alt={article.title} style={{ width: '70px', height: '52px', objectFit: 'cover', borderRadius: '8px', flexShrink: 0 }} />}
               <div style={{ flex: 1, minWidth: 0 }}>
                 <p style={{ fontWeight: 700, color: '#1e293b', fontSize: '0.88rem', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{article.title}</p>
-                <p style={{ fontSize: '0.7rem', color: '#64748b', marginTop: '2px' }}>Order: {article.order_no} • {article.is_active ? '✅ Active' : '❌ Inactive'}</p>
+                <p style={{ fontSize: '0.7rem', color: '#64748b', marginTop: '2px' }}>Order: {article.order_no} • {article.is_active ? ' Active' : ' Inactive'}</p>
               </div>
               <div style={{ display: 'flex', gap: '0.5rem', flexShrink: 0 }}>
                 <button onClick={() => handleEdit(article)} style={btnEdit}>Edit</button>
@@ -156,7 +156,7 @@ export default function AdminArticlesPage() {
         </div>
       ) : (
         <div style={emptyState}>
-          <p style={{ fontSize: '2rem' }}>📰</p>
+          <p style={{ fontSize: '2rem' }}></p>
           <p>Koi article nahi hai</p>
         </div>
       )}

@@ -59,7 +59,7 @@ export default function AdminAdmitCardsPage() {
   return (
     <div>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
-        <h1 style={pageTitle}>🎫 Admit Cards</h1>
+        <h1 style={pageTitle}> Admit Cards</h1>
         <button onClick={() => { resetForm(); setShowForm(true) }} style={{ background: '#f97316', color: 'white', border: 'none', padding: '8px 16px', borderRadius: '10px', cursor: 'pointer', fontSize: '0.8rem', fontWeight: 700, fontFamily: 'Poppins, sans-serif' }}>+ New</button>
       </div>
 
@@ -103,7 +103,7 @@ export default function AdminAdmitCardsPage() {
             </div>
           ))}
         </div>
-      ) : <div style={emptyState}><p style={{ fontSize: '2rem' }}>🎫</p><p>Koi admit card nahi</p></div>}
+      ) : <div style={emptyState}><p style={{ fontSize: '2rem' }}></p><p>Koi admit card nahi</p></div>}
     </div>
   )
 }

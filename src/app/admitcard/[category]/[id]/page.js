@@ -21,7 +21,7 @@ export default async function AdmitCardDetailPage({ params }) {
         <main style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '50vh' }}>
           <div style={{ textAlign: 'center' }}>
             <h2 style={{ fontWeight: 700, color: '#475569' }}>Admit card nahi mila</h2>
-            <Link href="/admitcard" style={{ color: '#1a3c8f', marginTop: '8px', display: 'block' }}>← Wapas jao</Link>
+            <Link href="/admitcard" style={{ color: '#1a3c8f', marginTop: '8px', display: 'block' }}> Wapas jao</Link>
           </div>
         </main>
         <Footer />
@@ -36,9 +36,9 @@ export default async function AdmitCardDetailPage({ params }) {
   ]
 
   const detailCards = [
-    { icon: '🏢', title: 'Organization', value: item.organization, bg: '#dbeafe' },
-    { icon: '📋', title: 'Post Name', value: item.post_name, bg: '#dcfce7' },
-    { icon: '📊', title: 'Status', value: item.admitcard_status, bg: '#fef3c7' },
+    { icon: '', title: 'Organization', value: item.organization, bg: '#dbeafe' },
+    { icon: '', title: 'Post Name', value: item.post_name, bg: '#dcfce7' },
+    { icon: '', title: 'Status', value: item.admitcard_status, bg: '#fef3c7' },
   ]
 
   return (
@@ -47,7 +47,7 @@ export default async function AdmitCardDetailPage({ params }) {
       <main style={{ flex: 1, maxWidth: '800px', margin: '0 auto', width: '100%', padding: '1.5rem 1rem' }}>
         <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '6px', fontSize: '0.75rem', marginBottom: '1rem' }}>
           <Link href="/admitcard" style={{ color: '#1a3c8f', textDecoration: 'none' }}>Admit Cards</Link>
-          <span style={{ color: '#94a3b8' }}>→</span>
+          <span style={{ color: '#94a3b8' }}></span>
           <Link href={`/admitcard/${category}`} style={{ color: '#1a3c8f', textDecoration: 'none' }}>{item.admitcard_categories?.name}</Link>
         </div>
 
@@ -59,7 +59,7 @@ export default async function AdmitCardDetailPage({ params }) {
         </div>
 
         <div style={{ background: 'white', borderRadius: '16px', padding: '1.25rem', marginBottom: '1rem', boxShadow: '0 4px 20px rgba(0,0,0,0.06)' }}>
-          <h3 style={{ fontWeight: 800, color: '#1a3c8f', fontSize: '0.95rem', marginBottom: '1rem' }}>📅 Important Dates</h3>
+          <h3 style={{ fontWeight: 800, color: '#1a3c8f', fontSize: '0.95rem', marginBottom: '1rem' }}> Important Dates</h3>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: '0.75rem' }}>
             {dateItems.map((d, i) => (
               <div key={i} style={{ background: '#f8fafc', borderRadius: '10px', padding: '0.75rem', textAlign: 'center' }}>
@@ -73,7 +73,7 @@ export default async function AdmitCardDetailPage({ params }) {
         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', marginBottom: '1rem' }}>
           {detailCards.map((card, i) => (
             <div key={i} style={{ background: 'white', borderRadius: '16px', padding: '1.25rem', boxShadow: '0 4px 20px rgba(0,0,0,0.06)', display: 'flex', alignItems: 'center', gap: '12px' }}>
-              <div style={{ width: '44px', height: '44px', borderRadius: '12px', background: card.bg, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.4rem', flexShrink: 0 }}>{card.icon}</div>
+              <div style={{ width: '44px', height: '44px', borderRadius: '12px', background: card.bg, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.4rem', flexShrink: 0 }}>{card.title?.trim()?.slice(0, 1)?.toUpperCase() || 'I'}</div>
               <div>
                 <p style={{ fontSize: '0.72rem', color: '#94a3b8', marginBottom: '2px' }}>{card.title}</p>
                 <p style={{ fontSize: '0.95rem', fontWeight: 700, color: '#1e293b' }}>{card.value || 'N/A'}</p>
@@ -89,7 +89,7 @@ export default async function AdmitCardDetailPage({ params }) {
           fontWeight: 800, fontSize: '1.05rem',
           boxShadow: '0 8px 25px rgba(249,115,22,0.4)',
         }}>
-          Download Admit Card — Official Website →
+          Download Admit Card — Official Website 
         </a>
       </main>
       <Footer />

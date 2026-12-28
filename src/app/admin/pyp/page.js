@@ -183,13 +183,13 @@ export default function AdminPYPPage() {
         <div>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
             <div>
-              <button onClick={() => { setSelectedPYP(null); setQuestions([]) }} style={{ background: 'none', border: 'none', color: '#1a3c8f', cursor: 'pointer', fontWeight: 700, fontFamily: 'Poppins, sans-serif', fontSize: '0.85rem' }}>← Back</button>
+              <button onClick={() => { setSelectedPYP(null); setQuestions([]) }} style={{ background: 'none', border: 'none', color: '#1a3c8f', cursor: 'pointer', fontWeight: 700, fontFamily: 'Poppins, sans-serif', fontSize: '0.85rem' }}> Back</button>
               <h1 style={{ ...pageTitle, marginBottom: 0 }}>{selectedPYP.exam_name}</h1>
             </div>
             <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
               {/* CSV Upload */}
               <label style={{ background: '#16a34a', color: 'white', border: 'none', padding: '8px 14px', borderRadius: '10px', cursor: 'pointer', fontSize: '0.78rem', fontWeight: 700, fontFamily: 'Poppins, sans-serif' }}>
-                📊 CSV Upload
+                 CSV Upload
                 <input type="file" accept=".csv" onChange={handleCSVUpload} style={{ display: 'none' }} />
               </label>
               <button onClick={() => setShowQForm(true)} style={{ background: '#f97316', color: 'white', border: 'none', padding: '8px 16px', borderRadius: '10px', cursor: 'pointer', fontSize: '0.8rem', fontWeight: 700, fontFamily: 'Poppins, sans-serif' }}>+ Question</button>
@@ -204,7 +204,7 @@ export default function AdminPYPPage() {
               <textarea style={{ ...inputStyle, height: '70px', resize: 'vertical' }} value={qForm.question} onChange={e => setQForm(p => ({ ...p, question: e.target.value }))} placeholder="Question text (ya sirf image upload karo)" />
 
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '0.6rem' }}>
-                <label style={{ fontSize: '0.7rem', color: '#64748b', fontWeight: 600 }}>🖼️ Question Image:</label>
+                <label style={{ fontSize: '0.7rem', color: '#64748b', fontWeight: 600 }}> Question Image:</label>
                 <input type="file" accept={PUBLIC_IMAGE_ACCEPT} onChange={e => uploadImage(e.target.files[0], 'question_image')} style={{ fontSize: '0.7rem' }} />
                 {qForm.question_image && <img src={qForm.question_image} alt="Q" style={{ width: '40px', height: '40px', objectFit: 'cover', borderRadius: '6px' }} />}
               </div>
@@ -214,7 +214,7 @@ export default function AdminPYPPage() {
                   <label style={labelStyle}>Option {opt.toUpperCase()}</label>
                   <input style={inputStyle} value={qForm[`option_${opt}`]} onChange={e => setQForm(p => ({ ...p, [`option_${opt}`]: e.target.value }))} placeholder={`Option ${opt.toUpperCase()} text`} />
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '0.6rem' }}>
-                    <label style={{ fontSize: '0.7rem', color: '#64748b', fontWeight: 600 }}>🖼️ Option {opt.toUpperCase()} Image:</label>
+                    <label style={{ fontSize: '0.7rem', color: '#64748b', fontWeight: 600 }}> Option {opt.toUpperCase()} Image:</label>
                     <input type="file" accept={PUBLIC_IMAGE_ACCEPT} onChange={e => uploadImage(e.target.files[0], `option_${opt}_image`)} style={{ fontSize: '0.7rem' }} />
                     {qForm[`option_${opt}_image`] && <img src={qForm[`option_${opt}_image`]} alt={opt} style={{ width: '40px', height: '40px', objectFit: 'cover', borderRadius: '6px' }} />}
                   </div>
@@ -229,7 +229,7 @@ export default function AdminPYPPage() {
               <label style={labelStyle}>Explanation</label>
               <textarea style={{ ...inputStyle, height: '60px', resize: 'vertical' }} value={qForm.explanation} onChange={e => setQForm(p => ({ ...p, explanation: e.target.value }))} />
 
-              {uploading && <p style={{ fontSize: '0.72rem', color: '#1a3c8f', fontWeight: 600, marginBottom: '0.5rem' }}>⏳ Image upload ho rahi hai...</p>}
+              {uploading && <p style={{ fontSize: '0.72rem', color: '#1a3c8f', fontWeight: 600, marginBottom: '0.5rem' }}> Image upload ho rahi hai...</p>}
 
               <div style={{ display: 'flex', gap: '0.75rem' }}>
                 <button onClick={handleSaveQuestion} disabled={saving || uploading} style={{ ...btnPrimary, flex: 1 }}>{saving ? 'Saving...' : 'Save'}</button>
@@ -258,7 +258,7 @@ export default function AdminPYPPage() {
       ) : (
         <div>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
-            <h1 style={pageTitle}>📄 PYP Papers</h1>
+            <h1 style={pageTitle}> PYP Papers</h1>
             <button onClick={() => { resetForm(); setShowForm(true) }} style={{ background: '#f97316', color: 'white', border: 'none', padding: '8px 16px', borderRadius: '10px', cursor: 'pointer', fontSize: '0.8rem', fontWeight: 700, fontFamily: 'Poppins, sans-serif' }}>+ New</button>
           </div>
 
@@ -271,9 +271,9 @@ export default function AdminPYPPage() {
               <input style={inputStyle} value={form.exam_slug} onChange={e => setForm(p => ({ ...p, exam_slug: e.target.value }))} placeholder="ssc_cgl" />
               <label style={labelStyle}>Year</label>
               <input style={inputStyle} value={form.year} onChange={e => setForm(p => ({ ...p, year: e.target.value }))} placeholder="e.g. 2023" />
-              <label style={labelStyle}>⏱️ Test Duration (Minutes)</label>
+              <label style={labelStyle}> Test Duration (Minutes)</label>
               <input style={inputStyle} type="number" min="1" max="600" step="1" value={form.duration_minutes} onChange={e => setForm(p => ({ ...p, duration_minutes: e.target.value }))} placeholder="90" />
-              <label style={labelStyle}>🖼️ Exam Logo (Optional)</label>
+              <label style={labelStyle}> Exam Logo (Optional)</label>
               <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '0.6rem' }}>
                 <input type="file" accept={PUBLIC_IMAGE_ACCEPT} style={{ flex: 1, fontSize: '0.78rem' }}
                   onChange={async e => {
@@ -290,7 +290,7 @@ export default function AdminPYPPage() {
               </div>
               <label style={labelStyle}>PDF Link</label>
               <input style={inputStyle} value={form.pdf_url} onChange={e => setForm(p => ({ ...p, pdf_url: e.target.value }))} placeholder="https://..." />
-              <label style={labelStyle}>🏆 Total Marks</label>
+              <label style={labelStyle}> Total Marks</label>
               <input style={inputStyle} type="number" value={form.total_marks} onChange={e => setForm(p => ({ ...p, total_marks: e.target.value }))} placeholder="100" />
               <label style={labelStyle}>Description</label>
               <textarea style={{ ...inputStyle, height: '60px', resize: 'vertical' }} value={form.description} onChange={e => setForm(p => ({ ...p, description: e.target.value }))} />
@@ -319,7 +319,7 @@ export default function AdminPYPPage() {
                 </div>
               ))}
             </div>
-          ) : <div style={emptyState}><p style={{ fontSize: '2rem' }}>📄</p><p>Koi PYP nahi</p></div>}
+          ) : <div style={emptyState}><p style={{ fontSize: '2rem' }}></p><p>Koi PYP nahi</p></div>}
         </div>
       )}
     </div>

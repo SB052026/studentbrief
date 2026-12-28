@@ -71,7 +71,7 @@ export default function PYPInstructionsPage({ params, searchParams }) {
 
   async function handleStart() {
     const { id } = await params
-    setLocStatus('📍 Location verify ho rahi hai...')
+    setLocStatus(' Location verify ho rahi hai...')
     const location = await getLocation()
     const device = getDevice()
     await submitPublicEvent('user_activity', {
@@ -103,11 +103,11 @@ export default function PYPInstructionsPage({ params, searchParams }) {
       <main className="sb-assessment-instructions" style={{ flex: 1, maxWidth: '700px', margin: '0 auto', width: '100%', padding: '1.5rem 1rem' }}>
         <div style={{ background: 'linear-gradient(135deg, #590981, #F4640B)', borderRadius: '16px', padding: '1.25rem', marginBottom: '1rem' }}>
           <h1 style={{ fontSize: '1.2rem', fontWeight: 900, color: 'white', marginBottom: '4px' }}>{pyp?.exam_name}</h1>
-          <span style={{ background: 'rgba(255,255,255,0.2)', color: 'white', padding: '3px 10px', borderRadius: '9999px', fontSize: '0.72rem', fontWeight: 700 }}>📄 Previous Year Paper</span>
+          <span style={{ background: 'rgba(255,255,255,0.2)', color: 'white', padding: '3px 10px', borderRadius: '9999px', fontSize: '0.72rem', fontWeight: 700 }}> Previous Year Paper</span>
         </div>
 
         <div style={{ background: 'white', borderRadius: '16px', padding: '1.25rem', boxShadow: '0 4px 20px rgba(0,0,0,0.06)', marginBottom: '1rem' }}>
-          <h2 style={{ fontWeight: 800, color: '#26075F', fontSize: '0.95rem', marginBottom: '1rem' }}>📋 Instructions</h2>
+          <h2 style={{ fontWeight: 800, color: '#26075F', fontSize: '0.95rem', marginBottom: '1rem' }}> Instructions</h2>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
             {instructions.replace(/\\n/g, '\n').split('\n').filter(l => l.trim()).map((line, i) => (
               <div key={i} style={{ display: 'flex', alignItems: 'flex-start', gap: '8px' }}>
@@ -127,7 +127,7 @@ export default function PYPInstructionsPage({ params, searchParams }) {
         )}
 
         <button onClick={handleStart} style={{ width: '100%', padding: '16px', borderRadius: '14px', background: 'linear-gradient(135deg, #590981, #F4640B)', color: 'white', border: 'none', fontWeight: 800, fontSize: '1.05rem', cursor: 'pointer', fontFamily: 'Poppins, sans-serif', boxShadow: '0 8px 25px rgba(8,145,178,0.4)' }}>
-          🚀 Start Paper
+           Start Paper
         </button>
       </main>
       <Footer />
