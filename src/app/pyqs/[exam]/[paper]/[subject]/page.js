@@ -19,7 +19,7 @@ export default async function PyqPracticeModePage({ params }) {
     }))
     return (
       <AssessmentPageShell>
-        <AssessmentFrame title={`${data.examName} · Year-wise`} subtitle="Select a previous-year paper to start the test." backHref={root} backLabel={data.examName}>
+        <AssessmentFrame demo={false} title={`${data.examName} · Year-wise`} subtitle="Select a previous-year paper to start the test." backHref={root} backLabel={data.examName}>
           {items.length ? <FlowGrid items={items} /> : <p className="sb-empty-state">No year-wise papers are available for this exam yet.</p>}
         </AssessmentFrame>
       </AssessmentPageShell>
@@ -35,7 +35,7 @@ export default async function PyqPracticeModePage({ params }) {
     }))
     return (
       <AssessmentPageShell>
-        <AssessmentFrame title={`${data.examName} · Subject-wise`} subtitle="Select a subject to see its available PYQ tests." backHref={root} backLabel={data.examName}>
+        <AssessmentFrame demo={false} title={`${data.examName} · Subject-wise`} subtitle="Select a subject to see its available PYQ tests." backHref={root} backLabel={data.examName}>
           {items.length ? <FlowGrid items={items} /> : <p className="sb-empty-state">No subject-wise questions are available for this exam yet.</p>}
         </AssessmentFrame>
       </AssessmentPageShell>
