@@ -1,14 +1,12 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { submitPublicEvent } from '@/lib/submitPublicEvent'
 import Navbar from '@/components/layout/Navbar'
 import Footer from '@/components/layout/Footer'
 
 export default function PYPInstructionsPage({ params, searchParams }) {
-  const router = useRouter()
   const [pyp, setPyp] = useState(null)
   const [examSlug, setExamSlug] = useState(null)
   const [instructions, setInstructions] = useState('')
@@ -84,7 +82,8 @@ export default function PYPInstructionsPage({ params, searchParams }) {
       device,
     })
     setLocStatus('')
-    router.push(`/dashboard/pyp/${id}/practice${examSlug ? `?exam=${encodeURIComponent(examSlug)}` : ''}`)
+    const practiceUrl = `/dashboard/pyp/${encodeURIComponent(id)}/practice${examSlug ? `?exam=${encodeURIComponent(examSlug)}` : ''}`
+    window.location.assign(practiceUrl)
   }
 
   if (!loading && !pyp) return <div className="page-wrapper"><Navbar /><main className="sb-page-container"><h1>Previous year paper not available for this exam.</h1></main><Footer /></div>
