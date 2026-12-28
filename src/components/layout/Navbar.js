@@ -4,6 +4,7 @@ import { useState, useEffect, useMemo, useRef } from 'react'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
 import { useUser } from '@/components/UserProvider'
+import LogicalBackLink from '@/components/layout/LogicalBackLink'
 
 const SEARCH_SYNONYMS = {
   'sarkari naukri': 'government job govt jobs naukri rojgar vacancy bharti सरकारी नौकरी',
@@ -412,6 +413,7 @@ export default function Navbar() {
   }
 
   return (
+    <>
     <nav style={{ background: 'rgba(38,7,95,0.97)', backdropFilter: 'blur(12px)', borderBottom: '1px solid rgba(255,255,255,0.1)', position: 'sticky', top: 0, zIndex: 50 }}>
       <div style={{ maxWidth: '1200px', margin: '0 auto', padding: '0 10px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', height: '56px', boxSizing: 'border-box' }}>
         <Link href="/" style={{ textDecoration: 'none', display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0, overflow: 'hidden' }}>
@@ -582,5 +584,7 @@ export default function Navbar() {
         </div>
       )}
     </nav>
+    <LogicalBackLink />
+    </>
   )
 }
