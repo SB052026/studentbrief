@@ -10,7 +10,7 @@ export async function proxy(request) {
     "img-src 'self' data: blob: https:",
     "font-src 'self' data:",
     "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://nominatim.openstreetmap.org https://translate.google.com https://translate.googleapis.com https://vitals.vercel-insights.com https://*.vercel-insights.com",
-    "frame-src 'self' https://accounts.google.com https://www.youtube.com https://www.youtube-nocookie.com https://translate.google.com",
+    "frame-src 'self' https://*.supabase.co https://accounts.google.com https://www.youtube.com https://www.youtube-nocookie.com https://translate.google.com",
     "media-src 'self' blob: https:",
     "worker-src 'self' blob:",
     "object-src 'none'",
