@@ -69,66 +69,125 @@ function editDistanceWithinTwo(left, right) {
   return previous[right.length]
 }
 
+function getSearchableWords(item) {
+  return new Set(normalizeSearchText(`${item.title || ''} ${item.search_text || ''} ${item.aliases || ''}`).split(' ').filter(Boolean))
+}
+
 function scoreSearchItem(item, query) {
   const title = normalizeSearchText(item.title)
   const content = normalizeSearchText(item.search_text)
   const aliases = normalizeSearchText(item.aliases)
   const searchable = `${title} ${content} ${aliases}`
-  const searchableWords = new Set(searchable.split(' ').filter(Boolean))
+  const words = searchable.split(' ').filter(Boolean)
+  const searchableWords = new Set(words)
   const queryTokens = query.split(' ').filter(Boolean)
   let score = 0
 
-  // Every typed token must match; prevents broad partial matches such as
-  // showing SSC-only items for the more specific query "SSC CGL".
-  const tokenMatches = queryTokens.every(token => {
+  // The final typed token may be a prefix, enabling progressive multi-word prediction.
+  const tokenMatches = queryTokens.every((token, index) => {
     if (searchableWords.has(token)) return true
+    const isFinalToken = index === queryTokens.length - 1
+    if (isFinalToken && token.length >= 1 && words.some(word => word.startsWith(token))) return true
+
     const tokenExpansion = SEARCH_SYNONYMS[token]
-    if (tokenExpansion && tokenExpansion.split(' ').some(word => searchableWords.has(word))) return true
+    if (tokenExpansion && tokenExpansion.split(' ').some(word =>
+      searchableWords.has(word) || (isFinalToken && word.startsWith(token))
+    )) return true
+
     const threshold = token.length >= 7 ? 2 : token.length >= 4 ? 1 : 0
     if (!threshold) return false
-    for (const word of searchableWords) {
-      if (Math.abs(word.length - token.length) <= threshold &&
-          editDistanceWithinTwo(token, word) <= threshold) return true
-    }
-    return false
+    return words.some(word =>
+      Math.abs(word.length - token.length) <= threshold &&
+      editDistanceWithinTwo(token, word) <= threshold
+    )
   })
   if (!tokenMatches) return 0
 
-  if (title === query) score += 140
-  else if (title.startsWith(query)) score += 115
-  else if (title.includes(query)) score += 95
+  if (title === query) score += 160
+  else if (title.startsWith(query)) score += 135
+  else if (title.includes(query)) score += 110
   if (content.includes(query)) score += 55
   if (aliases.includes(query)) score += 45
 
-  const expandedTokens = new Set(queryTokens)
-  for (const [phrase, expansion] of Object.entries(SEARCH_SYNONYMS)) {
-    if (query.includes(phrase)) {
-      expansion.split(' ').forEach(token => expandedTokens.add(token))
+  // Match full-form phrases to their acronym when the full form is present in source content.
+  const acronym = words.filter(Boolean)
+  const fullFormAcronyms = []
+  const sourceText = `${item.title || ''} ${item.search_text || ''}`
+  for (const match of sourceText.matchAll(/\\(([^)]+)\\)/g)) {
+    const phraseWords = normalizeSearchText(match[1]).split(' ').filter(Boolean)
+    if (phraseWords.length >= 2) fullFormAcronyms.push(phraseWords.map(word => word[0]).join(''))
+  }
+  const compactQuery = query.replace(/\\s+/g, '')
+  if (fullFormAcronyms.includes(compactQuery)) score += 125
+
+  for (const token of queryTokens) {
+    if (searchableWords.has(token)) score += 20
+    else if (token.length >= 1 && words.some(word => word.startsWith(token))) score += 12
+    else if (token.length >= 4) {
+      const threshold = token.length >= 7 ? 2 : 1
+      if (words.some(word => Math.abs(word.length - token.length) <= threshold &&
+        editDistanceWithinTwo(token, word) <= threshold)) score += 9
     }
   }
-  queryTokens.forEach(token => {
-    const expansion = SEARCH_SYNONYMS[token]
-    if (expansion) expansion.split(' ').forEach(word => expandedTokens.add(word))
+  return score
+}
+
+function findSearchCorrection(rawQuery, items) {
+  const normalized = normalizeSearchText(rawQuery)
+  const tokens = normalized.split(' ').filter(Boolean)
+  if (!tokens.length || !items.length) return null
+
+  const vocabulary = new Map()
+  items.forEach(item => {
+    const source = [item.title, item.search_text, item.aliases].filter(Boolean).join(' ')
+    const surfaceWords = source.match(/[\\p{L}\\p{M}\\p{N}]+/gu) || []
+    surfaceWords.forEach(surface => {
+      const word = normalizeSearchText(surface)
+      if (word.length >= 4) {
+        const entry = vocabulary.get(word) || { count: 0, surface }
+        entry.count += 1
+        if (surface.length > entry.surface.length) entry.surface = surface
+        vocabulary.set(word, entry)
+      }
+    })
   })
 
-  for (const token of expandedTokens) {
-    if (!token || token.length < 2) continue
-    if (searchableWords.has(token)) {
-      score += queryTokens.includes(token) ? 18 : 5
-      continue
-    }
-    if (token.length < 4) continue
-    const threshold = token.length >= 7 ? 2 : 1
-    for (const word of searchableWords) {
+  let changed = false
+  const corrected = tokens.map((token, index) => {
+    if (token.length < 5) return token
+    const hasDirectMatch = items.some(item => {
+      const words = getSearchableWords(item)
+      return words.has(token) || (index === tokens.length - 1 && [...words].some(word => word.startsWith(token)))
+    })
+    if (hasDirectMatch) return token
+
+    let best = null
+    for (const [word, entry] of vocabulary) {
+      const threshold = token.length >= 7 ? 2 : 1
       if (Math.abs(word.length - token.length) > threshold) continue
-      if (editDistanceWithinTwo(token, word) <= threshold) {
-        score += queryTokens.includes(token) ? 10 : 3
-        break
+      const distance = editDistanceWithinTwo(token, word)
+      if (distance > threshold) continue
+      if (!best || distance < best.distance ||
+        (distance === best.distance && entry.count > best.count)) {
+        best = { word, surface: entry.surface, distance, count: entry.count }
       }
     }
-  }
+    if (!best) return token
+    changed = true
+    return best.surface
+  })
+  if (!changed) return null
 
-  return score
+  const correctedQuery = corrected.join(' ')
+  const results = items
+    .map(item => ({ item, score: scoreSearchItem(item, normalizeSearchText(correctedQuery)) }))
+    .filter(entry => entry.score > 0)
+    .sort((a, b) => b.score - a.score || String(a.item.title).localeCompare(String(b.item.title)))
+  if (!results.length) return null
+
+  const firstTitle = String(results[0].item.title || '').replace(/^\\[DEMO\\]\\s*/i, '')
+  const shortForm = firstTitle.split(/[|(]/)[0].trim()
+  return { correctedQuery, correctedTerm: corrected.find((word, i) => word !== tokens[i]), shortForm }
 }
 
 export default function Navbar() {
@@ -296,6 +355,11 @@ export default function Navbar() {
     setSearchQuery(clean)
   }
 
+  const searchCorrection = useMemo(
+    () => searchQuery.length >= 4 ? findSearchCorrection(searchQuery, searchIndex) : null,
+    [searchQuery, searchIndex]
+  )
+
   const searchResults = useMemo(() => {
     const query = normalizeSearchText(searchQuery)
     if (query.length < 2 || !searchIndex.length) return []
@@ -307,7 +371,6 @@ export default function Navbar() {
       .sort((a, b) => b.score - a.score || String(a.item.title).localeCompare(String(b.item.title)))
       .map(entry => entry.item)
       .filter(item => {
-        // Deduplicate repeated index rows without merging distinct content types.
         const key = `${item.type}:${item.id}`
         if (seen.has(key)) return false
         seen.add(key)
@@ -392,7 +455,7 @@ export default function Navbar() {
               onChange={e => handleSearch(e.target.value)}
               placeholder="Search jobs, results, mock tests..."
               aria-label="Search public website content"
-              style={{ width: '100%', padding: '10px 48px 10px 16px', borderRadius: '12px', border: '2px solid #1a3c8f', fontSize: '0.9rem', fontFamily: 'Poppins, sans-serif', outline: 'none', boxSizing: 'border-box' }}
+              style={{ width: '100%', padding: '10px 56px 10px 16px', borderRadius: '12px', border: '2px solid #1a3c8f', fontSize: '0.9rem', fontFamily: 'Poppins, sans-serif', outline: 'none', boxSizing: 'border-box' }}
             />
             {searchQuery.length > 0 ? (
               <button
@@ -411,11 +474,23 @@ export default function Navbar() {
                 </svg>
               </button>
             ) : null}
-            {searching ? <span role="status" style={{ position: 'absolute', right: searchQuery.length > 0 ? '44px' : '12px', top: '50%', transform: 'translateY(-50%)', color: '#64748b', fontSize: '.72rem' }}>Loading</span> : null}
+            {searching ? <span role="status" style={{ position: 'absolute', right: searchQuery.length > 0 ? '48px' : '12px', top: '50%', transform: 'translateY(-50%)', color: '#64748b', fontSize: '.72rem' }}>Loading</span> : null}
           </div>
 
-          {searchQuery.length >= 2 && searchLoaded && !searchError && searchResults.length > 0 && (
+          {searchQuery.length >= 2 && searchLoaded && !searchError && (searchResults.length > 0 || searchCorrection) && (
             <div style={{ maxWidth: '600px', margin: '0.5rem auto 0', maxHeight: '60vh', overflowY: 'auto', borderRadius: '12px', border: '1px solid #e2e8f0' }}>
+              {searchCorrection ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearchQuery(searchCorrection.correctedQuery)
+                    searchInputRef.current?.focus()
+                  }}
+                  style={{ width: '100%', display: 'block', padding: '10px 16px', border: 0, borderBottom: '1px solid #e2e8f0', background: '#f8fafc', color: '#1d4ed8', textAlign: 'left', fontSize: '0.82rem', cursor: 'pointer' }}
+                >
+                  Did you mean: <strong>{searchCorrection.correctedTerm}</strong>{searchCorrection.shortForm ? <> / <strong>{searchCorrection.shortForm}</strong></> : null}?
+                </button>
+              ) : null}
               {searchResults.map(item => (
                 <Link key={`${item.type}-${item.id}`} href={getSearchLink(item)} onClick={() => { setSearchOpen(false); setSearchQuery(''); setSearchIndex([]); setSearchLoaded(false) }} style={{ textDecoration: 'none', display: 'flex', alignItems: 'center', gap: '12px', padding: '10px 16px', borderBottom: '1px solid #f1f5f9', background: 'white' }}>
                   <span style={{ fontSize: '1.2rem', flexShrink: 0 }}>{getTypeIcon(item.type)}</span>
