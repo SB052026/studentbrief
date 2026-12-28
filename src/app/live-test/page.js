@@ -3,20 +3,21 @@ import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Navbar from '@/components/layout/Navbar'
 import Footer from '@/components/layout/Footer'
+import { LiveTestCountdown } from '@/components/LiveTestScheduleClient'
 
 export default function LiveTestPage() {
  const router=useRouter()
  const [name,setName]=useState('')
  const [mobile,setMobile]=useState('')
- const [ageVerified,setAgeVerified]=useState(false)
- const [status,setStatus]=useState({loading:true,isOpen:false,startAt:null})
+ const [age,setAge]=useState('')
+ const [status,setStatus]=useState({loading:true,isOpen:false,startAt:null,serverNow:null,isScheduled:false})
  const [submitting,setSubmitting]=useState(false)
  const [error,setError]=useState('')
  useEffect(()=>{let active=true
   fetch('/api/live-test/register',{cache:'no-store'}).then(r=>r.json()).then(data=>{
    if(!active)return
    if(data.registered){router.replace('/live-test/instructions');return}
-   setStatus({loading:false,isOpen:Boolean(data.isOpen),startAt:data.startAt})
+   setStatus({loading:false,isOpen:Boolean(data.isOpen),startAt:data.startAt,serverNow:data.serverNow,isScheduled:Boolean(data.isScheduled)})
   }).catch(()=>{if(active){setStatus({loading:false,isOpen:false,startAt:null});setError('Registration status load nahi hua. Page reload karein.')}})
   return()=>{active=false}
  },[router])
@@ -24,7 +25,7 @@ export default function LiveTestPage() {
   event.preventDefault();if(submitting)return
   setSubmitting(true);setError('')
   try{
-   const response=await fetch('/api/live-test/register',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,mobile,ageVerified})})
+   const response=await fetch('/api/live-test/register',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,mobile,age:Number(age)})})
    const result=await response.json().catch(()=>({}))
    if(!response.ok||!result.ok)throw new Error(result.error||'Registration failed.')
    try{localStorage.setItem('sb_live_test_registered_'+result.startAt,'1')}catch{}
@@ -35,6 +36,7 @@ export default function LiveTestPage() {
   <section style={{background:'#fff',border:'1px solid #dbe3ef',borderRadius:14,padding:22}}>
    <h1 style={{color:'#172f68',fontSize:'1.5rem',fontWeight:900,marginBottom:8}}>Live Test Registration</h1>
    <p style={{color:'#64748b',fontSize:13,marginBottom:18}}>Live Test join karne ke liye pehle registration karein.</p>
+   {status.isScheduled&&status.startAt&&<LiveTestCountdown startAt={status.startAt} serverNow={status.serverNow}/>}
    {status.loading?<p role="status">Checking registration...</p>:!status.isOpen?
     <div role="status" style={{background:'#fff7ed',border:'1px solid #fed7aa',color:'#9a3412',borderRadius:10,padding:14}}><strong>Registration Closed</strong><p style={{marginTop:6,fontSize:13}}>Registration test start hone se pehle hi band ho jata hai.</p></div>:
     <form onSubmit={submit} style={{display:'grid',gap:14}}>
@@ -44,9 +46,11 @@ export default function LiveTestPage() {
      <label style={{display:'grid',gap:6,color:'#1e293b',fontSize:13,fontWeight:700}}>Mobile Number
       <input required type="tel" inputMode="numeric" autoComplete="tel" maxLength={14} value={mobile} onChange={e=>setMobile(e.target.value)} placeholder="10-digit mobile number" style={{width:'100%',minHeight:46,padding:'10px 12px',border:'1px solid #cbd5e1',borderRadius:8,color:'#172f68'}}/>
      </label>
-     <label style={{display:'flex',alignItems:'flex-start',gap:10,color:'#1e293b',fontSize:13,lineHeight:1.5}}>
-      <input type="checkbox" checked={ageVerified} onChange={e=>setAgeVerified(e.target.checked)} style={{marginTop:3}}/>
-      I confirm that I meet the age requirement for this Live Test.
+     <label style={{display:'grid',gap:6,color:'#1e293b',fontSize:13,fontWeight:700}}>Age
+      <select required value={age} onChange={e=>setAge(e.target.value)} style={{width:'100%',minHeight:46,padding:'10px 12px',border:'1px solid #cbd5e1',borderRadius:8,background:'#fff',color:'#172f68'}}>
+       <option value="">Select age</option>
+       {Array.from({length:105},(_,index)=>16+index).map(value=><option key={value} value={value}>{value}</option>)}
+      </select>
      </label>
      <p style={{color:'#475569',fontSize:13}}>We will notify you 10 minutes before live test starts.</p>
      {error&&<p role="alert" style={{color:'#b91c1c',fontSize:13}}>{error}</p>}
