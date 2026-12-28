@@ -19,7 +19,7 @@ export const metadata = {
 function getSyllabusTitle(item) {
   const source = String(item.exam_name || item.title || 'Exam').trim()
   const examName = source.replace(/\s+syllabus\b/ig, '').replace(/\s+/g, ' ').trim()
-  return \`${examName || 'Exam'} Syllabus\`
+  return `${examName || 'Exam'} Syllabus`
 }
 
 function getDepartmentSlug(examSlug) {
@@ -47,7 +47,7 @@ export default async function SyllabusExplorerPage() {
         <ExplorerHeading title="All Syllabuses" subtitle="Select an exam to view its syllabus." />
         <ResourceList
           items={items}
-          getHref={(item) => \`/syllabus-explorer/${getDepartmentSlug(item.exam_slug)}/${item.id}\`}
+          getHref={(item) => `/syllabus-explorer/${getDepartmentSlug(item.exam_slug)}/${item.id}`}
           emptyLabel={error ? 'Syllabuses could not be loaded. Please try again later.' : 'No syllabuses have been uploaded yet.'}
         />
       </main>
