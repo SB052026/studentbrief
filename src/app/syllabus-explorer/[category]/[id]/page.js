@@ -22,7 +22,7 @@ function belongsToDepartment(examSlug, department) {
 function getSafePdfUrl(value) {
   try {
     const url = new URL(value)
-    const isSupabaseStorage = url.hostname === 'supabase.co' || url.hostname.endsWith('.supabase.co')
+    const isSupabaseStorage = url.hostname === 'baccijzgsxiuyuyiqdgm.supabase.co'
     return url.protocol === 'https:' && isSupabaseStorage && url.pathname.toLowerCase().endsWith('.pdf') ? url.toString() : null
   } catch {
     return null
