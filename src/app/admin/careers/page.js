@@ -78,7 +78,7 @@ export default function AdminCareersPage() {
   return (
     <div>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
-        <h1 style={pageTitle}>🚀 Careers</h1>
+        <h1 style={pageTitle}> Careers</h1>
         <button onClick={() => { resetForm(); setShowForm(true) }} style={{ background: '#f97316', color: 'white', border: 'none', padding: '8px 16px', borderRadius: '10px', cursor: 'pointer', fontSize: '0.8rem', fontWeight: 700, fontFamily: 'Poppins, sans-serif' }}>+ New Opening</button>
       </div>
 
@@ -136,8 +136,8 @@ export default function AdminCareersPage() {
             <div>
               <label style={labelStyle}>Status</label>
               <select style={inputStyle} value={form.is_active} onChange={e => setForm(p => ({ ...p, is_active: e.target.value === 'true' }))}>
-                <option value="true">✅ Active</option>
-                <option value="false">❌ Inactive</option>
+                <option value="true"> Active</option>
+                <option value="false"> Inactive</option>
               </select>
             </div>
           </div>
@@ -162,7 +162,7 @@ export default function AdminCareersPage() {
                     {career.job_type && <span style={{ background: '#fef3c7', color: '#92400e', padding: '1px 6px', borderRadius: '9999px', fontSize: '0.62rem', fontWeight: 700 }}>{career.job_type}</span>}
                     {career.salary && <span style={{ background: '#fce7f3', color: '#9d174d', padding: '1px 6px', borderRadius: '9999px', fontSize: '0.62rem', fontWeight: 700 }}>{career.salary}</span>}
                   </div>
-                  <p style={{ fontSize: '0.65rem', color: '#94a3b8' }}>Order: {career.order_no} • {career.is_active ? '✅ Active' : '❌ Inactive'} {career.last_date ? `• Last Date: ${new Date(career.last_date).toLocaleDateString('en-IN')}` : ''}</p>
+                  <p style={{ fontSize: '0.65rem', color: '#94a3b8' }}>Order: {career.order_no} • {career.is_active ? ' Active' : ' Inactive'} {career.last_date ? `• Last Date: ${new Date(career.last_date).toLocaleDateString('en-IN')}` : ''}</p>
                 </div>
                 <div style={{ display: 'flex', gap: '0.5rem', flexShrink: 0 }}>
                   <button onClick={() => handleEdit(career)} style={btnEdit}>Edit</button>
@@ -173,7 +173,7 @@ export default function AdminCareersPage() {
           ))}
         </div>
       ) : (
-        <div style={emptyState}><p style={{ fontSize: '2rem' }}>🚀</p><p>Koi opening nahi hai</p></div>
+        <div style={emptyState}><p style={{ fontSize: '2rem' }}></p><p>Koi opening nahi hai</p></div>
       )}
     </div>
   )

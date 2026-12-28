@@ -28,7 +28,7 @@ export default async function AnswerKeyExplorerPage() {
     <div className="page-wrapper">
       <Navbar />
       <main className="sb-page-container">
-        <ExplorerHeading title="📝 Answer Keys" subtitle="Select an update to view full details" />
+        <ExplorerHeading title=" Answer Keys" subtitle="Select an update to view full details" />
         <ResourceList items={items || []} getHref={(item) => "/answerkey-explorer/" + item.id} getMeta={(item) => item.answerkey_categories?.name || 'Answer Key'} getDates={(item) => ({ startDate: formatDate(item.published_date), lastDate: formatDate(item.objection_last_date) })} emptyLabel="No updates found" />
       </main>
       <Footer />

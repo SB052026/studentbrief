@@ -2,15 +2,14 @@ import Link from 'next/link'
 
 export function FlowGrid({ items }) {
   return <div className="assessment-flow-grid">{items.map((item) => <Link className="assessment-flow-card" href={item.href} key={item.href}>
-    <span className="assessment-flow-icon">{item.icon || '📘'}</span>
+    <span className="assessment-flow-icon" aria-hidden="true">{item.title?.trim()?.slice(0, 1)?.toUpperCase() || 'T'}</span>
     <span className="assessment-flow-copy"><strong>{item.title}</strong>{item.description && <small>{item.description}</small>}</span>
-    <span className="assessment-flow-arrow" aria-hidden="true">→</span>
   </Link>)}</div>
 }
 
 export function FlowHeading({ title, subtitle, backHref, backLabel = 'Back' }) {
   return <header className="assessment-flow-heading">
-    <Link className="assessment-back-link" href={backHref}>← {backLabel}</Link>
+    <Link className="assessment-back-link" href={backHref}>{backLabel}</Link>
     <h1>{title}</h1>
     {subtitle && <p>{subtitle}</p>}
     <span className="assessment-demo-note">DEMO FLOW · Sample practice content</span>

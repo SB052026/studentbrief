@@ -27,7 +27,7 @@ export default async function SyllabusCategoryPage({ params }) {
       <Navbar />
       <main className="sb-page-container">
         <ExplorerHeading
-          title={department.icon ? `${department.icon} ${department.name}` : department.name}
+          title={department.name}
           subtitle="Select an exam to view its syllabus"
           backHref="/syllabus-explorer"
           backLabel="All Departments"

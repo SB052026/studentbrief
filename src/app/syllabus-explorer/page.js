@@ -27,7 +27,7 @@ export default async function SyllabusExplorerPage() {
     <div className="page-wrapper">
       <Navbar />
       <main className="sb-page-container">
-        <ExplorerHeading title="📚 Syllabus Explorer" subtitle="Select exam category" />
+        <ExplorerHeading title=" Syllabus Explorer" subtitle="Select exam category" />
         <CategoryGrid categories={categories || []} basePath="/syllabus-explorer" />
       </main>
       <Footer />

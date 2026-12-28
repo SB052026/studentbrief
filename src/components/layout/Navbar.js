@@ -139,8 +139,8 @@ export default function Navbar() {
   }
 
   function getTypeIcon(type) {
-    const icons = { job: '💼', result: '📊', answerkey: '📝', admitcard: '🎫', syllabus: '📚', mock_test: '🧪', pyp: '📄' }
-    return icons[type] || '📋'
+    const initials = { job: 'J', result: 'R', answerkey: 'A', admitcard: 'A', syllabus: 'S', mock_test: 'M', pyp: 'P' }
+    return initials[type] || 'R'
   }
 
   function getTypeLabel(type) {
@@ -168,12 +168,12 @@ export default function Navbar() {
 
         {/* Right Side */}
         <div style={{ display: 'flex', alignItems: 'center', gap: '2px', flexShrink: 0 }}>
-          <button onClick={() => { setSearchOpen(prev => !prev); setSearchQuery(''); setSearchResults([]) }} style={{ background: 'none', border: 'none', color: 'white', width: '38px', height: '38px', cursor: 'pointer', fontSize: '1rem', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-            🔍
+          <button aria-label={searchOpen ? 'Close search' : 'Open search'} onClick={() => { setSearchOpen(prev => !prev); setSearchQuery(''); setSearchResults([]) }} style={{ background: 'none', border: 'none', color: 'white', width: '38px', height: '38px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+            <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="11" cy="11" r="7" /><path d="m20 20-4-4" /></svg>
           </button>
           <div style={{ position: 'relative' }}>
-            <button onClick={() => setShowLangMenu(!showLangMenu)} style={{ background: 'none', border: 'none', color: 'white', width: '38px', height: '38px', cursor: 'pointer', fontSize: '1.1rem', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-              🌐
+            <button aria-label="Choose language" onClick={() => setShowLangMenu(!showLangMenu)} style={{ background: 'none', border: 'none', color: 'white', width: '38px', height: '38px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+              <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18" /></svg>
             </button>
             {showLangMenu && (
               <>
@@ -203,7 +203,7 @@ export default function Navbar() {
         <div style={{ background: 'white', padding: '0.75rem 1rem', position: 'fixed', top: '56px', left: 0, right: 0, zIndex: 9999, boxShadow: '0 4px 20px rgba(0,0,0,0.15)' }}>
           <div style={{ position: 'relative', maxWidth: '600px', margin: '0 auto' }}>
             <input autoFocus value={searchQuery} onChange={e => handleSearch(e.target.value)} placeholder="Search jobs, results, mock tests..." style={{ width: '100%', padding: '10px 40px 10px 16px', borderRadius: '12px', border: '2px solid #1a3c8f', fontSize: '0.9rem', fontFamily: 'Poppins, sans-serif', outline: 'none', boxSizing: 'border-box' }} />
-            <span style={{ position: 'absolute', right: '12px', top: '50%', transform: 'translateY(-50%)', color: '#94a3b8' }}>{searching ? '⏳' : '🔍'}</span>
+            {searching ? <span style={{ position: 'absolute', right: '12px', top: '50%', transform: 'translateY(-50%)', color: '#64748b', fontSize: '.72rem' }}>Searching</span> : null}
           </div>
           {searchResults.length > 0 && (
             <div style={{ maxWidth: '600px', margin: '0.5rem auto 0', maxHeight: '60vh', overflowY: 'auto', borderRadius: '12px', border: '1px solid #e2e8f0' }}>
@@ -214,13 +214,12 @@ export default function Navbar() {
                     <p style={{ fontSize: '0.85rem', fontWeight: 600, color: '#1e293b', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{item.title}</p>
                     <p style={{ fontSize: '0.7rem', color: '#94a3b8' }}>{getTypeLabel(item.type)}</p>
                   </div>
-                  <span style={{ color: '#94a3b8', fontSize: '0.8rem' }}>→</span>
                 </Link>
               ))}
             </div>
           )}
           {searchQuery.length >= 2 && searchResults.length === 0 && !searching && (
-            <div style={{ maxWidth: '600px', margin: '0.5rem auto 0', padding: '1rem', textAlign: 'center', color: '#94a3b8', fontSize: '0.85rem', background: 'white', borderRadius: '12px', border: '1px solid #e2e8f0' }}>Koi result nahi mila 😔</div>
+            <div style={{ maxWidth: '600px', margin: '0.5rem auto 0', padding: '1rem', textAlign: 'center', color: '#94a3b8', fontSize: '0.85rem', background: 'white', borderRadius: '12px', border: '1px solid #e2e8f0' }}>Koi result nahi mila</div>
           )}
         </div>
       )}
@@ -228,18 +227,18 @@ export default function Navbar() {
       {/* Menu */}
       {menuOpen && (
         <div style={{ background: 'rgba(38,7,95,0.98)', backdropFilter: 'blur(10px)', padding: '0.75rem 1rem 1rem', display: 'flex', flexDirection: 'column', gap: '0.25rem', borderTop: '1px solid rgba(255,255,255,0.1)', position: 'fixed', top: '56px', left: 0, right: 0, zIndex: 9999, maxHeight: '80vh', overflowY: 'auto' }}>
-          <Link href="/" onClick={() => setMenuOpen(false)} style={menuLink}>🏠 Home</Link>
+          <Link href="/" onClick={() => setMenuOpen(false)} style={menuLink}>Home</Link>
           {user && dbUser?.role === 'student' ? (
             <>
-              <Link href="/dashboard" onClick={() => setMenuOpen(false)} style={menuLink}>🎓 Student Dashboard</Link>
-              <button type="button" onClick={handleStudentLogout} disabled={loggingOut} style={{ ...menuLink, textAlign: 'left', background: 'transparent', border: 0, cursor: 'pointer' }}>{loggingOut ? 'Signing out…' : '🚪 Logout'}</button>
+              <Link href="/dashboard" onClick={() => setMenuOpen(false)} style={menuLink}>Student Dashboard</Link>
+              <button type="button" onClick={handleStudentLogout} disabled={loggingOut} style={{ ...menuLink, textAlign: 'left', background: 'transparent', border: 0, cursor: 'pointer' }}>{loggingOut ? 'Signing out…' : 'Logout'}</button>
             </>
           ) : user ? (
-            <Link href="/sb-control-7f3c9a2e/panel" onClick={() => setMenuOpen(false)} style={menuLink}>⚙️ Admin Panel</Link>
+            <Link href="/sb-control-7f3c9a2e/panel" onClick={() => setMenuOpen(false)} style={menuLink}>Admin Panel</Link>
           ) : (
-            <Link href="/login" onClick={() => setMenuOpen(false)} style={menuLink}>👤 Student Login</Link>
+            <Link href="/login" onClick={() => setMenuOpen(false)} style={menuLink}>Student Login</Link>
           )}
-          <Link href="/contact" onClick={() => setMenuOpen(false)} style={menuLink}>📞 Contact Us</Link>
+          <Link href="/contact" onClick={() => setMenuOpen(false)} style={menuLink}>Contact Us</Link>
         </div>
       )}
 

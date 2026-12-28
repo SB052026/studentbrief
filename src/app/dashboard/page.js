@@ -71,8 +71,8 @@ function UpdateCard({ title, icon, href, items, tone }) {
   return (
     <section style={panel}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginBottom: 12 }}>
-        <h3 style={{ margin: 0, color: '#26075F', fontSize: 16 }}>{icon} {title}</h3>
-        <Link href={href} style={linkStyle}>View all →</Link>
+        <h3 style={{ margin: 0, color: '#26075F', fontSize: 16 }}>{title}</h3>
+        <Link href={href} style={linkStyle}>View all </Link>
       </div>
       {items.length ? <div style={{ display: 'grid', gap: 10 }}>
         {items.slice(0, 4).map(item => (
@@ -190,13 +190,13 @@ export default function StudentDashboardPage() {
         <section style={{ ...panel }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginBottom: 12 }}>
             <div><h2 style={{ margin: 0, color: '#26075F', fontSize: 19 }}>Mock Tests</h2><p style={{ ...muted, margin: '4px 0 0' }}>Choose a test and track your time, score and accuracy.</p></div>
-            <Link href="/dashboard/mock-test" style={linkStyle}>Browse all tests →</Link>
+            <Link href="/dashboard/mock-test" style={linkStyle}>Browse all tests </Link>
           </div>
           {loading ? <p style={muted}>Loading mock tests…</p> : data.tests.length ? <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(220px,1fr))', gap: 10 }}>
             {data.tests.slice(0, 8).map(test => <div key={test.id} style={{ border: '1px solid #E8DFF0', borderRadius: 12, padding: 13, background: '#fbfdff' }}>
               <p style={{ margin: '0 0 7px', color: '#26075F', fontWeight: 800, fontSize: 14 }}>{test.title}</p>
               <p style={{ ...muted, fontSize: 11, margin: '0 0 12px' }}>{test.total_questions || 0} questions · {test.duration_minutes || 0} minutes · {test.test_type === 'subject' ? 'Subject test' : 'Mock test'}</p>
-              <Link href={'/dashboard/mock-test/instructions?id=' + test.id + '&title=' + encodeURIComponent(test.title)} style={{ ...linkStyle, display: 'inline-block' }}>Start test →</Link>
+              <Link href={'/dashboard/mock-test/instructions?id=' + test.id + '&title=' + encodeURIComponent(test.title)} style={{ ...linkStyle, display: 'inline-block' }}>Start test </Link>
             </div>)}
           </div> : <p style={{ ...muted, margin: 0 }}>No mock tests have been published yet.</p>}
         </section>
@@ -206,10 +206,10 @@ export default function StudentDashboardPage() {
             <div><h2 style={{ margin: 0, color: '#26075F', fontSize: 19 }}>Latest Updates</h2><p style={{ ...muted, margin: '4px 0 0' }}>Fresh notices from StudentBrief.</p></div>
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(230px,1fr))', gap: 12 }}>
-            <UpdateCard title="Latest Jobs" icon="💼" href="/jobs" items={data.jobs} tone="#590981" />
-            <UpdateCard title="Results" icon="📊" href="/results" items={data.results} tone="#15803d" />
-            <UpdateCard title="Admit Cards" icon="🎫" href="/admitcard" items={data.admitcards} tone="#b45309" />
-            <UpdateCard title="Answer Keys" icon="📝" href="/answerkey" items={data.answerkeys} tone="#be185d" />
+            <UpdateCard title="Latest Jobs" icon="" href="/jobs" items={data.jobs} tone="#590981" />
+            <UpdateCard title="Results" icon="" href="/results" items={data.results} tone="#15803d" />
+            <UpdateCard title="Admit Cards" icon="" href="/admitcard" items={data.admitcards} tone="#b45309" />
+            <UpdateCard title="Answer Keys" icon="" href="/answerkey" items={data.answerkeys} tone="#be185d" />
           </div>
         </section>
 
@@ -225,7 +225,7 @@ export default function StudentDashboardPage() {
         <section style={panel}>
           <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, alignItems: 'center', flexWrap: 'wrap', marginBottom: 12 }}>
             <div><h2 style={{ margin: 0, color: '#26075F', fontSize: 19 }}>Recent Test History</h2><p style={{ ...muted, margin: '4px 0 0' }}>Time spent and result for every completed mock test.</p></div>
-            <Link href="/dashboard/mock-test" style={linkStyle}>Practice more →</Link>
+            <Link href="/dashboard/mock-test" style={linkStyle}>Practice more </Link>
           </div>
           {loading ? <p style={muted}>Loading history…</p> : data.attempts.length ? <div style={{ display: 'grid', gap: 8 }}>
             {data.attempts.slice(0, 8).map(item => <div key={item.id} style={{ display: 'flex', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', borderBottom: '1px solid #edf2f7', padding: '10px 0' }}>
@@ -237,12 +237,12 @@ export default function StudentDashboardPage() {
 
         <section style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(180px,1fr))', gap: 12 }}>
           {[
-            ['Subject Practice', '🧠', 'Practice topic-wise tests', '/dashboard/subject-mock'],
-            ['Mock Test Categories', '📋', 'Explore available mock tests', '/dashboard/mock-test/category'],
-            ['Previous Year Papers', '📄', 'Practice past papers', '/dashboard/pyp'],
-            ['Syllabus', '📚', 'Explore exam topics', '/syllabus-explorer'],
+            ['Subject Practice', '', 'Practice topic-wise tests', '/dashboard/subject-mock'],
+            ['Mock Test Categories', '', 'Explore available mock tests', '/dashboard/mock-test/category'],
+            ['Previous Year Papers', '', 'Practice past papers', '/dashboard/pyp'],
+            ['Syllabus', '', 'Explore exam topics', '/syllabus-explorer'],
           ].map(([title, icon, desc, href]) => <Link key={title} href={href} style={{ ...panel, textDecoration: 'none', display: 'block' }}>
-            <span style={{ fontSize: 22 }}>{icon}</span><h3 style={{ color: '#26075F', margin: '8px 0 3px', fontSize: 15 }}>{title}</h3><p style={{ ...muted, margin: 0 }}>{desc}</p>
+            <span style={{ fontSize: 22 }}>{title?.trim()?.slice(0, 1)?.toUpperCase() || 'R'}</span><h3 style={{ color: '#26075F', margin: '8px 0 3px', fontSize: 15 }}>{title}</h3><p style={{ ...muted, margin: 0 }}>{desc}</p>
           </Link>)}
         </section>
       </main>

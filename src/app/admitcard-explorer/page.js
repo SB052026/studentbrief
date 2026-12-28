@@ -28,7 +28,7 @@ export default async function AdmitCardExplorerPage() {
     <div className="page-wrapper">
       <Navbar />
       <main className="sb-page-container">
-        <ExplorerHeading title="🎫 Admit Cards" subtitle="Select an update to view full details" />
+        <ExplorerHeading title=" Admit Cards" subtitle="Select an update to view full details" />
         <ResourceList items={items || []} getHref={(item) => "/admitcard-explorer/" + item.id} getMeta={(item) => item.admitcard_categories?.name || 'Admit Card'} getDates={(item) => ({ startDate: formatDate(item.published_date), lastDate: formatDate(item.download_last_date) })} emptyLabel="No updates found" />
       </main>
       <Footer />

@@ -13,7 +13,7 @@ export default async function AdmitCardDetailPage({ params, searchParams }) {
   const { data: item } = await itemQuery.single()
 
   if (!item) {
-    return <div className="page-wrapper"><Navbar /><main className="sb-page-container"><h1>Admit card nahi mila</h1><Link href="/admitcard-explorer">← Back to Admit Cards</Link></main><Footer /></div>
+    return <div className="page-wrapper"><Navbar /><main className="sb-page-container"><h1>Admit card nahi mila</h1><Link href="/admitcard-explorer"> Back to Admit Cards</Link></main><Footer /></div>
   }
 
   const sectionStyle = { background: 'white', borderRadius: '12px', padding: '1rem', marginBottom: '0.75rem', boxShadow: '0 2px 8px rgba(0,0,0,0.06)' }
@@ -26,7 +26,7 @@ export default async function AdmitCardDetailPage({ params, searchParams }) {
       <main className="sb-page-container sb-detail-page">
         <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.75rem', marginBottom: '1rem', flexWrap: 'wrap' }}>
           <Link href="/admitcard-explorer" style={{ color: '#1a3c8f', textDecoration: 'none' }}>Admit Cards</Link>
-          <span style={{ color: '#94a3b8' }}>→</span>
+          <span style={{ color: '#94a3b8' }}></span>
           <span style={{ color: '#64748b' }}>{item.title}</span>
         </div>
 
@@ -38,21 +38,21 @@ export default async function AdmitCardDetailPage({ params, searchParams }) {
 
         <div className="sb-detail-grid"><div className="sb-detail-main">
           <div style={sectionStyle}>
-            <h3 style={{ fontWeight: 800, color: '#1a3c8f', fontSize: '0.9rem', marginBottom: '0.75rem' }}>📅 Important Dates</h3>
+            <h3 style={{ fontWeight: 800, color: '#1a3c8f', fontSize: '0.9rem', marginBottom: '0.75rem' }}> Important Dates</h3>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: '0.75rem' }}>
               <div><p style={labelStyle}>Exam Date</p><p style={valueStyle}>{formatDate(item.exam_date)}</p></div>
             </div>
           </div>
 
           <div style={sectionStyle}>
-            <h3 style={{ fontWeight: 800, color: '#1a3c8f', fontSize: '0.9rem', marginBottom: '0.75rem' }}>📋 Admit Card Information</h3>
+            <h3 style={{ fontWeight: 800, color: '#1a3c8f', fontSize: '0.9rem', marginBottom: '0.75rem' }}> Admit Card Information</h3>
             <p style={{ color: '#475569', fontSize: '0.84rem', lineHeight: 1.7, whiteSpace: 'pre-line' }}>{item.description || 'No additional information provided.'}</p>
           </div>
         </div>
         <aside className="sb-detail-aside"><div className="sb-action-panel">
           <h2>Important Links</h2>
           {item.admitcard_link
-            ? <a className="sb-primary-action" href={item.admitcard_link} target="_blank" rel="noopener noreferrer">Download Admit Card <span>→</span></a>
+            ? <a className="sb-primary-action" href={item.admitcard_link} target="_blank" rel="noopener noreferrer">Download Admit Card <span></span></a>
             : <p className="sb-no-action">Download link is not available for this sample entry.</p>}
           <div className="sb-howto-panel"><h3>Before you proceed</h3><p>Verify your exam details and use only the official admit-card portal.</p></div>
         </div></aside></div>

@@ -28,7 +28,7 @@ export default async function ResultsExplorerPage() {
     <div className="page-wrapper">
       <Navbar />
       <main className="sb-page-container">
-        <ExplorerHeading title="📊 Latest Results" subtitle="Select an update to view full details" />
+        <ExplorerHeading title=" Latest Results" subtitle="Select an update to view full details" />
         <ResourceList items={items || []} getHref={(item) => "/results-explorer/" + item.id} getMeta={(item) => item.result_categories?.name || 'Result'} getDates={(item) => ({ startDate: formatDate(item.exam_date), lastDate: formatDate(item.result_date) })} emptyLabel="No updates found" />
       </main>
       <Footer />
