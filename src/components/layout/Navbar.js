@@ -247,16 +247,24 @@ export default function Navbar() {
     if (item.type === 'pyp') return '/pyqs'
     if (item.type === 'syllabus') return '/syllabus-explorer'
     if (item.type === 'live_test') return '/live-test'
+    if (item.type === 'article') return '/'
+    if (item.type === 'career') return '/careers'
+    if (item.type === 'faq') return '/contact'
+    if (item.type === 'exam' || item.type === 'job_category') return '/jobs'
+    if (item.type === 'result_category') return '/results'
+    if (item.type === 'answerkey_category') return '/answerkey'
+    if (item.type === 'admitcard_category') return '/admitcard'
+    if (['mock_category', 'mock_subcategory', 'mock_subject', 'mock_topic', 'mock_section', 'mock_subsection'].includes(item.type)) return '/mock-test'
     return '/'
   }
 
   function getTypeIcon(type) {
-    const initials = { job: 'J', result: 'R', answerkey: 'A', admitcard: 'A', syllabus: 'S', mock_test: 'M', pyp: 'P', live_test: 'L' }
+    const initials = { job: 'J', result: 'R', answerkey: 'A', admitcard: 'A', syllabus: 'S', mock_test: 'M', pyp: 'P', live_test: 'L', article: 'U', career: 'C', faq: 'F', exam: 'E', job_category: 'J', result_category: 'R', answerkey_category: 'A', admitcard_category: 'A', mock_category: 'M', mock_subcategory: 'M', mock_subject: 'S', mock_topic: 'T', mock_section: 'S', mock_subsection: 'S' }
     return initials[type] || 'R'
   }
 
   function getTypeLabel(type) {
-    const labels = { job: 'Job', result: 'Result', answerkey: 'Answer Key', admitcard: 'Admit Card', syllabus: 'Syllabus', mock_test: 'Mock Test', pyp: 'PYP', live_test: 'Live Test' }
+    const labels = { job: 'Job', result: 'Result', answerkey: 'Answer Key', admitcard: 'Admit Card', syllabus: 'Syllabus', mock_test: 'Mock Test', pyp: 'PYP', live_test: 'Live Test', article: 'Latest Update', career: 'Career', faq: 'FAQ', exam: 'Exam', job_category: 'Job Category', result_category: 'Result Category', answerkey_category: 'Answer Key Category', admitcard_category: 'Admit Card Category', mock_category: 'Mock Test Category', mock_subcategory: 'Mock Test Category', mock_subject: 'Mock Test Subject', mock_topic: 'Mock Test Topic', mock_section: 'Mock Test Section', mock_subsection: 'Mock Test Section' }
     return labels[type] || type
   }
 
