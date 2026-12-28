@@ -182,7 +182,7 @@ export default function Home() {
         alignItems: 'center',
         position: 'relative',
         overflow: 'hidden',
-        padding: '2.5rem 1rem 1.5rem',
+        padding: '1.35rem 1rem 1rem',
       }}>
         <div style={{
           position: 'absolute', top: '10%', right: '10%',
@@ -202,26 +202,26 @@ export default function Home() {
             display: 'inline-flex', alignItems: 'center', gap: '8px',
             background: 'rgba(255,255,255,0.1)', backdropFilter: 'blur(10px)',
             border: '1px solid rgba(255,255,255,0.2)', borderRadius: '9999px',
-            padding: '6px 16px', marginBottom: '1.5rem',
+            padding: '6px 14px', marginBottom: '0.75rem',
           }}>
             <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: '#22c55e', display: 'inline-block' }}/>
-            <span style={{ color: 'white', fontSize: '0.75rem', fontWeight: 600 }}>
-              Latest exam updates and practice resources
+            <span style={{ color: 'white', fontSize: '0.9rem', fontWeight: 700 }}>
+              Student Brief
             </span>
           </div>
 
           <h1 style={{
-            fontSize: 'clamp(1.6rem, 6vw, 4.5rem)',
-            fontWeight: 900, color: 'white',
-            lineHeight: 1.1, marginBottom: '1rem',
+            fontSize: 'clamp(1.75rem, 5.2vw, 3.6rem)',
+            fontWeight: 850, color: 'white',
+            lineHeight: 1.08, marginBottom: '0.65rem',
           }}>
             Government Exam <span style={{ color: '#F4640B' }}>Updates</span><br/>
             Made Easier to Find
           </h1>
 
           <p style={{
-            color: 'rgba(191,219,254,0.9)', fontSize: 'clamp(0.9rem, 2.5vw, 1.1rem)',
-            marginBottom: '1.2rem', maxWidth: '600px', margin: '0 auto 2rem',
+            color: 'rgba(191,219,254,0.9)', fontSize: 'clamp(0.88rem, 2vw, 1rem)',
+            marginBottom: '0.8rem', maxWidth: '600px', margin: '0 auto 1rem',
           }}>
             Jobs, results, admit cards, answer keys and exam practice, organized in one place.
           </p>
@@ -237,12 +237,12 @@ export default function Home() {
       </section>
 
       {/* JOBS RESULTS ANSWERKEY ADMITCARD CARDS */}
-      <section style={{ padding: '2.5rem 1rem', background: '#f0f4ff' }}>
+      <section style={{ padding: '1.35rem 1rem 2rem', background: '#f0f4ff' }}>
         <div style={{ maxWidth: '900px', margin: '0 auto' }}>
-          <h2 style={{ fontSize: '1.5rem', fontWeight: 800, color: '#26075F', textAlign: 'center', marginBottom: '0.5rem' }}>
+          <h2 style={{ fontSize: '1.35rem', fontWeight: 800, color: '#26075F', textAlign: 'center', marginBottom: '0.4rem' }}>
             Find What You Need
           </h2>
-          <p style={{ color: '#64748b', textAlign: 'center', fontSize: '0.85rem', marginBottom: '1.5rem' }}>
+          <p style={{ color: '#64748b', textAlign: 'center', fontSize: '0.82rem', marginBottom: '1rem' }}>
             Browse jobs, exam updates and practice resources.
           </p>
           <style>{`
@@ -256,16 +256,16 @@ export default function Home() {
               text-align: center !important;
               align-items: center !important;
             }
-            .home-cards-grid .home-live-test-card { width: 100%; text-align: center !important; align-items: center !important; }
+            .home-cards-grid .home-live-test-card { width: 100%; height: 112px !important; min-height: 112px !important; text-align: center !important; align-items: center !important; }
           `}</style>
           <div className="home-cards-grid">
             <Link href="/live-test" className="home-live-test-link" style={{ textDecoration: 'none' }}>
               <div style={{ background: '#142b49' }} className="home-card home-live-test-card">
-                <h3 style={{ fontWeight: 800, color: 'white', fontSize: '0.85rem', marginBottom: '4px' }}>Live Test Examination</h3>
+                <h3 style={{ fontWeight: 800, color: 'white', fontSize: '0.82rem', marginBottom: '4px' }}>Live Test Examination</h3>
                 {liveTestStatus === 'upcoming' ? (
                   <>
                     <p style={{ color: 'rgba(191,219,254,0.9)', fontSize: '0.72rem', marginBottom: '3px' }}>Test starts in</p>
-                    <p role="timer" aria-label="Test starts in" aria-live="off" style={{ color: '#fff', fontSize: '0.9rem', fontWeight: 900, fontVariantNumeric: 'tabular-nums', lineHeight: 1.2 }}>
+                    <p role="timer" aria-label="Test starts in" aria-live="off" style={{ color: '#fff', fontSize: '0.85rem', fontWeight: 800, fontVariantNumeric: 'tabular-nums', lineHeight: 1.2 }}>
                       {formatHomeCountdown(startMs - effectiveLiveTestNow)}
                     </p>
                   </>
