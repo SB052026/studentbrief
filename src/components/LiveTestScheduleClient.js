@@ -11,6 +11,38 @@ function formatCountdown(milliseconds) {
   return [hours, minutes, seconds].map(value => String(value).padStart(2, '0')).join(':')
 }
 
+export function LiveTestCountdown({ startAt, serverNow, compact = false }) {
+  const [remaining, setRemaining] = useState(null)
+
+  useEffect(() => {
+    const target = new Date(startAt).getTime()
+    if (!startAt || !Number.isFinite(target)) {
+      setRemaining(null)
+      return
+    }
+
+    const serverTimestamp = Number(serverNow)
+    const clockOffset = Number.isFinite(serverTimestamp) ? serverTimestamp - Date.now() : 0
+    const tick = () => setRemaining(Math.max(0, target - (Date.now() + clockOffset)))
+    tick()
+    const timer = setInterval(tick, 1000)
+    return () => clearInterval(timer)
+  }, [startAt, serverNow])
+
+  if (!startAt) return null
+
+  return (
+    <div role="timer" aria-label="Live Test countdown" aria-live="off" style={{ marginTop: compact ? 6 : 14 }}>
+      <p style={{ color: compact ? 'rgba(255,255,255,0.78)' : '#64748b', fontSize: compact ? 10 : 13, marginBottom: 3 }}>
+        Live Test starts in
+      </p>
+      <p style={{ color: compact ? '#fff' : '#172f68', fontSize: compact ? '0.82rem' : '2rem', fontWeight: 900, fontVariantNumeric: 'tabular-nums', letterSpacing: compact ? 0 : 1, lineHeight: 1.2 }}>
+        {remaining === null ? '--:--:--' : remaining > 0 ? formatCountdown(remaining) : 'Test has started'}
+      </p>
+    </div>
+  )
+}
+
 function useLiveTestCountdown(schedule, onStart) {
   const [ticketReady, setTicketReady] = useState(false)
   const [entryError, setEntryError] = useState('')
