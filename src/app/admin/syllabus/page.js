@@ -12,7 +12,7 @@ export default function AdminSyllabusPage() {
   const [uploading, setUploading] = useState(false)
   const [pdfFileName, setPdfFileName] = useState('')
   const [editId, setEditId] = useState(null)
-  const [form, setForm] = useState({ title: '', exam_name: '', exam_slug: '', resource_type: 'syllabus', syllabus_link: '', description: '', content: '' })
+  const [form, setForm] = useState({ title: '', exam_name: '', department_slug: '', exam_slug: '', resource_type: 'syllabus', syllabus_link: '', description: '', content: '' })
 
   async function fetchData() {
     const supabase = createClient()
@@ -63,7 +63,7 @@ export default function AdminSyllabusPage() {
   }
 
   async function handleSave() {
-    if (!form.title) return alert('Title zaroori hai!')
+    if (!String(form.title || '').trim()) return alert('Title zaroori hai!')
     if (uploading) return alert('PDF upload poori hone dein.')
     setSaving(true)
     try {
@@ -135,13 +135,13 @@ export default function AdminSyllabusPage() {
           {pdfFileName && <p style={{ fontSize: '0.75rem', color: '#15803d', marginBottom: '0.5rem' }}>Uploaded: {pdfFileName}</p>}
           <label style={labelStyle}>Existing PDF URL (optional)</label>
           <input style={inputStyle} value={form.syllabus_link} onChange={e => { setForm(p => ({ ...p, syllabus_link: e.target.value })); setPdfFileName('') }} placeholder="https://.../document.pdf" />
-          <label style={labelStyle}>Description</label>
-          <textarea style={{ ...inputStyle, height: '60px', resize: 'vertical' }} value={form.description} onChange={e => setForm(p => ({ ...p, description: e.target.value }))} />
+          <label style={labelStyle}>Exam Information (dashboard par dikhegi)</label>
+          <textarea style={{ ...inputStyle, minHeight: '90px', resize: 'vertical' }} value={form.description} onChange={e => setForm(p => ({ ...p, description: e.target.value }))} placeholder="Exam ki important information yahan likhein..." />
           
-          <label style={labelStyle}> Syllabus Content (Manual)</label>
+          <label style={labelStyle}>Syllabus Content (View button par dikhega)</label>
           <textarea style={{ ...inputStyle, height: '200px', resize: 'vertical' }} value={form.content} onChange={e => setForm(p => ({ ...p, content: e.target.value }))} placeholder="Syllabus content yahan likhein... ya .txt file upload karein" />
           
-          <label style={labelStyle}> TXT File Upload (Optional - Content auto fill hoga)</label>
+          <label style={labelStyle}>TXT File Upload (Optional, content auto-fill)</label>
           <input type="file" accept=".txt" style={{ ...inputStyle, padding: '8px' }} onChange={e => {
             const file = e.target.files[0]
             if (!file) return
