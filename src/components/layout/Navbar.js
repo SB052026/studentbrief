@@ -87,7 +87,7 @@ function scoreSearchItem(item, query) {
   const tokenMatches = queryTokens.every((token, index) => {
     if (searchableWords.has(token)) return true
     const isFinalToken = index === queryTokens.length - 1
-    if (isFinalToken && token.length >= 1 && words.some(word => word.startsWith(token))) return true
+    if (isFinalToken && token.length >= 1 && title.split(' ').concat(aliases.split(' ')).some(word => word.startsWith(token))) return true
 
     const tokenExpansion = SEARCH_SYNONYMS[token]
     if (tokenExpansion && tokenExpansion.split(' ').some(word =>
@@ -110,14 +110,13 @@ function scoreSearchItem(item, query) {
   if (aliases.includes(query)) score += 45
 
   // Match full-form phrases to their acronym when the full form is present in source content.
-  const acronym = words.filter(Boolean)
   const fullFormAcronyms = []
   const sourceText = `${item.title || ''} ${item.search_text || ''}`
-  for (const match of sourceText.matchAll(/\\(([^)]+)\\)/g)) {
+  for (const match of sourceText.matchAll(/\(([^)]+)\)/g)) {
     const phraseWords = normalizeSearchText(match[1]).split(' ').filter(Boolean)
     if (phraseWords.length >= 2) fullFormAcronyms.push(phraseWords.map(word => word[0]).join(''))
   }
-  const compactQuery = query.replace(/\\s+/g, '')
+  const compactQuery = query.replace(/\s+/g, '')
   if (fullFormAcronyms.includes(compactQuery)) score += 125
 
   for (const token of queryTokens) {
@@ -140,7 +139,7 @@ function findSearchCorrection(rawQuery, items) {
   const vocabulary = new Map()
   items.forEach(item => {
     const source = [item.title, item.search_text, item.aliases].filter(Boolean).join(' ')
-    const surfaceWords = source.match(/[\\p{L}\\p{M}\\p{N}]+/gu) || []
+    const surfaceWords = source.match(/[\p{L}\p{M}\p{N}]+/gu) || []
     surfaceWords.forEach(surface => {
       const word = normalizeSearchText(surface)
       if (word.length >= 4) {
@@ -157,7 +156,8 @@ function findSearchCorrection(rawQuery, items) {
     if (token.length < 5) return token
     const hasDirectMatch = items.some(item => {
       const words = getSearchableWords(item)
-      return words.has(token) || (index === tokens.length - 1 && [...words].some(word => word.startsWith(token)))
+      const titleAndAliases = normalizeSearchText(`${item.title || ''} ${item.aliases || ''}`).split(' ').filter(Boolean)
+      return words.has(token) || (index === tokens.length - 1 && titleAndAliases.some(word => word.startsWith(token)))
     })
     if (hasDirectMatch) return token
 
@@ -185,7 +185,7 @@ function findSearchCorrection(rawQuery, items) {
     .sort((a, b) => b.score - a.score || String(a.item.title).localeCompare(String(b.item.title)))
   if (!results.length) return null
 
-  const firstTitle = String(results[0].item.title || '').replace(/^\\[DEMO\\]\\s*/i, '')
+  const firstTitle = String(results[0].item.title || '').replace(/^\[DEMO\]\s*/i, '')
   const shortForm = firstTitle.split(/[|(]/)[0].trim()
   return { correctedQuery, correctedTerm: corrected.find((word, i) => word !== tokens[i]), shortForm }
 }
