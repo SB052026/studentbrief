@@ -61,4 +61,4 @@ where ec.is_active = true on conflict do nothing;
 insert into public.mock_test_department_map (mock_test_id, job_category_id)
 select mt.id, ec.category_id from public.mock_tests mt join public.exam_catalog ec
   on regexp_replace(lower(coalesce(mt.exam_slug, '')), '[^a-z0-9]+', '_', 'g') = ec.slug
-where ec.is_active = true and mt.test_type = 'category' on conflict do nothing;
+where ec.is_active = true on conflict do nothing;

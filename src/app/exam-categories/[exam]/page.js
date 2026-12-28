@@ -20,9 +20,9 @@ async function getMappedIds(supabase, table, resourceColumn, departmentId) {
   return [...new Set((data || []).map((row) => row[resourceColumn]).filter(Boolean))]
 }
 
-async function getResourceRows(supabase, table, select, ids) {
+async function getResourceRows(supabase, table, select, ids, filterColumn = 'id') {
   if (!ids.length) return []
-  const { data, error } = await supabase.from(table).select(select).in('id', ids).order('created_at', { ascending: false })
+  const { data, error } = await supabase.from(table).select(select).in(filterColumn, ids).order('created_at', { ascending: false })
   if (error) { console.error(`[department-dashboard] ${table} lookup failed:`, error.message); return [] }
   return data || []
 }
@@ -82,9 +82,9 @@ export default async function ExamCategoryPage({ params, searchParams }) {
     supabase.from('answerkey_category_exam_category_map').select('answerkey_category_id').eq('job_category_id', category.id),
   ])
   const [results, admitcards, answerkeys] = await Promise.all([
-    getResourceRows(supabase, 'results', 'id, title, result_date, created_at', [...new Set((resultMaps || []).map((row) => row.result_category_id))]),
-    getResourceRows(supabase, 'admitcards', 'id, title, exam_date, created_at', [...new Set((admitcardMaps || []).map((row) => row.admitcard_category_id))]),
-    getResourceRows(supabase, 'answerkeys', 'id, title, exam_date, created_at', [...new Set((answerkeyMaps || []).map((row) => row.answerkey_category_id))]),
+    getResourceRows(supabase, 'results', 'id, title, result_date, created_at', [...new Set((resultMaps || []).map((row) => row.result_category_id))], 'category_id'),
+    getResourceRows(supabase, 'admitcards', 'id, title, exam_date, created_at', [...new Set((admitcardMaps || []).map((row) => row.admitcard_category_id))], 'category_id'),
+    getResourceRows(supabase, 'answerkeys', 'id, title, exam_date, created_at', [...new Set((answerkeyMaps || []).map((row) => row.answerkey_category_id))], 'category_id'),
   ])
   const latestUpdates = [
     ...(jobs || []).map((item) => ({ ...item, id: `job-${item.id}`, href: `/jobs-explorer/${item.id}`, sortDate: item.created_at, meta: item.last_date ? `Vacancy · Last Date: ${formatDate(item.last_date)}` : 'Latest Vacancy' })),
