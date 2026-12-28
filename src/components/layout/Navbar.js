@@ -252,21 +252,28 @@ export default function Navbar() {
 
         if (active) {
           setSearchIndex(allRows)
-          setSearchRoutes({
+          const resolvedRoutes = {
             syllabus: syllabusRoutes,
             mock_subcategory: subcategoryRoutes,
             mock_topic: topicRoutes,
             mock_section: sectionRoutes,
             mock_subsection: subsectionRoutes,
-          })
-          try { sessionStorage.setItem('sb_public_search_index_v1', JSON.stringify(allRows)) } catch (error) {}
+          }
+          setSearchRoutes(resolvedRoutes)
+          try {
+            sessionStorage.setItem('sb_public_search_index_v1', JSON.stringify(allRows))
+            sessionStorage.setItem('sb_public_search_routes_v1', JSON.stringify(resolvedRoutes))
+          } catch (error) {}
         }
       } catch (error) {
         if (active) {
           try {
             const cached = JSON.parse(sessionStorage.getItem('sb_public_search_index_v1') || 'null')
-            if (Array.isArray(cached) && cached.length) setSearchIndex(cached)
-            else setSearchError(true)
+            const cachedRoutes = JSON.parse(sessionStorage.getItem('sb_public_search_routes_v1') || 'null')
+            if (Array.isArray(cached) && cached.length) {
+              setSearchIndex(cached)
+              if (cachedRoutes && typeof cachedRoutes === 'object') setSearchRoutes(cachedRoutes)
+            } else setSearchError(true)
           } catch (cacheError) {
             setSearchError(true)
           }
