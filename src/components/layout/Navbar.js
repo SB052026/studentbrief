@@ -261,38 +261,23 @@ export default function Navbar() {
 
         // Resolve hierarchy IDs once so taxonomy search results open their exact page.
         const [
-          { data: jobCategories },
           { data: syllabusRows },
-          { data: syllabusMappings },
           { data: mockSubcategories },
           { data: mockTopics },
           { data: mockSections },
           { data: mockSubsections },
         ] = await Promise.all([
-          supabase.from('job_categories').select('id,slug'),
           supabase.from('syllabus').select('id,resource_type'),
-          supabase.from('syllabus_department_map').select('syllabus_id,job_category_id'),
           supabase.from('mock_subcategories').select('id,category_id'),
           supabase.from('mock_topics').select('id,subject_id'),
           supabase.from('mock_sections').select('id,topic_id'),
           supabase.from('mock_subsections').select('id,section_id'),
         ])
 
-        const categoryById = new Map((jobCategories || []).map(row => [row.id, row.slug]).filter(([, slug]) => Boolean(slug)))
-        const mappingsBySyllabus = new Map()
-        ;(syllabusMappings || []).forEach(mapping => {
-          const categorySlug = categoryById.get(mapping.job_category_id)
-          if (categorySlug && !mappingsBySyllabus.has(mapping.syllabus_id)) {
-            mappingsBySyllabus.set(mapping.syllabus_id, categorySlug)
-          }
-        })
-        const syllabusRoutes = Object.fromEntries((syllabusRows || []).map(row => {
-          const categorySlug = mappingsBySyllabus.get(row.id)
-          const route = categorySlug
-            ? `/syllabus-explorer/${encodeURIComponent(categorySlug)}/${row.id}`
-            : `/syllabus/${row.id}`
-          return [row.id, route]
-        }))
+        const syllabusRoutes = Object.fromEntries((syllabusRows || []).map(row => [
+          row.id,
+          `/syllabus/${row.id}`,
+        ]))
 
         const subcategoryRoutes = Object.fromEntries((mockSubcategories || []).map(row => [
           row.id,
@@ -329,15 +314,15 @@ export default function Navbar() {
           }
           setSearchRoutes(resolvedRoutes)
           try {
-            sessionStorage.setItem('sb_public_search_index_v2', JSON.stringify(allRows))
-            sessionStorage.setItem('sb_public_search_routes_v2', JSON.stringify(resolvedRoutes))
+            sessionStorage.setItem('sb_public_search_index_v3', JSON.stringify(allRows))
+            sessionStorage.setItem('sb_public_search_routes_v3', JSON.stringify(resolvedRoutes))
           } catch (error) {}
         }
       } catch (error) {
         if (active) {
           try {
-            const cached = JSON.parse(sessionStorage.getItem('sb_public_search_index_v2') || 'null')
-            const cachedRoutes = JSON.parse(sessionStorage.getItem('sb_public_search_routes_v2') || 'null')
+            const cached = JSON.parse(sessionStorage.getItem('sb_public_search_index_v3') || 'null')
+            const cachedRoutes = JSON.parse(sessionStorage.getItem('sb_public_search_routes_v3') || 'null')
             if (Array.isArray(cached) && cached.length) {
               setSearchIndex(cached)
               if (cachedRoutes && typeof cachedRoutes === 'object') setSearchRoutes(cachedRoutes)

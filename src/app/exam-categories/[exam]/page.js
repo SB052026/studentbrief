@@ -14,6 +14,40 @@ const actionLinkStyle = {
 }
 const sectionTitle = { color: '#26075F', fontSize: '1.05rem', fontWeight: 800, margin: '1.4rem 0 .65rem' }
 
+function hasSafePdfUrl(value) {
+  try {
+    const url = new URL(value)
+    return url.protocol === 'https:' && url.pathname.toLowerCase().endsWith('.pdf')
+  } catch {
+    return false
+  }
+}
+
+function SyllabusResourceCards({ items = [] }) {
+  if (!items.length) return <div className="sb-empty-state">No syllabus found</div>
+  return (
+    <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: '12px' }}>
+      {items.map((item) => {
+        const hasPdf = hasSafePdfUrl(item.file_url)
+        return (
+          <article key={item.id} style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: '12px', padding: '16px', textAlign: 'center', boxShadow: '0 2px 8px rgba(15,23,42,.05)' }}>
+            <h2 style={{ color: '#1e293b', fontSize: '.95rem', fontWeight: 800, textAlign: 'center' }}>{item.title}</h2>
+            {item.description ? <p style={{ color: '#64748b', fontSize: '.8rem', lineHeight: 1.6, marginTop: '6px', textAlign: 'center' }}>{item.description}</p> : null}
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '10px', marginTop: '12px' }}>
+              <Link href={`/syllabus/${item.id}`} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '44px', padding: '10px', borderRadius: '9px', background: '#1a3c8f', color: '#fff', fontSize: '.82rem', fontWeight: 800, textDecoration: 'none' }}>View</Link>
+              {hasPdf ? (
+                <a href={`/api/syllabus/${item.id}/download`} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '44px', padding: '10px', borderRadius: '9px', background: '#15803d', color: '#fff', fontSize: '.82rem', fontWeight: 800, textDecoration: 'none' }}>Download</a>
+              ) : (
+                <span aria-disabled="true" title="PDF not available" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '44px', padding: '10px', borderRadius: '9px', background: '#94a3b8', color: '#fff', fontSize: '.82rem', fontWeight: 800 }}>Download</span>
+              )}
+            </div>
+          </article>
+        )
+      })}
+    </div>
+  )
+}
+
 async function getMappedIds(supabase, table, resourceColumn, departmentId) {
   const { data, error } = await supabase.from(table).select(resourceColumn).eq('job_category_id', departmentId)
   if (error) { console.error(`[department-dashboard] ${table} lookup failed:`, error.message); return [] }
@@ -60,7 +94,7 @@ export default async function ExamCategoryPage({ params, searchParams }) {
       const ids = await getMappedIds(supabase, 'syllabus_department_map', 'syllabus_id', category.id)
       rows = await getResourceRows(supabase, 'syllabus', 'id, title, description, file_url, resource_type, created_at', ids)
       rows = rows.filter((item) => item.resource_type === (resource === 'syllabus' ? 'syllabus' : 'exam_pattern'))
-      getHref = (item) => `/syllabus-explorer/${encodeURIComponent(exam)}/${item.id}`
+      getHref = (item) => `/syllabus/${item.id}`
       getMeta = (item) => item.description || title
     }
 
@@ -68,7 +102,9 @@ export default async function ExamCategoryPage({ params, searchParams }) {
       <div className="page-wrapper">
         <Navbar />
         <PublicPageFrame title={`${departmentName} · ${title}`} subtitle="Only resources assigned to this department are shown." backHref={`/exam-categories/${encodeURIComponent(exam)}`} backLabel={departmentName}>
-          <ResourceList items={rows} getHref={getHref} getMeta={getMeta} emptyLabel={`Is department ke liye abhi ${title.toLowerCase()} available nahi hai.`} />
+          {resource === 'syllabus' || resource === 'exam-pattern'
+            ? <SyllabusResourceCards items={rows} />
+            : <ResourceList items={rows} getHref={getHref} getMeta={getMeta} emptyLabel={`Is department ke liye abhi ${title.toLowerCase()} available nahi hai.`} />}
         </PublicPageFrame>
         <Footer />
       </div>

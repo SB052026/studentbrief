@@ -44,41 +44,41 @@ export default async function SyllabusDetailPage({ params }) {
           <Link href="/syllabus" style={{ color: '#17365d', textDecoration: 'none' }}>All Syllabuses</Link>
         </div>
 
-        <section style={{ background: '#17365d', borderRadius: '16px', padding: '1.25rem', marginBottom: '1rem' }}>
-          <h1 style={{ fontSize: '1.2rem', fontWeight: 900, color: '#fff' }}>{resource.title}</h1>
-          <p style={{ color: 'rgba(255,255,255,.82)', fontSize: '.8rem', marginTop: '.35rem' }}>
+        <section style={{ background: '#17365d', borderRadius: '16px', padding: '1.25rem', marginBottom: '1rem', textAlign: 'center' }}>
+          <h1 style={{ fontSize: '1.2rem', fontWeight: 900, color: '#fff', textAlign: 'center' }}>{resource.title}</h1>
+          <p style={{ color: 'rgba(255,255,255,.82)', fontSize: '.8rem', marginTop: '.35rem', textAlign: 'center' }}>
             {resource.exam_name || resourceLabel}
           </p>
         </section>
 
-        <section style={{ background: '#fff', border: '1px solid #e3e8ef', borderRadius: '14px', padding: '1.1rem' }}>
-          <h2 style={{ fontSize: '1rem', fontWeight: 800, color: '#17365d' }}>{resourceLabel}</h2>
+        <section style={{ background: '#fff', border: '1px solid #e3e8ef', borderRadius: '14px', padding: '1.1rem', textAlign: 'center' }}>
+          <h2 style={{ fontSize: '1rem', fontWeight: 800, color: '#17365d', textAlign: 'center' }}>{resourceLabel}</h2>
           {resource.description ? (
-            <p style={{ color: '#617187', lineHeight: 1.7, marginTop: '.5rem' }}>{resource.description}</p>
+            <p style={{ color: '#617187', lineHeight: 1.7, marginTop: '.5rem', textAlign: 'center' }}>{resource.description}</p>
           ) : null}
 
           {hasContent ? (
-            <div style={{ whiteSpace: 'pre-wrap', lineHeight: 1.8, color: '#26364a', marginTop: '.75rem' }}>
+            <div style={{ whiteSpace: 'pre-wrap', lineHeight: 1.8, color: '#26364a', marginTop: '.75rem', textAlign: 'center' }}>
               {resource.content}
             </div>
           ) : (
-            <p style={{ color: '#64748b', marginTop: '.6rem', fontSize: '.85rem' }}>
+            <p style={{ color: '#64748b', marginTop: '.6rem', fontSize: '.85rem', textAlign: 'center' }}>
               {resourceLabel} ka written content abhi add nahi hua hai.
             </p>
           )}
 
-          {downloadHref ? (
-            <a
-              href={downloadHref}
-              target="_blank"
-              rel="noopener noreferrer"
-              style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', minHeight: '44px', padding: '.7rem 1.1rem', marginTop: '1rem', borderRadius: '9px', background: '#e97836', color: '#fff', textDecoration: 'none', fontWeight: 700 }}
-            >
-              Download PDF
-            </a>
-          ) : (
-            <p style={{ color: '#64748b', marginTop: '1rem', fontSize: '.85rem' }}>PDF abhi available nahi hai.</p>
-          )}
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '10px', marginTop: '1rem' }}>
+            {hasPdf ? (
+              <a href={resource.file_url} target="_blank" rel="noopener noreferrer" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '44px', padding: '.7rem 1rem', borderRadius: '9px', background: '#1a3c8f', color: '#fff', textDecoration: 'none', fontWeight: 800 }}>View</a>
+            ) : (
+              <span aria-disabled="true" title="PDF not available" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '44px', padding: '.7rem 1rem', borderRadius: '9px', background: '#94a3b8', color: '#fff', fontWeight: 800 }}>View</span>
+            )}
+            {downloadHref ? (
+              <a href={downloadHref} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '44px', padding: '.7rem 1rem', borderRadius: '9px', background: '#15803d', color: '#fff', textDecoration: 'none', fontWeight: 800 }}>Download</a>
+            ) : (
+              <span aria-disabled="true" title="PDF not available" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '44px', padding: '.7rem 1rem', borderRadius: '9px', background: '#94a3b8', color: '#fff', fontWeight: 800 }}>Download</span>
+            )}
+          </div>
         </section>
       </main>
       <Footer />
