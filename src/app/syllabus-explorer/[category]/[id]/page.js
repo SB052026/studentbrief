@@ -112,11 +112,14 @@ export default async function SyllabusDetailPage({ params, searchParams }) {
             {hasViewContent ? (
               <div style={{ whiteSpace: 'pre-wrap', lineHeight: 1.8, color: '#26364a' }}>{resource.content}</div>
             ) : safePdfUrl ? (
-              <iframe
-                title={`${displayTitle} PDF`}
-                src={viewPdfHref}
-                style={{ display: 'block', width: '100%', height: 'min(80vh, 900px)', minHeight: '520px', border: '1px solid #e3e8ef', borderRadius: '8px' }}
-              />
+              <a
+                href={viewPdfHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', minHeight: '44px', padding: '.7rem 1.1rem', borderRadius: '9px', background: '#17365d', color: '#fff', textDecoration: 'none', fontWeight: 700 }}
+              >
+                Open PDF
+              </a>
             ) : (
               <p style={{ color: '#64748b' }}>Admin ne abhi TXT content ya PDF upload nahi ki hai.</p>
             )}
@@ -136,7 +139,14 @@ export default async function SyllabusDetailPage({ params, searchParams }) {
             </section>
 
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '.75rem', marginTop: '1rem' }}>
-              <a href={viewHref} style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', minHeight: '44px', padding: '.7rem 1.1rem', borderRadius: '9px', background: '#17365d', color: '#fff', textDecoration: 'none', fontWeight: 700 }}>View</a>
+              <a
+                href={safePdfUrl ? viewPdfHref : viewHref}
+                target={safePdfUrl ? '_blank' : undefined}
+                rel={safePdfUrl ? 'noopener noreferrer' : undefined}
+                style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', minHeight: '44px', padding: '.7rem 1.1rem', borderRadius: '9px', background: '#17365d', color: '#fff', textDecoration: 'none', fontWeight: 700 }}
+              >
+                View
+              </a>
               {downloadHref ? (
                 <a href={downloadHref} style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', minHeight: '44px', padding: '.7rem 1.1rem', borderRadius: '9px', background: '#e97836', color: '#fff', textDecoration: 'none', fontWeight: 700 }}>Download</a>
               ) : (
