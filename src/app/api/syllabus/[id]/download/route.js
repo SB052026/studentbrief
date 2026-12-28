@@ -7,12 +7,6 @@ function makeExamSlug(value) {
   return String(value || '').trim().toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '')
 }
 
-function belongsToCategory(examSlug, department) {
-  const slug = String(examSlug || '').toLowerCase()
-  const normalizedDepartment = String(department || '').toLowerCase()
-  return Boolean(slug && normalizedDepartment && (slug.startsWith(`${normalizedDepartment}__`) || slug.startsWith(`${normalizedDepartment}_`)))
-}
-
 function getSafePdfUrl(value) {
   try {
     const url = new URL(value)
@@ -30,7 +24,7 @@ export async function GET(request, { params }) {
 
   if (
     !UUID_PATTERN.test(id) ||
-    !/^[a-z0-9_-]{1,120}$/i.test(department) ||
+    (department && (department.length > 180 || /[/?#\\\\]/.test(department))) ||
     (exam && !/^[a-z0-9_]{1,120}$/i.test(exam))
   ) {
     return NextResponse.json({ error: 'Invalid syllabus reference' }, { status: 400 })
@@ -48,26 +42,34 @@ export async function GET(request, { params }) {
   let resource = null
 
   if (directResource) {
-    const { data: categoryInfo } = await supabase
-      .from('job_categories')
-      .select('id')
-      .eq('slug', department)
-      .maybeSingle()
-
-    if (!categoryInfo || !['syllabus', 'exam_pattern'].includes(directResource.resource_type)) {
+    if (!['syllabus', 'exam_pattern'].includes(directResource.resource_type)) {
       return NextResponse.json({ error: 'Resource not found' }, { status: 404 })
     }
 
-    const { data: departmentMapping } = await supabase
-      .from('syllabus_department_map')
-      .select('syllabus_id')
-      .eq('syllabus_id', directResource.id)
-      .eq('job_category_id', categoryInfo.id)
-      .limit(1)
-      .maybeSingle()
+    // Department-scoped links must match an explicit mapping.
+    // The public all-syllabus catalog omits department and may include legacy unmapped uploads.
+    if (department) {
+      const { data: categoryInfo } = await supabase
+        .from('job_categories')
+        .select('id')
+        .eq('slug', department)
+        .maybeSingle()
 
-    if (!departmentMapping) {
-      return NextResponse.json({ error: 'Resource not found' }, { status: 404 })
+      if (!categoryInfo) {
+        return NextResponse.json({ error: 'Resource not found' }, { status: 404 })
+      }
+
+      const { data: departmentMapping } = await supabase
+        .from('syllabus_department_map')
+        .select('syllabus_id')
+        .eq('syllabus_id', directResource.id)
+        .eq('job_category_id', categoryInfo.id)
+        .limit(1)
+        .maybeSingle()
+
+      if (!departmentMapping) {
+        return NextResponse.json({ error: 'Resource not found' }, { status: 404 })
+      }
     }
 
     resource = directResource

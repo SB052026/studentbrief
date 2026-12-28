@@ -22,9 +22,10 @@ export default async function SyllabusPage() {
         <h1 style={{ fontSize: '1.2rem', fontWeight: 900, color: '#1a3c8f', marginBottom: '1rem' }}> Syllabus</h1>
         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
           {items?.map(item => {
-            const departmentSlug = String(item.exam_slug || '').split('__')[0]
-            const downloadUrl = item.file_url && departmentSlug
-              ? `/api/syllabus/${item.id}/download?department=${encodeURIComponent(departmentSlug)}`
+            // The public all-syllabus catalog is not department-scoped.
+            // The download endpoint still enforces department mapping when a department is supplied.
+            const downloadUrl = item.file_url
+              ? `/api/syllabus/${item.id}/download`
               : null
             return (
             <div key={item.id} style={{ background: 'white', borderRadius: '12px', padding: '1rem', boxShadow: '0 2px 8px rgba(0,0,0,0.06)', borderLeft: '3px solid #3730a3' }}>
