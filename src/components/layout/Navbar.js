@@ -74,9 +74,25 @@ function scoreSearchItem(item, query) {
   const content = normalizeSearchText(item.search_text)
   const aliases = normalizeSearchText(item.aliases)
   const searchable = `${title} ${content} ${aliases}`
-  const searchableWords = new Set(searchable.split(' '))
+  const searchableWords = new Set(searchable.split(' ').filter(Boolean))
   const queryTokens = query.split(' ').filter(Boolean)
   let score = 0
+
+  // Every typed token must match; prevents broad partial matches such as
+  // showing SSC-only items for the more specific query "SSC CGL".
+  const tokenMatches = queryTokens.every(token => {
+    if (searchableWords.has(token)) return true
+    const tokenExpansion = SEARCH_SYNONYMS[token]
+    if (tokenExpansion && tokenExpansion.split(' ').some(word => searchableWords.has(word))) return true
+    const threshold = token.length >= 7 ? 2 : token.length >= 4 ? 1 : 0
+    if (!threshold) return false
+    for (const word of searchableWords) {
+      if (Math.abs(word.length - token.length) <= threshold &&
+          editDistanceWithinTwo(token, word) <= threshold) return true
+    }
+    return false
+  })
+  if (!tokenMatches) return 0
 
   if (title === query) score += 140
   else if (title.startsWith(query)) score += 115
@@ -214,28 +230,23 @@ export default function Navbar() {
     setSearchQuery(clean)
   }
 
-  const { searchResults, searchSuggestions } = useMemo(() => {
+  const searchResults = useMemo(() => {
     const query = normalizeSearchText(searchQuery)
-    if (query.length < 2 || !searchIndex.length) {
-      return { searchResults: [], searchSuggestions: [] }
-    }
+    if (query.length < 2 || !searchIndex.length) return []
 
-    const ranked = searchIndex
+    const seen = new Set()
+    return searchIndex
       .map(item => ({ item, score: scoreSearchItem(item, query) }))
       .filter(entry => entry.score > 0)
       .sort((a, b) => b.score - a.score || String(a.item.title).localeCompare(String(b.item.title)))
-
-    const results = ranked.slice(0, 10).map(entry => entry.item)
-    const queryTokens = query.split(' ')
-    const prefixMatches = searchIndex.filter(item => {
-      const titleTokens = normalizeSearchText(item.title).split(' ')
-      return titleTokens[0]?.startsWith(queryTokens[0]) &&
-        queryTokens.every((token, index) => titleTokens[index]?.startsWith(token))
-    })
-    const suggestionSource = prefixMatches.length ? prefixMatches : results
-    const suggestions = [...new Set(suggestionSource.map(item => item.title).filter(Boolean))].slice(0, 4)
-
-    return { searchResults: results, searchSuggestions: suggestions }
+      .map(entry => entry.item)
+      .filter(item => {
+        // Deduplicate repeated index rows without merging distinct content types.
+        const key = `${item.type}:${item.id}`
+        if (seen.has(key)) return false
+        seen.add(key)
+        return true
+      })
   }, [searchQuery, searchIndex])
 
   function getSearchLink(item) {
@@ -314,23 +325,10 @@ export default function Navbar() {
             {searching ? <span role="status" style={{ position: 'absolute', right: '12px', top: '50%', transform: 'translateY(-50%)', color: '#64748b', fontSize: '.72rem' }}>Loading</span> : null}
           </div>
 
-          {searchQuery.length >= 2 && searchLoaded && !searchError && searchSuggestions.length > 0 && (
-            <div style={{ maxWidth: '600px', margin: '0.5rem auto 0', padding: '8px 12px', borderRadius: '12px', border: '1px solid #e2e8f0', background: '#f8fafc' }}>
-              <p style={{ margin: '0 0 6px', fontSize: '0.68rem', fontWeight: 700, color: '#64748b' }}>SUGGESTED SEARCHES</p>
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
-                {searchSuggestions.map((suggestion, index) => (
-                  <button key={`${suggestion}-${index}`} type="button" onClick={() => handleSearch(suggestion)} style={{ border: '1px solid #dbe3ef', borderRadius: '999px', padding: '6px 10px', background: 'white', color: '#1e3a8a', fontSize: '0.75rem', cursor: 'pointer' }}>
-                    {suggestion}
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
-
           {searchQuery.length >= 2 && searchLoaded && !searchError && searchResults.length > 0 && (
             <div style={{ maxWidth: '600px', margin: '0.5rem auto 0', maxHeight: '60vh', overflowY: 'auto', borderRadius: '12px', border: '1px solid #e2e8f0' }}>
-              {searchResults.map((item, i) => (
-                <Link key={`${item.type}-${item.id}-${i}`} href={getSearchLink(item)} onClick={() => { setSearchOpen(false); setSearchQuery(''); setSearchIndex([]); setSearchLoaded(false) }} style={{ textDecoration: 'none', display: 'flex', alignItems: 'center', gap: '12px', padding: '10px 16px', borderBottom: '1px solid #f1f5f9', background: 'white' }}>
+              {searchResults.map(item => (
+                <Link key={`${item.type}-${item.id}`} href={getSearchLink(item)} onClick={() => { setSearchOpen(false); setSearchQuery(''); setSearchIndex([]); setSearchLoaded(false) }} style={{ textDecoration: 'none', display: 'flex', alignItems: 'center', gap: '12px', padding: '10px 16px', borderBottom: '1px solid #f1f5f9', background: 'white' }}>
                   <span style={{ fontSize: '1.2rem', flexShrink: 0 }}>{getTypeIcon(item.type)}</span>
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <p style={{ margin: 0, fontSize: '0.85rem', fontWeight: 600, color: '#1e293b', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{item.title}</p>
