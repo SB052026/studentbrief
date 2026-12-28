@@ -284,7 +284,13 @@ export default function AdminMockTestPage() {
     <div>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' }}>
         <h1 style={{ fontSize: '1.3rem', fontWeight: 900, color: '#1a3c8f' }}> Mock Tests</h1>
-        <button onClick={() => { setEditId(null); setDepartmentIds([]); setShowTestForm(true) }} style={{ background: 'linear-gradient(135deg, #f97316, #fb923c)', color: 'white', border: 'none', padding: '8px 16px', borderRadius: '10px', cursor: 'pointer', fontWeight: 700, fontFamily: 'Poppins, sans-serif' }}>
+        <button onClick={() => {
+          setEditId(null)
+          setDepartmentIds([])
+          setTestForm({ title: '', exam_slug: '', duration_minutes: '30', total_questions: '10', total_marks: '100', mock_category_id: '', mock_subcategory_id: '', pdf_url: '', test_type: 'category', negative_marking: '0', cut_off: { General: '', OBC: '', SC: '', ST: '', EWS: '' }, logo_url: '' })
+          setMockSubcategories([])
+          setShowTestForm(true)
+        }} style={{ background: 'linear-gradient(135deg, #f97316, #fb923c)', color: 'white', border: 'none', padding: '8px 16px', borderRadius: '10px', cursor: 'pointer', fontWeight: 700, fontFamily: 'Poppins, sans-serif' }}>
           + New Test
         </button>
       </div>
