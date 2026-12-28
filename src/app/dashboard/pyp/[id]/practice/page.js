@@ -93,20 +93,14 @@ export default function PypPracticePage({ params, searchParams }) {
         }
         setIsGuest(!user)
 
-        let questionsData
-        if (selectedSubject) {
-          const questionParams = new URLSearchParams({ paperId: resolvedPypId, subject: selectedSubject })
-          const response = await fetch(`/api/guest-practice/questions?${questionParams.toString()}`, { cache: 'no-store' })
-          const payload = await response.json().catch(() => ({}))
-          if (!response.ok || !payload.ok) throw new Error(payload.error || 'Subject questions could not be loaded.')
-          questionsData = payload.questions || []
-        } else {
-          const { data, error: questionsError } = await supabase
-            .from('guest_pyp_questions').select('*').eq('pyp_id', resolvedPypId)
-          if (questionsError) throw questionsError
-          questionsData = data || []
-        }
+        let questionQuery = supabase
+          .from('guest_pyp_questions')
+          .select('*')
+          .eq('pyp_id', resolvedPypId)
+        if (selectedSubject) questionQuery = questionQuery.eq('category', selectedSubject)
+        const { data: questionsData, error: questionsError } = await questionQuery
         if (!active) return
+        if (questionsError) throw questionsError
 
         const shuffled = shuffleArray(questionsData || []).map(q => ({
           ...q,
