@@ -22,7 +22,8 @@ function belongsToDepartment(examSlug, department) {
 function getSafePdfUrl(value) {
   try {
     const url = new URL(value)
-    return url.protocol === 'https:' && url.pathname.toLowerCase().endsWith('.pdf') ? url.toString() : null
+    const isSupabaseStorage = url.hostname === 'supabase.co' || url.hostname.endsWith('.supabase.co')
+    return url.protocol === 'https:' && isSupabaseStorage && url.pathname.toLowerCase().endsWith('.pdf') ? url.toString() : null
   } catch {
     return null
   }
@@ -90,9 +91,9 @@ export default async function SyllabusDetailPage({ params, searchParams }) {
   const safePdfUrl = getSafePdfUrl(resource.file_url)
   const hasDownloadPdf = Boolean(safePdfUrl)
   const viewHref = `/syllabus-explorer/${category}/${id}?view=1`
-  const downloadHref = hasDownloadPdf
-    ? `/api/syllabus/${resource.id}/download?department=${encodeURIComponent(category)}`
-    : undefined
+  const pdfEndpoint = `/api/syllabus/${resource.id}/download?department=${encodeURIComponent(category)}`
+  const viewPdfHref = hasDownloadPdf ? `${pdfEndpoint}&inline=1` : undefined
+  const downloadHref = hasDownloadPdf ? pdfEndpoint : undefined
 
   return (
     <div className="page-wrapper">
@@ -113,7 +114,7 @@ export default async function SyllabusDetailPage({ params, searchParams }) {
             ) : safePdfUrl ? (
               <iframe
                 title={`${displayTitle} PDF`}
-                src={safePdfUrl}
+                src={viewPdfHref}
                 style={{ display: 'block', width: '100%', height: 'min(80vh, 900px)', minHeight: '520px', border: '1px solid #e3e8ef', borderRadius: '8px' }}
               />
             ) : (
