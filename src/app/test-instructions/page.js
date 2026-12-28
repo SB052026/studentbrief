@@ -26,12 +26,11 @@ function InstructionsContent() {
  const backHref = requestedBack.startsWith('/') && !requestedBack.startsWith('//') ? requestedBack : '/mock-test'
  const isMockFlow = flow.startsWith('Mock Test')
  const mode = MOCK_MODES[flow]
- const start = `/practice-demo?flow=${encodeURIComponent(flow)}&level=${encodeURIComponent(level)}&questions=${encodeURIComponent(questions)}`
 
  async function handleStart() {
   setStartError('')
   if (!isMockFlow) {
-   router.push(start)
+   setStartError('यह instructions route केवल Mock Test के लिए है। PYQ शुरू करने के लिए PYQ dashboard से paper चुनें।')
    return
   }
   if (!mode || !LEVELS.includes(level) || !QUESTION_COUNTS.includes(questionCount)) {
