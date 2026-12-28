@@ -1,21 +1,114 @@
+import Link from 'next/link'
+import { notFound } from 'next/navigation'
 import Navbar from '@/components/layout/Navbar'
 import Footer from '@/components/layout/Footer'
-import { notFound } from 'next/navigation'
-import { demoExamCategories, demoSscExams } from '@/lib/public-demo-data'
-import { PublicCardGrid, PublicPageFrame } from '@/components/public/PublicCatalog'
+import { createClient } from '@/lib/supabase/server'
+import { PublicPageFrame } from '@/components/public/PublicCatalog'
+import { ResourceList } from '@/components/public/ExplorerShell'
+import { formatDate } from '@/lib/utils'
 
-export function generateStaticParams() { return demoExamCategories.map((item) => ({ exam: item.slug })) }
+const actionLinkStyle = {
+  display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '48px',
+  padding: '12px 16px', border: '1px solid #dbe3ef', borderRadius: '10px',
+  background: '#fff', color: '#1a3c8f', fontSize: '.86rem', fontWeight: 800, textDecoration: 'none',
+}
+const sectionTitle = { color: '#26075F', fontSize: '1.05rem', fontWeight: 800, margin: '1.4rem 0 .65rem' }
 
-export default async function ExamCategoryPage({ params }) {
+async function getMappedIds(supabase, table, resourceColumn, departmentId) {
+  const { data, error } = await supabase.from(table).select(resourceColumn).eq('job_category_id', departmentId)
+  if (error) { console.error(`[department-dashboard] ${table} lookup failed:`, error.message); return [] }
+  return [...new Set((data || []).map((row) => row[resourceColumn]).filter(Boolean))]
+}
+
+async function getResourceRows(supabase, table, select, ids) {
+  if (!ids.length) return []
+  const { data, error } = await supabase.from(table).select(select).in('id', ids).order('created_at', { ascending: false })
+  if (error) { console.error(`[department-dashboard] ${table} lookup failed:`, error.message); return [] }
+  return data || []
+}
+
+export default async function ExamCategoryPage({ params, searchParams }) {
   const { exam } = await params
-  const category = demoExamCategories.find((item) => item.slug === exam)
-  if (!category) notFound()
-  const exams = exam === 'ssc' ? demoSscExams : [
-    { slug: 'primary', name: category.name + ' Recruitment', description: category.description },
-    { slug: 'latest', name: 'Latest Notifications', description: 'Browse current exam updates and notices' },
-  ]
-  return <div className="page-wrapper"><Navbar /><PublicPageFrame title={category.name + ' Exams'} subtitle={category.description} backHref="/exam-categories" backLabel="Exam Categories">
-    <h2 style={{ color: '#26075F', fontSize: '1.05rem', fontWeight: 800, marginBottom: '12px' }}>Select Exam</h2>
-    <PublicCardGrid items={exams} getHref={(item) => `/exam-categories/${exam}/${item.slug}`} />
-  </PublicPageFrame><Footer /></div>
+  const query = await searchParams
+  const resource = query?.resource || ''
+  const supabase = await createClient()
+  const { data: category, error: categoryError } = await supabase.from('job_categories')
+    .select('id, name, slug, full_name, short_name, exam_info')
+    .eq('slug', exam).maybeSingle()
+
+  if (categoryError || !category) notFound()
+  const departmentName = `${category.full_name || category.name}${category.short_name ? ` (${category.short_name})` : ''}`
+
+  if (['mock-test', 'pyq', 'syllabus', 'exam-pattern'].includes(resource)) {
+    let rows = [], title = '', getHref = () => '#', getMeta = () => ''
+    if (resource === 'mock-test') {
+      title = 'Mock Test'
+      const ids = await getMappedIds(supabase, 'mock_test_department_map', 'mock_test_id', category.id)
+      rows = (await getResourceRows(supabase, 'mock_tests', 'id, title, duration_minutes, total_questions, test_type, created_at', ids))
+        .filter((item) => item.test_type === 'category')
+      getHref = (item) => `/dashboard/mock-test/${item.id}`
+      getMeta = (item) => [item.total_questions ? `${item.total_questions} questions` : null, item.duration_minutes ? `${item.duration_minutes} min` : null].filter(Boolean).join(' · ')
+    } else if (resource === 'pyq') {
+      title = 'Previous Year Questions'
+      const ids = await getMappedIds(supabase, 'pyp_department_map', 'pyp_id', category.id)
+      rows = await getResourceRows(supabase, 'pyp', 'id, exam_name, year, created_at', ids)
+      rows = rows.map((item) => ({ ...item, title: `${item.exam_name}${item.year ? ` · ${item.year}` : ''}` }))
+      getHref = (item) => `/dashboard/pyp/${item.id}/instructions`
+      getMeta = () => 'Previous Year Paper'
+    } else {
+      title = resource === 'syllabus' ? 'Syllabus' : 'Exam Pattern'
+      const ids = await getMappedIds(supabase, 'syllabus_department_map', 'syllabus_id', category.id)
+      rows = await getResourceRows(supabase, 'syllabus', 'id, title, description, file_url, resource_type, created_at', ids)
+      rows = rows.filter((item) => item.resource_type === (resource === 'syllabus' ? 'syllabus' : 'exam_pattern'))
+      getHref = (item) => `/syllabus-explorer/${encodeURIComponent(exam)}/${item.id}`
+      getMeta = (item) => item.description || title
+    }
+
+    return (
+      <div className="page-wrapper">
+        <Navbar />
+        <PublicPageFrame title={`${departmentName} · ${title}`} subtitle="Only resources assigned to this department are shown." backHref={`/exam-categories/${encodeURIComponent(exam)}`} backLabel={departmentName}>
+          <ResourceList items={rows} getHref={getHref} getMeta={getMeta} emptyLabel={`Is department ke liye abhi ${title.toLowerCase()} available nahi hai.`} />
+        </PublicPageFrame>
+        <Footer />
+      </div>
+    )
+  }
+
+  const [{ data: jobs }, { data: resultMaps }, { data: admitcardMaps }, { data: answerkeyMaps }] = await Promise.all([
+    supabase.from('jobs').select('id, title, last_date, created_at').eq('category_id', category.id).order('created_at', { ascending: false }),
+    supabase.from('result_category_exam_category_map').select('result_category_id').eq('job_category_id', category.id),
+    supabase.from('admitcard_category_exam_category_map').select('admitcard_category_id').eq('job_category_id', category.id),
+    supabase.from('answerkey_category_exam_category_map').select('answerkey_category_id').eq('job_category_id', category.id),
+  ])
+  const [results, admitcards, answerkeys] = await Promise.all([
+    getResourceRows(supabase, 'results', 'id, title, result_date, created_at', [...new Set((resultMaps || []).map((row) => row.result_category_id))]),
+    getResourceRows(supabase, 'admitcards', 'id, title, exam_date, created_at', [...new Set((admitcardMaps || []).map((row) => row.admitcard_category_id))]),
+    getResourceRows(supabase, 'answerkeys', 'id, title, exam_date, created_at', [...new Set((answerkeyMaps || []).map((row) => row.answerkey_category_id))]),
+  ])
+  const latestUpdates = [
+    ...(jobs || []).map((item) => ({ ...item, id: `job-${item.id}`, href: `/jobs-explorer/${item.id}`, sortDate: item.created_at, meta: item.last_date ? `Vacancy · Last Date: ${formatDate(item.last_date)}` : 'Latest Vacancy' })),
+    ...results.map((item) => ({ ...item, id: `result-${item.id}`, href: `/results-explorer/${item.id}`, sortDate: item.created_at, meta: item.result_date ? `Result · ${formatDate(item.result_date)}` : 'Result Update' })),
+    ...admitcards.map((item) => ({ ...item, id: `admitcard-${item.id}`, href: `/admitcard-explorer/${item.id}`, sortDate: item.created_at, meta: item.exam_date ? `Admit Card · Exam Date: ${formatDate(item.exam_date)}` : 'Admit Card Update' })),
+    ...answerkeys.map((item) => ({ ...item, id: `answerkey-${item.id}`, href: `/answerkey-explorer/${item.id}`, sortDate: item.created_at, meta: item.exam_date ? `Answer Key · Exam Date: ${formatDate(item.exam_date)}` : 'Answer Key Update' })),
+  ].sort((a, b) => new Date(b.sortDate || 0).getTime() - new Date(a.sortDate || 0).getTime())
+
+  return (
+    <div className="page-wrapper">
+      <Navbar />
+      <PublicPageFrame title={departmentName} subtitle={category.exam_info || 'Department updates and preparation resources.'} backHref="/exam-categories" backLabel="Exam Categories">
+        <nav aria-label="Department resources" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 180px), 1fr))', gap: '10px' }}>
+          <Link href={`/exam-categories/${encodeURIComponent(exam)}?resource=mock-test`} style={actionLinkStyle}>Mock Test</Link>
+          <Link href={`/exam-categories/${encodeURIComponent(exam)}?resource=pyq`} style={actionLinkStyle}>PYQ</Link>
+          <Link href={`/exam-categories/${encodeURIComponent(exam)}?resource=syllabus`} style={actionLinkStyle}>Syllabus</Link>
+          <Link href={`/exam-categories/${encodeURIComponent(exam)}?resource=exam-pattern`} style={actionLinkStyle}>Exam Pattern</Link>
+        </nav>
+        <section aria-labelledby="department-latest-updates">
+          <h2 id="department-latest-updates" style={sectionTitle}>Latest Updates</h2>
+          <ResourceList items={latestUpdates} getHref={(item) => item.href} getMeta={(item) => item.meta} emptyLabel="Is department ke liye abhi koi latest update nahi hai." />
+        </section>
+      </PublicPageFrame>
+      <Footer />
+    </div>
+  )
 }

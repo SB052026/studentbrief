@@ -11,7 +11,7 @@ export default function AdminCategoriesPage() {
   const [showForm, setShowForm] = useState(false)
   const [saving, setSaving] = useState(false)
   const [editId, setEditId] = useState(null)
-  const [form, setForm] = useState({ name: '', slug: '', icon: '' })
+  const [form, setForm] = useState({ name: '', slug: '', icon: '', full_name: '', short_name: '', exam_info: '' })
 
   const tables = { job: 'job_categories', result: 'result_categories', answerkey: 'answerkey_categories', admitcard: 'admitcard_categories' }
   const tabs = [
@@ -36,7 +36,7 @@ export default function AdminCategoriesPage() {
   useEffect(() => { fetchAll() }, [])
 
   function resetForm() {
-    setForm({ name: '', slug: '', icon: '' })
+    setForm({ name: '', slug: '', icon: '', full_name: '', short_name: '', exam_info: '' })
     setEditId(null)
     setShowForm(false)
   }
@@ -46,7 +46,7 @@ export default function AdminCategoriesPage() {
     setSaving(true)
     const supabase = createClient()
     const slug = form.slug || form.name.toLowerCase().replace(/\s+/g, '-')
-    const d = { name: form.name, slug, icon: form.icon || '' }
+    const d = { name: form.name, slug, icon: form.icon || '', ...(activeTab === 'job' ? { full_name: form.full_name.trim() || null, short_name: form.short_name.trim() || null, exam_info: form.exam_info.trim() || null } : {}) }
     if (editId) await supabase.from(tables[activeTab]).update(d).eq('id', editId)
     else await supabase.from(tables[activeTab]).insert(d)
     await fetchAll()
@@ -61,7 +61,7 @@ export default function AdminCategoriesPage() {
   }
 
   function handleEdit(item) {
-    setForm({ name: item.name || '', slug: item.slug || '', icon: item.icon || '' })
+    setForm({ name: item.name || '', slug: item.slug || '', icon: item.icon || '', full_name: item.full_name || '', short_name: item.short_name || '', exam_info: item.exam_info || '' })
     setEditId(item.id)
     setShowForm(true)
   }
@@ -86,6 +86,16 @@ export default function AdminCategoriesPage() {
           <h2 style={{ fontWeight: 800, color: '#1a3c8f', marginBottom: '1rem', fontSize: '1rem' }}>{editId ? 'Edit' : 'Naya'} Category</h2>
           <label style={labelStyle}>Name *</label>
           <input style={inputStyle} value={form.name} onChange={e => setForm(p => ({ ...p, name: e.target.value }))} placeholder="Category name" />
+          {activeTab === 'job' && (
+            <>
+              <label style={labelStyle}>Full Name (department ka poora naam)</label>
+              <input style={inputStyle} value={form.full_name} onChange={e => setForm(p => ({ ...p, full_name: e.target.value }))} placeholder="e.g. Staff Selection Commission" />
+              <label style={labelStyle}>Short Name</label>
+              <input style={inputStyle} value={form.short_name} onChange={e => setForm(p => ({ ...p, short_name: e.target.value }))} placeholder="e.g. SSC" />
+              <label style={labelStyle}>Department / Exam Information</label>
+              <textarea style={{ ...inputStyle, minHeight: '90px', resize: 'vertical' }} value={form.exam_info} onChange={e => setForm(p => ({ ...p, exam_info: e.target.value }))} placeholder="Department exams, scope aur relevant details..." />
+            </>
+          )}
           <label style={labelStyle}>Slug (auto-generate hoga)</label>
           <input style={inputStyle} value={form.slug} onChange={e => setForm(p => ({ ...p, slug: e.target.value }))} placeholder="e.g. railway-jobs" />
           <label style={labelStyle}>Icon (Emoji)</label>

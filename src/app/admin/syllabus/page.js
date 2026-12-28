@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
+import DepartmentMultiSelect from '@/components/admin/DepartmentMultiSelect'
 import { inputStyle, labelStyle, btnPrimary, btnSecondary, btnEdit, btnDelete, pageTitle, emptyState } from '@/lib/adminStyles'
 
 export default function AdminSyllabusPage() {
@@ -12,7 +13,7 @@ export default function AdminSyllabusPage() {
   const [uploading, setUploading] = useState(false)
   const [pdfFileName, setPdfFileName] = useState('')
   const [editId, setEditId] = useState(null)
-  const [form, setForm] = useState({ title: '', exam_name: '', exam_slug: '', resource_type: 'syllabus', syllabus_link: '', description: '', content: '' })
+  const [form, setForm] = useState({ title: '', exam_name: '', department_ids: [], exam_slug: '', resource_type: 'syllabus', syllabus_link: '', description: '', content: '' })
 
   async function fetchData() {
     const supabase = createClient()
@@ -24,7 +25,7 @@ export default function AdminSyllabusPage() {
   useEffect(() => { fetchData() }, [])
 
   function resetForm() {
-    setForm({ title: '', exam_name: '', department_slug: '', exam_slug: '', resource_type: 'syllabus', syllabus_link: '', description: '', content: '' })
+    setForm({ title: '', exam_name: '', department_ids: [], exam_slug: '', resource_type: 'syllabus', syllabus_link: '', description: '', content: '' })
     setPdfFileName('')
     setEditId(null)
     setShowForm(false)
@@ -68,22 +69,30 @@ export default function AdminSyllabusPage() {
     setSaving(true)
     try {
       const supabase = createClient()
-      const departmentSlug = String(form.department_slug || '').trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')
+      const departmentIds = [...new Set(form.department_ids || [])]
       const examSlug = String(form.exam_slug || '').trim().toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '')
-      if (!departmentSlug || !examSlug) throw new Error('Department Slug aur Exam Slug dono zaroori hain!')
+      if (!departmentIds.length) throw new Error('Kam se kam ek department select karein.')
       const data = {
         title: form.title.trim(),
         exam_name: form.exam_name.trim() || null,
-        exam_slug: `${departmentSlug}__${examSlug}`,
+        exam_slug: examSlug || null,
         resource_type: form.resource_type,
         file_url: form.syllabus_link || null,
         description: form.description || null,
         content: form.content || null,
       }
       const result = editId
-        ? await supabase.from('syllabus').update(data).eq('id', editId)
-        : await supabase.from('syllabus').insert(data)
+        ? await supabase.from('syllabus').update(data).eq('id', editId).select('id').single()
+        : await supabase.from('syllabus').insert(data).select('id').single()
       if (result.error) throw result.error
+      const savedId = editId || result.data?.id
+      if (!savedId) throw new Error('Saved syllabus ID nahi mila.')
+      const { error: clearMapError } = await supabase.from('syllabus_department_map').delete().eq('syllabus_id', savedId)
+      if (clearMapError) throw clearMapError
+      const { error: mapError } = await supabase.from('syllabus_department_map').insert(
+        departmentIds.map((job_category_id) => ({ syllabus_id: savedId, job_category_id }))
+      )
+      if (mapError) throw mapError
       await fetchData()
       resetForm()
     } catch (error) {
@@ -99,8 +108,10 @@ export default function AdminSyllabusPage() {
     await fetchData()
   }
 
-  function handleEdit(item) {
-    setForm({ title: item.title || '', exam_name: item.exam_name || '', department_slug: (item.exam_slug || '').split('__')[0] || '', exam_slug: (item.exam_slug || '').split('__').slice(1).join('__') || item.exam_slug || '', resource_type: item.resource_type || 'syllabus', syllabus_link: item.file_url || '', description: item.description || '', content: item.content || '' })
+  async function handleEdit(item) {
+    const { data: mappings, error } = await createClient().from('syllabus_department_map').select('job_category_id').eq('syllabus_id', item.id)
+    if (error) { alert('Department mapping load nahi hui: ' + error.message); return }
+    setForm({ title: item.title || '', exam_name: item.exam_name || '', department_ids: (mappings || []).map((row) => row.job_category_id), exam_slug: item.exam_slug || '', resource_type: item.resource_type || 'syllabus', syllabus_link: item.file_url || '', description: item.description || '', content: item.content || '' })
     setPdfFileName(item.file_url ? item.file_url.split('/').pop().split('?')[0] : '')
     setEditId(item.id)
     setShowForm(true)
@@ -120,8 +131,7 @@ export default function AdminSyllabusPage() {
           <input style={inputStyle} value={form.title} onChange={e => setForm(p => ({ ...p, title: e.target.value }))} placeholder="Syllabus title" />
           <label style={labelStyle}>Exam Name</label>
           <input style={inputStyle} value={form.exam_name} onChange={e => setForm(p => ({ ...p, exam_name: e.target.value }))} placeholder="e.g. SSC GD 2025" />
-          <label style={labelStyle}>Department Slug (e.g. ssc-jobs, state-police-forces-jobs)</label>
-          <input style={inputStyle} value={form.department_slug} onChange={e => setForm(p => ({ ...p, department_slug: e.target.value }))} placeholder="ssc-jobs" />
+          <DepartmentMultiSelect value={form.department_ids} onChange={(ids) => setForm(p => ({ ...p, department_ids: ids }))} />
           <label style={labelStyle}>Exam Slug (e.g. ssc_cgl)</label>
           <input style={inputStyle} value={form.exam_slug} onChange={e => setForm(p => ({ ...p, exam_slug: e.target.value }))} placeholder="ssc_cgl" />
           <label style={labelStyle}>Resource Type</label>

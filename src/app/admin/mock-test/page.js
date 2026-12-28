@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
+import DepartmentMultiSelect from '@/components/admin/DepartmentMultiSelect'
 import { PUBLIC_IMAGE_ACCEPT, validatePublicImageFile } from '@/lib/imageUpload'
 
 async function questionBank(payload) {
@@ -26,6 +27,7 @@ export default function AdminMockTestPage() {
   const [selectedTest, setSelectedTest] = useState(null)
   const [saving, setSaving] = useState(false)
   const [editId, setEditId] = useState(null)
+  const [departmentIds, setDepartmentIds] = useState([])
   const [mockCategories, setMockCategories] = useState([])
   const [mockSubcategories, setMockSubcategories] = useState([])
   const [testForm, setTestForm] = useState({ title: '', exam_slug: '', duration_minutes: '30', total_questions: '10', total_marks: '100', mock_category_id: '', mock_subcategory_id: '', pdf_url: '', test_type: 'category', negative_marking: '0', cut_off: { General: '', OBC: '', SC: '', ST: '', EWS: '' }, logo_url: '' })
@@ -60,30 +62,67 @@ export default function AdminMockTestPage() {
     if (!testForm.title) return alert('Title zaroori hai!')
     setSaving(true)
     const supabase = createClient()
+    const selectedDepartments = [...new Set(departmentIds)]
+    if (!selectedDepartments.length) { alert('Kam se kam ek department select karein.'); setSaving(false); return }
     const data = {
-      title: testForm.title,
+      title: testForm.title.trim(),
       exam_slug: testForm.exam_slug.trim().toLowerCase().replace(/[\s-]+/g, '_') || null,
-      duration_minutes: parseInt(testForm.duration_minutes) || 30,
-      total_questions: parseInt(testForm.total_questions) || 10,
+      duration_minutes: Math.max(1, Math.min(600, parseInt(testForm.duration_minutes, 10) || 30)),
+      total_questions: Math.max(1, parseInt(testForm.total_questions, 10) || 10),
       mock_category_id: testForm.mock_category_id || null,
       mock_subcategory_id: testForm.mock_subcategory_id || null,
       pdf_url: testForm.pdf_url || null,
       test_type: 'category',
-      negative_marking: parseFloat(testForm.negative_marking) || 0,
+      negative_marking: Math.max(0, parseFloat(testForm.negative_marking) || 0),
       cut_off: testForm.cut_off || {},
-      total_marks: parseInt(testForm.total_marks) || 100,
+      total_marks: Math.max(1, parseInt(testForm.total_marks, 10) || 100),
       logo_url: testForm.logo_url || null,
     }
-    if (editId) {
-      await supabase.from('mock_tests').update(data).eq('id', editId)
-    } else {
-      await supabase.from('mock_tests').insert(data)
+    try {
+      const saveResult = editId
+        ? await supabase.from('mock_tests').update(data).eq('id', editId).select('id').single()
+        : await supabase.from('mock_tests').insert(data).select('id').single()
+      if (saveResult.error) throw saveResult.error
+      const savedId = editId || saveResult.data?.id
+      if (!savedId) throw new Error('Saved mock test ID nahi mila.')
+      const { error: clearMapError } = await supabase.from('mock_test_department_map').delete().eq('mock_test_id', savedId)
+      if (clearMapError) throw clearMapError
+      const { error: mapError } = await supabase.from('mock_test_department_map').insert(selectedDepartments.map((job_category_id) => ({ mock_test_id: savedId, job_category_id })))
+      if (mapError) throw mapError
+      await fetchTests()
+      setTestForm({ title: '', exam_slug: '', duration_minutes: '30', total_questions: '10', total_marks: '100', mock_category_id: '', mock_subcategory_id: '', pdf_url: '', test_type: 'category', negative_marking: '0', cut_off: { General: '', OBC: '', SC: '', ST: '', EWS: '' }, logo_url: '' })
+      setDepartmentIds([])
+      setEditId(null)
+      setShowTestForm(false)
+    } catch (error) {
+      alert('Save nahi hua: ' + (error?.message || 'Unknown error'))
+    } finally {
+      setSaving(false)
     }
-    await fetchTests()
-    setTestForm({ title: '', exam_slug: '', duration_minutes: '30', total_questions: '10', total_marks: '100', mock_category_id: '', mock_subcategory_id: '', pdf_url: '', test_type: 'category', negative_marking: '0', cut_off: { General: '', OBC: '', SC: '', ST: '', EWS: '' }, logo_url: '' })
-    setEditId(null)
-    setShowTestForm(false)
-    setSaving(false)
+  }
+
+  async function handleEditTest(test) {
+    const { data: mappings, error } = await createClient().from('mock_test_department_map').select('job_category_id').eq('mock_test_id', test.id)
+    if (error) { alert('Department mapping load nahi hui: ' + error.message); return }
+    setDepartmentIds((mappings || []).map((row) => row.job_category_id))
+    setTestForm({
+      title: test.title || '',
+      exam_slug: test.exam_slug || '',
+      duration_minutes: String(test.duration_minutes || 30),
+      total_questions: String(test.total_questions || 10),
+      total_marks: String(test.total_marks || 100),
+      mock_category_id: test.mock_category_id || '',
+      mock_subcategory_id: test.mock_subcategory_id || '',
+      pdf_url: test.pdf_url || '',
+      test_type: 'category',
+      negative_marking: String(test.negative_marking ?? 0),
+      cut_off: test.cut_off || { General: '', OBC: '', SC: '', ST: '', EWS: '' },
+      logo_url: test.logo_url || '',
+    })
+    if (test.mock_category_id) await fetchMockSubcategories(test.mock_category_id)
+    else setMockSubcategories([])
+    setEditId(test.id)
+    setShowTestForm(true)
   }
 
   async function handleDeleteTest(id) {
@@ -245,19 +284,20 @@ export default function AdminMockTestPage() {
     <div>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' }}>
         <h1 style={{ fontSize: '1.3rem', fontWeight: 900, color: '#1a3c8f' }}> Mock Tests</h1>
-        <button onClick={() => setShowTestForm(true)} style={{ background: 'linear-gradient(135deg, #f97316, #fb923c)', color: 'white', border: 'none', padding: '8px 16px', borderRadius: '10px', cursor: 'pointer', fontWeight: 700, fontFamily: 'Poppins, sans-serif' }}>
+        <button onClick={() => { setEditId(null); setDepartmentIds([]); setShowTestForm(true) }} style={{ background: 'linear-gradient(135deg, #f97316, #fb923c)', color: 'white', border: 'none', padding: '8px 16px', borderRadius: '10px', cursor: 'pointer', fontWeight: 700, fontFamily: 'Poppins, sans-serif' }}>
           + New Test
         </button>
       </div>
 
       {showTestForm && (
         <div style={{ background: 'white', borderRadius: '16px', padding: '1.5rem', boxShadow: '0 4px 20px rgba(0,0,0,0.08)', marginBottom: '1.5rem' }}>
-          <h2 style={{ fontWeight: 800, color: '#1a3c8f', marginBottom: '1rem', fontSize: '1rem' }}>Naya Mock Test</h2>
+          <h2 style={{ fontWeight: 800, color: '#1a3c8f', marginBottom: '1rem', fontSize: '1rem' }}>{editId ? 'Edit Mock Test' : 'Naya Mock Test'}</h2>
 
           <label style={labelStyle}> Test Title *</label>
           <input style={inputStyle} value={testForm.title} onChange={e => setTestForm(p => ({ ...p, title: e.target.value }))} placeholder="e.g. SSC GD Full Test 1" />
           <label style={labelStyle}>Exam Slug (e.g. ssc_cgl)</label>
           <input style={inputStyle} value={testForm.exam_slug} onChange={e => setTestForm(p => ({ ...p, exam_slug: e.target.value }))} placeholder="ssc_cgl" />
+          <DepartmentMultiSelect value={departmentIds} onChange={setDepartmentIds} />
 
           <label style={labelStyle}> Test Logo (Optional)</label>
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '0.6rem' }}>
@@ -361,6 +401,7 @@ export default function AdminMockTestPage() {
                   <p style={{ fontSize: '0.72rem', color: '#64748b' }}> {test.duration_minutes} min •  {test.total_questions} questions</p>
                 </div>
                 <div style={{ display: 'flex', gap: '0.5rem' }}>
+                  <button onClick={() => handleEditTest(test)} style={{ background: '#f1f5f9', color: '#334155', border: 'none', padding: '6px 10px', borderRadius: '8px', cursor: 'pointer', fontWeight: 700, fontSize: '0.72rem' }}>Edit</button>
                   <button onClick={() => { setSelectedTest(test); fetchQuestions(test.id) }} style={{ background: '#dbeafe', color: '#1e40af', border: 'none', padding: '6px 10px', borderRadius: '8px', cursor: 'pointer', fontWeight: 700, fontSize: '0.72rem' }}>
                     {selectedTest?.id === test.id ? 'Close' : 'Questions'}
                   </button>

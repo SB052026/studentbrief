@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
+import DepartmentMultiSelect from '@/components/admin/DepartmentMultiSelect'
 import { PUBLIC_IMAGE_ACCEPT, validatePublicImageFile } from '@/lib/imageUpload'
 import { inputStyle, labelStyle, btnPrimary, btnSecondary, btnEdit, btnDelete, pageTitle, emptyState } from '@/lib/adminStyles'
 
@@ -28,6 +29,7 @@ export default function AdminPYPPage() {
   const [saving, setSaving] = useState(false)
   const [uploading, setUploading] = useState(false)
   const [editId, setEditId] = useState(null)
+  const [departmentIds, setDepartmentIds] = useState([])
   const [form, setForm] = useState({ exam_name: '', exam_slug: '', year: '', pdf_url: '', description: '', total_marks: '100', duration_minutes: '90', logo_url: '' })
   const [qForm, setQForm] = useState({ question: '', option_a: '', option_b: '', option_c: '', option_d: '', correct_option: 'A', explanation: '', question_image: '', option_a_image: '', option_b_image: '', option_c_image: '', option_d_image: '' })
 
@@ -49,6 +51,7 @@ export default function AdminPYPPage() {
 
   function resetForm() {
     setForm({ exam_name: '', exam_slug: '', year: '', pdf_url: '', description: '', total_marks: '100', duration_minutes: '90', logo_url: '' })
+    setDepartmentIds([])
     setEditId(null)
     setShowForm(false)
   }
@@ -64,14 +67,19 @@ export default function AdminPYPPage() {
     const supabase = createClient()
     const durationMinutes = Number.parseInt(form.duration_minutes, 10)
     if (!Number.isInteger(durationMinutes) || durationMinutes < 1 || durationMinutes > 600) { alert('Duration 1 se 600 minutes ke beech honi chahiye.'); setSaving(false); return }
-    const data = { exam_name: form.exam_name, exam_slug: form.exam_slug.trim().toLowerCase().replace(/[\s-]+/g, '_') || null, year: form.year ? parseInt(form.year) : null, file_url: form.pdf_url || null, duration_minutes: durationMinutes }
-    if (editId) {
-      const { error } = await supabase.from('pyp').update(data).eq('id', editId)
-      if (error) { alert('Error: ' + error.message); setSaving(false); return }
-    } else {
-      const { error } = await supabase.from('pyp').insert(data)
-      if (error) { alert('Error: ' + error.message); setSaving(false); return }
-    }
+    const selectedDepartments = [...new Set(departmentIds)]
+    if (!selectedDepartments.length) { alert('Kam se kam ek department select karein.'); setSaving(false); return }
+    const data = { exam_name: form.exam_name.trim(), exam_slug: form.exam_slug.trim().toLowerCase().replace(/[\s-]+/g, '_') || null, year: form.year ? parseInt(form.year, 10) : null, file_url: form.pdf_url || null, duration_minutes: durationMinutes }
+    const saveResult = editId
+      ? await supabase.from('pyp').update(data).eq('id', editId).select('id').single()
+      : await supabase.from('pyp').insert(data).select('id').single()
+    if (saveResult.error) { alert('Error: ' + saveResult.error.message); setSaving(false); return }
+    const savedId = editId || saveResult.data?.id
+    if (!savedId) { alert('Saved PYP ID nahi mila.'); setSaving(false); return }
+    const { error: clearMapError } = await supabase.from('pyp_department_map').delete().eq('pyp_id', savedId)
+    if (clearMapError) { alert('Department mapping clear nahi hui: ' + clearMapError.message); setSaving(false); return }
+    const { error: mapError } = await supabase.from('pyp_department_map').insert(selectedDepartments.map((job_category_id) => ({ pyp_id: savedId, job_category_id })))
+    if (mapError) { alert('Department mapping save nahi hui: ' + mapError.message); setSaving(false); return }
     await fetchData()
     resetForm()
     setSaving(false)
@@ -83,7 +91,10 @@ export default function AdminPYPPage() {
     await fetchData()
   }
 
-  function handleEdit(item) {
+  async function handleEdit(item) {
+    const { data: mappings, error } = await createClient().from('pyp_department_map').select('job_category_id').eq('pyp_id', item.id)
+    if (error) { alert('Department mapping load nahi hui: ' + error.message); return }
+    setDepartmentIds((mappings || []).map((row) => row.job_category_id))
     setForm({ exam_name: item.exam_name || '', exam_slug: item.exam_slug || '', year: item.year || '', pdf_url: item.file_url || '', description: item.description || '', total_marks: String(item.total_marks || 100), duration_minutes: String(item.duration_minutes || 90), logo_url: item.logo_url || '' })
     setEditId(item.id)
     setShowForm(true)
@@ -269,6 +280,7 @@ export default function AdminPYPPage() {
               <input style={inputStyle} value={form.exam_name} onChange={e => setForm(p => ({ ...p, exam_name: e.target.value }))} placeholder="e.g. SSC GD 2023" />
               <label style={labelStyle}>Exam Slug (e.g. ssc_cgl)</label>
               <input style={inputStyle} value={form.exam_slug} onChange={e => setForm(p => ({ ...p, exam_slug: e.target.value }))} placeholder="ssc_cgl" />
+              <DepartmentMultiSelect value={departmentIds} onChange={setDepartmentIds} />
               <label style={labelStyle}>Year</label>
               <input style={inputStyle} value={form.year} onChange={e => setForm(p => ({ ...p, year: e.target.value }))} placeholder="e.g. 2023" />
               <label style={labelStyle}> Test Duration (Minutes)</label>
