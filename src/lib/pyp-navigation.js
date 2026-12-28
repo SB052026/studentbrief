@@ -114,7 +114,7 @@ export async function getPyqExamData(categorySlug, examSlug) {
   const exam = categoryData.exams.find((item) => slugify(item.slug) === examSlug)
   if (!exam) return null
 
-  const papers = categoryData.papers.filter((paper) => slugify(paper.exam_slug) === examSlug)
+  const papers = categoryData.papers.filter((paper) => getPyqExamKey(paper) === examSlug)
   return {
     ...categoryData,
     exam,
