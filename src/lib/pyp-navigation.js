@@ -1,7 +1,6 @@
 import 'server-only'
 
 import { createClient as createServerClient } from '@/lib/supabase/server'
-import { createClient as createSupabaseClient } from '@supabase/supabase-js'
 
 function slugify(value) {
   return String(value || '')
@@ -124,27 +123,13 @@ export async function getPyqExamData(categorySlug, examSlug) {
   }
 }
 
-function getAdminClient() {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY
-  if (!url || !key) return null
-  return createSupabaseClient(url, key, {
-    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
-  })
-}
-
 export async function getPyqSubjects(papers = []) {
   const ids = [...new Set(papers.map((paper) => paper.id).filter(Boolean))]
   if (!ids.length) return []
 
-  const admin = getAdminClient()
-  if (!admin) {
-    console.error('PYQ subject lookup is unavailable because server credentials are missing.')
-    return []
-  }
-
-  const { data, error } = await admin
-    .from('pyp_questions')
+  const supabase = await createServerClient()
+  const { data, error } = await supabase
+    .from('guest_pyp_questions')
     .select('category')
     .in('pyp_id', ids)
     .not('category', 'is', null)
@@ -163,11 +148,9 @@ export async function getPyqPapersForSubject(papers = [], subject) {
   const ids = [...new Set(papers.map((paper) => paper.id).filter(Boolean))]
   if (!ids.length || !subject) return []
 
-  const admin = getAdminClient()
-  if (!admin) return []
-
-  const { data, error } = await admin
-    .from('pyp_questions')
+  const supabase = await createServerClient()
+  const { data, error } = await supabase
+    .from('guest_pyp_questions')
     .select('pyp_id')
     .in('pyp_id', ids)
     .eq('category', subject)
