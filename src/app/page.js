@@ -5,6 +5,7 @@ import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import Footer from '@/components/layout/Footer'
 import Navbar from '@/components/layout/Navbar'
+import { LiveTestCountdown } from '@/components/LiveTestScheduleClient'
 
 export default function Home() {
   const [pageLoading, setPageLoading] = useState(true)
@@ -12,6 +13,7 @@ export default function Home() {
   const [showInstall, setShowInstall] = useState(false)
   const [articles, setArticles] = useState([])
   const [slideIndex, setSlideIndex] = useState(0)
+  const [liveTestSchedule, setLiveTestSchedule] = useState({ startAt: null, serverNow: null, isScheduled: false })
 
   useEffect(() => {
     async function fetchArticles() {
@@ -20,6 +22,22 @@ export default function Home() {
       setArticles(data || [])
     }
     fetchArticles()
+  }, [])
+
+  useEffect(() => {
+    let active = true
+    fetch('/api/live-test/register', { cache: 'no-store' })
+      .then(async response => {
+        const data = await response.json().catch(() => ({}))
+        if (!active || !response.ok || !data.ok) return
+        setLiveTestSchedule({
+          startAt: data.startAt || null,
+          serverNow: data.serverNow || null,
+          isScheduled: Boolean(data.isScheduled),
+        })
+      })
+      .catch(() => {})
+    return () => { active = false }
   }, [])
 
   useEffect(() => {
@@ -193,7 +211,8 @@ export default function Home() {
               <div style={{ background: '#142b49' }} className="home-card home-live-test-card">
                 <div className="home-card-icon">⚡</div>
                 <h3 style={{ fontWeight: 800, color: 'white', fontSize: '0.85rem', marginBottom: '4px' }}>Live Test</h3>
-                <p style={{ color: 'rgba(191,219,254,0.8)', fontSize: '0.65rem', marginBottom: '0.6rem' }}>Take live examinations</p>
+                <p style={{ color: 'rgba(191,219,254,0.8)', fontSize: '0.65rem', marginBottom: '0.35rem' }}>Take live examinations</p>
+                <LiveTestCountdown startAt={liveTestSchedule.isScheduled ? liveTestSchedule.startAt : null} serverNow={liveTestSchedule.serverNow} compact />
                 <span className="badge">Start Now →</span>
               </div>
             </Link>
