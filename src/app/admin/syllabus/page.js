@@ -118,8 +118,8 @@ export default function AdminSyllabusPage() {
           <h2 style={{ fontWeight: 800, color: '#1a3c8f', marginBottom: '1rem', fontSize: '1rem' }}>{editId ? 'Edit' : 'Naya'} Syllabus</h2>
           <label style={labelStyle}>Title *</label>
           <input style={inputStyle} value={form.title} onChange={e => setForm(p => ({ ...p, title: e.target.value }))} placeholder="Syllabus title" />
-          <label style={labelStyle}>Exam Name</label>
-          <input style={inputStyle} value={form.exam_name} onChange={e => setForm(p => ({ ...p, exam_name: e.target.value }))} placeholder="e.g. SSC GD 2025" />
+          <label style={labelStyle}>Exam Name (Exam + Post + Year)</label>
+          <input style={inputStyle} value={form.exam_name} onChange={e => setForm(p => ({ ...p, exam_name: e.target.value }))} placeholder="e.g. SSC CGL 2026 / UP Police Constable 2026" />
           <label style={labelStyle}>Department Slug (e.g. ssc-jobs, state-police-forces-jobs)</label>
           <input style={inputStyle} value={form.department_slug} onChange={e => setForm(p => ({ ...p, department_slug: e.target.value }))} placeholder="ssc-jobs" />
           <label style={labelStyle}>Exam Slug (e.g. ssc_cgl)</label>
