@@ -96,8 +96,18 @@ export default function MockTestExamPage({ params, searchParams }) {
         loadStage = 'authentication session lookup'
         const { data: authData, error: authError } = await supabase.auth.getUser()
         if (!active) return
-        if (authError) throw authError
-        const user = authData?.user || null
+        let user = authData?.user || null
+        if (authError) {
+          console.warn('Mock test auth lookup failed; continuing with guest access.', {
+            code: authError.code || null,
+            status: authError.status || null,
+          })
+          user = null
+          try {
+            await supabase.auth.signOut({ scope: 'local' })
+          } catch {}
+          if (!active) return
+        }
 
         loadStage = 'question bank view read'
         const { data: questionsData, error: questionsError } = await supabase

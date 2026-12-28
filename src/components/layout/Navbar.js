@@ -378,7 +378,7 @@ export default function Navbar() {
     if (item.type === 'answerkey') return `/answerkey-explorer/${item.id}`
     if (item.type === 'admitcard') return `/admitcard-explorer/${item.id}`
     if (item.type === 'mock_test') return `/dashboard/mock-test/${item.id}`
-    if (item.type === 'pyp') return '/pyqs'
+    if (item.type === 'pyp') return `/dashboard/pyp/${encodeURIComponent(item.id)}/instructions`
     if (item.type === 'syllabus') return searchRoutes.syllabus?.[item.id] || `/syllabus/${item.id}`
     if (item.type === 'live_test') return '/live-test'
     if (item.type === 'article') return '/'
