@@ -24,7 +24,7 @@ export async function GET(request, { params }) {
 
   if (
     !UUID_PATTERN.test(id) ||
-    (department && (department.length > 180 || /[/?#]/.test(department) || department.includes('\\\\'))) ||
+    (department && (department.length > 180 || /[/?#]/.test(department) || department.includes(String.fromCharCode(92)))) ||
     (exam && !/^[a-z0-9_]{1,120}$/i.test(exam))
   ) {
     return NextResponse.json({ error: 'Invalid syllabus reference' }, { status: 400 })

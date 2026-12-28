@@ -33,7 +33,7 @@ export default async function SyllabusDetailPage({ params, searchParams }) {
     typeof category !== 'string' ||
     category.length > 180 ||
     /[/?#]/.test(category) ||
-    category.includes('\\\\')
+    category.includes(String.fromCharCode(92))
   ) notFound()
 
   const supabase = await createClient()
