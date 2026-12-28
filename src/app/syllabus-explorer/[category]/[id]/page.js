@@ -89,7 +89,7 @@ export default async function SyllabusDetailPage({ params, searchParams }) {
   const hasViewContent = Boolean(resource.content?.trim())
   const safePdfUrl = getSafePdfUrl(resource.file_url)
   const hasDownloadPdf = Boolean(safePdfUrl)
-  const viewHref = hasViewContent ? `/syllabus-explorer/${category}/${id}?view=1` : safePdfUrl
+  const viewHref = `/syllabus-explorer/${category}/${id}?view=1`
   const downloadHref = hasDownloadPdf
     ? `/api/syllabus/${resource.id}/download?department=${encodeURIComponent(category)}`
     : undefined
@@ -110,8 +110,14 @@ export default async function SyllabusDetailPage({ params, searchParams }) {
             {resource.description ? <p style={{ color: '#617187', lineHeight: 1.7, marginBottom: '.75rem', whiteSpace: 'pre-wrap' }}>{resource.description}</p> : null}
             {hasViewContent ? (
               <div style={{ whiteSpace: 'pre-wrap', lineHeight: 1.8, color: '#26364a' }}>{resource.content}</div>
+            ) : safePdfUrl ? (
+              <iframe
+                title={`${displayTitle} PDF`}
+                src={safePdfUrl}
+                style={{ display: 'block', width: '100%', height: 'min(80vh, 900px)', minHeight: '520px', border: '1px solid #e3e8ef', borderRadius: '8px' }}
+              />
             ) : (
-              <p style={{ color: '#64748b' }}>Written syllabus content has not been added yet.</p>
+              <p style={{ color: '#64748b' }}>Admin ne abhi TXT content ya PDF upload nahi ki hai.</p>
             )}
             <Link href={`/syllabus-explorer/${category}/${id}`} style={{ display: 'inline-flex', marginTop: '1rem', color: '#17365d', fontWeight: 700, textDecoration: 'none' }}>Back to syllabus</Link>
           </section>
@@ -129,11 +135,7 @@ export default async function SyllabusDetailPage({ params, searchParams }) {
             </section>
 
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '.75rem', marginTop: '1rem' }}>
-              {viewHref ? (
-                <a href={viewHref} target={!hasViewContent ? '_blank' : undefined} rel={!hasViewContent ? 'noopener noreferrer' : undefined} style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', minHeight: '44px', padding: '.7rem 1.1rem', borderRadius: '9px', background: '#17365d', color: '#fff', textDecoration: 'none', fontWeight: 700 }}>View</a>
-              ) : (
-                <span aria-disabled="true" style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', minHeight: '44px', padding: '.7rem 1.1rem', borderRadius: '9px', background: '#94a3b8', color: '#fff', fontWeight: 700, cursor: 'not-allowed' }}>View</span>
-              )}
+              <a href={viewHref} style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', minHeight: '44px', padding: '.7rem 1.1rem', borderRadius: '9px', background: '#17365d', color: '#fff', textDecoration: 'none', fontWeight: 700 }}>View</a>
               {downloadHref ? (
                 <a href={downloadHref} style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', minHeight: '44px', padding: '.7rem 1.1rem', borderRadius: '9px', background: '#e97836', color: '#fff', textDecoration: 'none', fontWeight: 700 }}>Download</a>
               ) : (
