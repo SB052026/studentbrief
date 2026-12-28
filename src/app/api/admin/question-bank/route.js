@@ -12,6 +12,7 @@ const FIELDS = [
   'correct_option', 'explanation', 'question_image',
   'option_a_image', 'option_b_image', 'option_c_image', 'option_d_image',
 ]
+const PYP_METADATA_FIELDS = ['category', 'exam', 'shift', 'date', 'year']
 const MAX_TEXT = 12000
 const MAX_ROWS = 500
 
@@ -22,7 +23,7 @@ function fail(message, status = 400) {
   })
 }
 
-function sanitizeQuestion(row, parentField, parentId) {
+function sanitizeQuestion(row, parentField, parentId, includePypMetadata = false) {
   if (!row || typeof row !== 'object' || Array.isArray(row)) return null
   if (typeof row.question !== 'string' || row.question.length > MAX_TEXT) return null
   const clean = { [parentField]: parentId, question: row.question }
@@ -37,6 +38,14 @@ function sanitizeQuestion(row, parentField, parentId) {
     if (field === 'correct_option' && !/^[ABCD]$/.test(value.toUpperCase())) return null
     if (field.endsWith('_image') && !/^https:\/\//i.test(value)) return null
     clean[field] = field === 'correct_option' ? value.toUpperCase() : value
+  }
+  if (includePypMetadata) {
+    for (const field of PYP_METADATA_FIELDS) {
+      const value = row[field]
+      if (value === undefined || value === null || value === '') { clean[field] = null; continue }
+      if (typeof value !== 'string' || value.length > 160) return null
+      clean[field] = value.trim()
+    }
   }
   return clean
 }
@@ -105,7 +114,7 @@ export async function POST(request) {
     if (typeof body.parentId !== 'string' || !UUID_RE.test(body.parentId)) return fail('Invalid paper reference.')
     const rows = action === 'create' ? [body.question] : body.questions
     if (!Array.isArray(rows) || rows.length < 1 || rows.length > MAX_ROWS) return fail('Invalid question batch size.')
-    const cleanRows = rows.map(row => sanitizeQuestion(row, parentField, body.parentId))
+    const cleanRows = rows.map(row => sanitizeQuestion(row, parentField, body.parentId, kind === 'pyp'))
     if (cleanRows.some(row => !row)) return fail('Question data is invalid or exceeds the allowed size.')
     const { error, data } = await admin.from(table).insert(cleanRows).select('id')
     if (error) {

@@ -15,6 +15,7 @@ export default function PypPracticePage({ params, searchParams }) {
   const [markedReview, setMarkedReview] = useState({})
   const [submitted, setSubmitted] = useState(false)
   const [score, setScore] = useState(0)
+  const [selectedCategory, setSelectedCategory] = useState('General')
   const [isGuest, setIsGuest] = useState(false)
   const [guestResult, setGuestResult] = useState(null)
   const [submitError, setSubmitError] = useState('')
@@ -23,6 +24,10 @@ export default function PypPracticePage({ params, searchParams }) {
   const [timeLeft, setTimeLeft] = useState(0)
   const [siteSettings, setSiteSettings] = useState({ logo_url: '' })
   const [showSidebar, setShowSidebar] = useState(false)
+  const startedAtRef = useRef(Date.now())
+  const questionStartedAtRef = useRef(Date.now())
+  const questionTimesRef = useRef({})
+  const [questionTimes, setQuestionTimes] = useState({})
   const router = useRouter()
 
   useEffect(() => {
@@ -82,6 +87,10 @@ export default function PypPracticePage({ params, searchParams }) {
         }))
         setPaper(paperData)
         setTimeLeft(Math.max(1, Number(paperData.duration_minutes) || 90) * 60)
+        startedAtRef.current = Date.now()
+        questionStartedAtRef.current = Date.now()
+        questionTimesRef.current = {}
+        setQuestionTimes({})
         setQuestions(shuffled)
       } catch (error) {
         console.error('PYP question dashboard load failed:', error)
@@ -105,6 +114,23 @@ export default function PypPracticePage({ params, searchParams }) {
     return () => clearInterval(timer)
   }, [submitted, loading, timeLeft])
 
+  function recordCurrentQuestionTime() {
+    const question = questions[currentIndex]
+    if (!question) return
+    const elapsed = Math.max(0, Math.floor((Date.now() - questionStartedAtRef.current) / 1000))
+    questionTimesRef.current[question.id] = (questionTimesRef.current[question.id] || 0) + elapsed
+    setQuestionTimes({ ...questionTimesRef.current })
+    questionStartedAtRef.current = Date.now()
+  }
+
+  function goToQuestion(nextValue) {
+    const nextIndex = typeof nextValue === 'function' ? nextValue(currentIndex) : nextValue
+    if (!Number.isInteger(nextIndex) || nextIndex < 0 || nextIndex >= questions.length || nextIndex === currentIndex) return
+    recordCurrentQuestionTime()
+    setCurrentIndex(nextIndex)
+    questionStartedAtRef.current = Date.now()
+  }
+
   function handleAnswer(questionId, optionKey) {
     setAnswers(prev => ({ ...prev, [questionId]: optionKey }))
   }
@@ -116,6 +142,7 @@ export default function PypPracticePage({ params, searchParams }) {
   async function handleSubmit() {
     if (submittingRef.current || submitted) return
     submittingRef.current = true
+    recordCurrentQuestionTime()
     setSubmitError('')
     try {
       const response = await fetch('/api/guest-practice/grade', {
@@ -191,11 +218,16 @@ export default function PypPracticePage({ params, searchParams }) {
   }
 
   if (submitted) {
-    const correctAnswers = Array(Number(guestResult?.correct_count ?? score)).fill(null)
-    const wrongAnswers = Array(Number(guestResult?.wrong_count || 0)).fill(null)
-    const skipped = Array(Number(guestResult?.skipped_count || 0)).fill(null)
-    const obtainedMarks = Math.round(score * marksPerQ)
-
+    const total = questions.length
+    const attempted = Object.keys(answers).length
+    const correct = Number(guestResult?.correct_count ?? score)
+    const wrong = Number(guestResult?.wrong_count || 0)
+    const left = Math.max(0, total - attempted)
+    const duration = Math.max(0, Math.floor((Date.now() - startedAtRef.current) / 1000))
+    const accuracy = attempted ? Math.round((correct / attempted) * 100) : 0
+    const correctPercent = total ? Math.round((correct / total) * 100) : 0
+    const speed = duration ? (attempted / (duration / 60)).toFixed(1) : '0'
+    const cutOffValue = paper?.cut_off?.[selectedCategory]
     function getAnswerText(q, key) {
       if (!key) return 'Not Answered'
       const map = { A: q.option_a, B: q.option_b, C: q.option_c, D: q.option_d }
@@ -203,83 +235,58 @@ export default function PypPracticePage({ params, searchParams }) {
     }
     function getCorrectText(q) {
       const map = { A: q.option_a, B: q.option_b, C: q.option_c, D: q.option_d }
-      return map[q.correct_option] || q.correct_option
+      return map[q.correct_option] || q.correct_option || 'Unavailable'
     }
-
+    const metrics = [
+      ['Total Attempted', attempted, '#334155'], ['Correct', correct, '#16a34a'],
+      ['Left', left, '#d97706'], ['Wrong', wrong, '#dc2626'],
+      ['Correct %', correctPercent + '%', '#16a34a'], ['Accuracy', accuracy + '%', '#2563eb'],
+      ['Speed', speed + ' Q/min', '#7c3aed'], ['Total Time', formatTime(duration), '#334155'],
+    ]
     return (
       <div className="sb-pyp-assessment sb-pyp-assessment-result" style={{ fontFamily: 'Poppins, sans-serif', background: '#F8F5FB', minHeight: '100vh' }}>
-        <div style={{ background: 'linear-gradient(135deg, #26075F, #590981)', padding: '12px 20px', display: 'flex', alignItems: 'center', gap: '12px' }}>
+        <div style={{ background: '#26075F', padding: '12px 20px', display: 'flex', alignItems: 'center', gap: '12px' }}>
           {(paper?.logo_url || siteSettings.logo_url) && <img src={paper?.logo_url || siteSettings.logo_url} alt="Logo" style={{ width: '36px', height: '36px', borderRadius: '8px', objectFit: 'cover' }} />}
           <span style={{ fontWeight: 900, color: 'white', fontSize: '1.1rem' }}>Student<span style={{ color: '#F4640B' }}>Brief</span></span>
-          <span style={{ color: 'rgba(255,255,255,0.7)', fontSize: '0.8rem', marginLeft: 'auto' }}>{paper?.exam_name}</span>
+          <span style={{ color: 'white', fontSize: '0.8rem', marginLeft: 'auto' }}>{paper?.exam_name}</span>
         </div>
-
-        <div style={{ maxWidth: '800px', margin: '0 auto', padding: '1.5rem 1rem' }}>
-          <div style={{ background: 'linear-gradient(135deg, #26075F, #590981)', borderRadius: '16px', padding: '1.5rem', marginBottom: '1rem', textAlign: 'center', boxShadow: '0 8px 25px rgba(26,60,143,0.3)' }}>
-            <span style={{ fontSize: '2.5rem', display: 'block', marginBottom: '0.5rem' }}></span>
-            <h2 style={{ fontSize: '1.3rem', fontWeight: 900, color: 'white', marginBottom: '1rem' }}>Practice Complete!</h2>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
-              <div style={{ background: 'rgba(255,255,255,0.1)', borderRadius: '12px', padding: '1rem' }}>
-                <div style={{ fontSize: '2rem', fontWeight: 900, color: '#F4640B' }}>{score}/{questions.length}</div>
-                <p style={{ color: 'rgba(191,219,254,0.8)', fontSize: '0.75rem' }}>Questions Correct</p>
-              </div>
-              <div style={{ background: 'rgba(255,255,255,0.1)', borderRadius: '12px', padding: '1rem' }}>
-                <div style={{ fontSize: '2rem', fontWeight: 900, color: '#F4640B' }}>{obtainedMarks}/{totalMarks}</div>
-                <p style={{ color: 'rgba(191,219,254,0.8)', fontSize: '0.75rem' }}>Marks Obtained</p>
-              </div>
+        <main style={{ maxWidth: '900px', margin: '0 auto', padding: '1.25rem 1rem' }}>
+          <h1 style={{ fontSize: '1.35rem', fontWeight: 900, color: '#1e293b', marginBottom: '1rem' }}>PYQ Result</h1>
+          <section style={{ background: 'white', borderRadius: '14px', padding: '1rem', boxShadow: '0 3px 14px rgba(15,23,42,.07)', marginBottom: '1.25rem' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(112px,1fr))', gap: '0.65rem' }}>
+              {metrics.map(([label, value, color]) => <div key={label} style={{ background: '#f8fafc', borderRadius: '10px', padding: '0.8rem', textAlign: 'center' }}><div style={{ fontSize: '1.2rem', fontWeight: 900, color }}>{value}</div><div style={{ fontSize: '0.68rem', color: '#64748b', fontWeight: 700 }}>{label}</div></div>)}
             </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap', marginTop: '0.85rem', borderTop: '1px solid #e2e8f0', paddingTop: '0.85rem' }}>
+              <label htmlFor="pyq-cutoff" style={{ fontSize: '0.75rem', fontWeight: 700, color: '#334155' }}>Cut-Off Category</label>
+              <select id="pyq-cutoff" value={selectedCategory} onChange={e => setSelectedCategory(e.target.value)} style={{ border: '1px solid #cbd5e1', borderRadius: '8px', padding: '7px 10px', background: 'white', color: '#334155' }}>
+                {['General','OBC','SC','ST','Women'].map(category => <option key={category} value={category}>{category}</option>)}
+              </select>
+              <span style={{ fontSize: '0.75rem', color: '#64748b' }}>Cut-Off: {cutOffValue ?? 'Not provided'}</span>
+            </div>
+          </section>
+          <h2 style={{ fontSize: '1rem', fontWeight: 900, color: '#1e293b', margin: '0 0 0.75rem' }}>Questions &amp; Answers</h2>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.8rem' }}>
+            {questions.map((q, i) => {
+              const isCorrect = Boolean(answers[q.id] && answers[q.id] === q.correct_option)
+              const yourColor = !answers[q.id] ? '#64748b' : isCorrect ? '#f97316' : '#dc2626'
+              const metadata = [['Category', q.category], ['Exam', q.exam], ['Shift', q.shift], ['Date', q.date], ['Year', q.year]].filter(([,v]) => v !== null && v !== undefined && String(v).trim() !== '')
+              return <article key={q.id} style={{ background: 'white', borderRadius: '12px', padding: '1rem', boxShadow: '0 2px 10px rgba(15,23,42,.05)' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '1rem' }}>
+                  <p style={{ fontSize: '0.88rem', fontWeight: 800, color: '#1e293b', margin: 0, flex: 1 }}>{i + 1}. {q.question}</p>
+                  <span style={{ flexShrink: 0, fontSize: '0.68rem', fontWeight: 800, color: '#64748b', whiteSpace: 'nowrap' }}>Time Taken: {questionTimes[q.id] || 0}s</span>
+                </div>
+                {q.question_image && <img src={q.question_image} alt="Question" style={{ maxWidth: '100%', maxHeight: '140px', objectFit: 'contain', marginTop: '0.6rem' }} />}
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem', marginTop: '0.65rem', fontSize: '0.78rem' }}>
+                  <div style={{ color: yourColor, fontWeight: 700 }}>Your Answer: {getAnswerText(q, answers[q.id])}</div>
+                  <div style={{ color: '#15803d', fontWeight: 700 }}>Correct Answer: {getCorrectText(q)}</div>
+                </div>
+                {metadata.length > 0 && <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem 0.7rem', marginTop: '0.55rem', fontSize: '0.66rem', color: '#64748b' }}>{metadata.map(([label,value]) => <span key={label}><strong>{label}:</strong> {value}</span>)}</div>}
+                {q.explanation && <details style={{ marginTop: '0.6rem', borderTop: '1px solid #e2e8f0', paddingTop: '0.55rem' }}><summary style={{ cursor: 'pointer', fontSize: '0.75rem', color: '#475569', fontWeight: 700 }}>Explanation</summary><p style={{ fontSize: '0.76rem', lineHeight: 1.55, color: '#475569', marginTop: '0.45rem' }}>{q.explanation}</p></details>}
+              </article>
+            })}
           </div>
-
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '0.75rem', marginBottom: '1rem' }}>
-            <div style={{ background: '#dcfce7', borderRadius: '12px', padding: '1rem', textAlign: 'center' }}>
-              <div style={{ fontSize: '1.5rem', fontWeight: 900, color: '#16a34a' }}>{correctAnswers.length}</div>
-              <p style={{ fontSize: '0.72rem', color: '#166534', fontWeight: 600 }}> Correct</p>
-            </div>
-            <div style={{ background: '#fee2e2', borderRadius: '12px', padding: '1rem', textAlign: 'center' }}>
-              <div style={{ fontSize: '1.5rem', fontWeight: 900, color: '#dc2626' }}>{wrongAnswers.length}</div>
-              <p style={{ fontSize: '0.72rem', color: '#991b1b', fontWeight: 600 }}> Wrong</p>
-            </div>
-            <div style={{ background: '#fef3c7', borderRadius: '12px', padding: '1rem', textAlign: 'center' }}>
-              <div style={{ fontSize: '1.5rem', fontWeight: 900, color: '#d97706' }}>{skipped.length}</div>
-              <p style={{ fontSize: '0.72rem', color: '#92400e', fontWeight: 600 }}> Skipped</p>
-            </div>
-          </div>
-
-          {!isGuest && questions.some(q => q.correct_option) && (<div style={{ background: 'white', borderRadius: '16px', padding: '1.25rem', boxShadow: '0 4px 20px rgba(0,0,0,0.06)', marginBottom: '1rem' }}>
-            <h3 style={{ fontWeight: 800, color: '#26075F', fontSize: '0.95rem', marginBottom: '1rem' }}> Answer Review</h3>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-              {questions.map((q, i) => {
-                const isCorrect = answers[q.id] === q.correct_option
-                const isSkipped = !answers[q.id]
-                return (
-                  <div key={q.id} style={{ padding: '0.875rem', background: isSkipped ? '#fef3c7' : isCorrect ? '#dcfce7' : '#fee2e2', borderRadius: '10px', borderLeft: `4px solid ${isSkipped ? '#f59e0b' : isCorrect ? '#22c55e' : '#ef4444'}` }}>
-                    <p style={{ fontSize: '0.82rem', fontWeight: 700, color: '#1e293b', marginBottom: '6px' }}>{i + 1}. {q.question}</p>
-                    {q.question_image && <img src={q.question_image} alt="Q" style={{ width: '100%', maxHeight: '100px', objectFit: 'contain', borderRadius: '8px', marginBottom: '8px' }} />}
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '0.75rem' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', background: 'white', padding: '4px 8px', borderRadius: '6px' }}>
-                        <span style={{ color: '#475569' }}>Your Answer: <strong>{getAnswerText(q, answers[q.id])}</strong></span>
-                        {answers[q.id] && q[`option_${answers[q.id].toLowerCase()}_image`] && <img src={q[`option_${answers[q.id].toLowerCase()}_image`]} alt="ans" style={{ width: '32px', height: '24px', objectFit: 'contain', borderRadius: '4px' }} />}
-                      </div>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', background: '#dcfce7', padding: '4px 8px', borderRadius: '6px' }}>
-                        <span style={{ color: '#166534' }}>Correct: <strong>{getCorrectText(q)}</strong></span>
-                        {q[`option_${q.correct_option.toLowerCase()}_image`] && <img src={q[`option_${q.correct_option.toLowerCase()}_image`]} alt="correct" style={{ width: '32px', height: '24px', objectFit: 'contain', borderRadius: '4px' }} />}
-                      </div>
-                      {q.explanation && (
-                        <div style={{ background: 'rgba(255,255,255,0.8)', padding: '6px 8px', borderRadius: '6px', borderLeft: '3px solid #F4640B' }}>
-                          <p style={{ fontSize: '0.72rem', color: '#475569', lineHeight: 1.5 }}> {q.explanation}</p>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                )
-              })}
-            </div>
-          </div>)}
-
-          <button onClick={() => router.push('/dashboard/pyp')} style={{ width: '100%', background: 'linear-gradient(135deg, #26075F, #590981)', color: 'white', padding: '14px', borderRadius: '12px', fontWeight: 700, border: 'none', cursor: 'pointer', fontFamily: 'Poppins, sans-serif', fontSize: '0.95rem' }}>
-             Back to PYP
-          </button>
-        </div>
+          <button onClick={() => router.push('/dashboard/pyp')} style={{ width: '100%', marginTop: '1rem', background: '#26075F', color: 'white', padding: '13px', borderRadius: '10px', fontWeight: 800, border: 'none', cursor: 'pointer' }}>Back to PYP</button>
+        </main>
       </div>
     )
   }
@@ -354,7 +361,7 @@ export default function PypPracticePage({ params, searchParams }) {
                 const colors = { 'answered': { bg: '#22c55e', color: 'white' }, 'review': { bg: '#7c3aed', color: 'white' }, 'review-answered': { bg: '#7c3aed', color: 'white' }, 'skipped': { bg: '#ef4444', color: 'white' }, 'unattempted': { bg: '#F8F5FB', color: '#64748b' } }
                 const c = colors[status]
                 return (
-                  <button key={q.id} onClick={() => { setCurrentIndex(index); setShowSidebar(false) }} style={{ width: '32px', height: '32px', borderRadius: '6px', border: index === currentIndex ? '2px solid #26075F' : 'none', cursor: 'pointer', fontWeight: 700, fontSize: '0.72rem', background: c.bg, color: c.color, fontFamily: 'Poppins, sans-serif' }}>
+                  <button key={q.id} onClick={() => { goToQuestion(index); setShowSidebar(false) }} style={{ width: '32px', height: '32px', borderRadius: '6px', border: index === currentIndex ? '2px solid #26075F' : 'none', cursor: 'pointer', fontWeight: 700, fontSize: '0.72rem', background: c.bg, color: c.color, fontFamily: 'Poppins, sans-serif' }}>
                     {index + 1}
                   </button>
                 )
@@ -406,7 +413,7 @@ export default function PypPracticePage({ params, searchParams }) {
               </div>
 
               <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-                <button onClick={() => setCurrentIndex(prev => Math.max(0, prev - 1))} disabled={currentIndex === 0} style={{ flex: 1, minWidth: '80px', padding: '10px', background: 'white', color: '#26075F', border: '2px solid #26075F', borderRadius: '10px', fontWeight: 700, cursor: currentIndex === 0 ? 'not-allowed' : 'pointer', fontFamily: 'Poppins, sans-serif', fontSize: '0.8rem', opacity: currentIndex === 0 ? 0.4 : 1 }}>
+                <button onClick={() => goToQuestion(prev => Math.max(0, prev - 1))} disabled={currentIndex === 0} style={{ flex: 1, minWidth: '80px', padding: '10px', background: 'white', color: '#26075F', border: '2px solid #26075F', borderRadius: '10px', fontWeight: 700, cursor: currentIndex === 0 ? 'not-allowed' : 'pointer', fontFamily: 'Poppins, sans-serif', fontSize: '0.8rem', opacity: currentIndex === 0 ? 0.4 : 1 }}>
                    Previous
                 </button>
                 <button onClick={handleMarkReview} style={{ flex: 1, minWidth: '120px', padding: '10px', background: markedReview[currentQuestion.id] ? '#7c3aed' : 'white', color: markedReview[currentQuestion.id] ? 'white' : '#7c3aed', border: '2px solid #7c3aed', borderRadius: '10px', fontWeight: 700, cursor: 'pointer', fontFamily: 'Poppins, sans-serif', fontSize: '0.8rem' }}>
@@ -417,7 +424,7 @@ export default function PypPracticePage({ params, searchParams }) {
                     Submit ✓
                   </button>
                 ) : (
-                  <button onClick={() => setCurrentIndex(prev => Math.min(questions.length - 1, prev + 1))} style={{ flex: 1, minWidth: '100px', padding: '10px', background: 'linear-gradient(135deg, #26075F, #590981)', color: 'white', border: 'none', borderRadius: '10px', fontWeight: 700, cursor: 'pointer', fontFamily: 'Poppins, sans-serif', fontSize: '0.8rem' }}>
+                  <button onClick={() => goToQuestion(prev => Math.min(questions.length - 1, prev + 1))} style={{ flex: 1, minWidth: '100px', padding: '10px', background: 'linear-gradient(135deg, #26075F, #590981)', color: 'white', border: 'none', borderRadius: '10px', fontWeight: 700, cursor: 'pointer', fontFamily: 'Poppins, sans-serif', fontSize: '0.8rem' }}>
                     Save & Next 
                   </button>
                 )}
