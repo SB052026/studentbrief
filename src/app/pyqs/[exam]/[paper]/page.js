@@ -1,9 +1,22 @@
+import { notFound } from 'next/navigation'
 import AssessmentPageShell from '@/components/public/AssessmentPageShell'
 import { AssessmentFrame, FlowGrid } from '@/components/public/AssessmentFlow'
-export default async function PyqPathPage({ params }) {
- const { exam, paper } = await params
- return <AssessmentPageShell><AssessmentFrame title="SSC CGL" subtitle="Choose how you want to practice previous-year questions." backHref={`/pyqs/${exam}`} backLabel="SSC"><FlowGrid items={[
- {title:'SSC CGL (Year wise)',description:'Select a previous-year paper and shift.',icon:'📅',href:`/pyqs/${exam}/${paper}/year-wise`},
- {title:'SSC CGL (Subjects wise)',description:'Practice mixed topics or a separate topic.',icon:'📚',href:`/pyqs/${exam}/${paper}/subjects-wise`}
- ]}/></AssessmentFrame></AssessmentPageShell>
+import { getPyqExamData } from '@/lib/pyp-navigation'
+
+export default async function PyqExamPage({ params }) {
+  const { exam: categorySlug, paper: examSlug } = await params
+  const data = await getPyqExamData(categorySlug, examSlug)
+  if (!data) notFound()
+
+  const root = `/pyqs/${encodeURIComponent(categorySlug)}/${encodeURIComponent(examSlug)}`
+  return (
+    <AssessmentPageShell>
+      <AssessmentFrame title={data.examName} subtitle="Choose how you want to practise previous-year questions." backHref={`/pyqs/${encodeURIComponent(categorySlug)}`} backLabel={data.category.name}>
+        <FlowGrid items={[
+          { title: 'Year-wise Mock Test', description: 'Choose a year-wise previous-year paper.', href: `${root}/year-wise` },
+          { title: 'Subject-wise', description: 'Choose a subject and practise its PYQ questions.', href: `${root}/subject-wise` },
+        ]} />
+      </AssessmentFrame>
+    </AssessmentPageShell>
+  )
 }
