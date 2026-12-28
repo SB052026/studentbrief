@@ -1,16 +1,23 @@
 'use client'
 import Link from 'next/link'
-import { usePathname } from 'next/navigation'
+import { usePathname, useSearchParams } from 'next/navigation'
 
-function getParentPath(pathname) {
+function getParentPath(pathname, searchParams) {
   const path = String(pathname || '/').split('?')[0].replace(/\/+$/, '') || '/'
   if (path === '/') return null
   if (path === '/test-instructions') return null
   if (path === '/practice-demo') return '/live-test'
   if (path === '/mock-test/subject-wise/hindi-separate-topics-wise' || path === '/mock-test/subject-wise/hindi-mix-all-topics') return '/mock-test'
   const practiceMatch = path.match(/^\/dashboard\/pyp\/([^/]+)\/practice$/)
-  if (practiceMatch) return `/dashboard/pyp/${practiceMatch[1]}/instructions`
-  if (/^\/dashboard\/pyp\/[^/]+\/instructions$/.test(path)) return '/dashboard/pyp'
+  if (practiceMatch) {
+    const query = searchParams?.toString()
+    return `/dashboard/pyp/${practiceMatch[1]}/instructions${query ? `?${query}` : ''}`
+  }
+  if (/^\/dashboard\/pyp\/[^/]+\/instructions$/.test(path)) {
+    const requestedBack = searchParams?.get('back')
+    if (requestedBack?.startsWith('/pyqs/') && !requestedBack.startsWith('//') && !requestedBack.includes('\\')) return requestedBack
+    return '/dashboard/pyp'
+  }
   if (path === '/dashboard/mock-test/instructions') return '/dashboard/mock-test'
   const segments = path.split('/').filter(Boolean)
   if (segments.length <= 1) return '/'
@@ -36,7 +43,8 @@ function getParentLabel(path) {
 
 export default function LogicalBackLink() {
   const pathname = usePathname()
-  const parentPath = getParentPath(pathname)
+  const searchParams = useSearchParams()
+  const parentPath = getParentPath(pathname, searchParams)
   if (!parentPath) return null
   const label = getParentLabel(parentPath)
   return (
