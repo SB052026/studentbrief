@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useMemo } from 'react'
+import { useState, useEffect, useMemo, useRef } from 'react'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
 import { useUser } from '@/components/UserProvider'
@@ -137,6 +137,7 @@ export default function Navbar() {
   const [menuOpen, setMenuOpen] = useState(false)
   const [searchOpen, setSearchOpen] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
+  const searchInputRef = useRef(null)
   const [searchIndex, setSearchIndex] = useState([])
   const [searchRoutes, setSearchRoutes] = useState({})
   const [searchLoaded, setSearchLoaded] = useState(false)
@@ -385,14 +386,32 @@ export default function Navbar() {
         <div style={{ background: 'white', padding: '0.75rem 1rem', position: 'fixed', top: '56px', left: 0, right: 0, zIndex: 9999, boxShadow: '0 4px 20px rgba(0,0,0,0.15)' }}>
           <div style={{ position: 'relative', maxWidth: '600px', margin: '0 auto' }}>
             <input
+              ref={searchInputRef}
               autoFocus
               value={searchQuery}
               onChange={e => handleSearch(e.target.value)}
               placeholder="Search jobs, results, mock tests..."
               aria-label="Search public website content"
-              style={{ width: '100%', padding: '10px 40px 10px 16px', borderRadius: '12px', border: '2px solid #1a3c8f', fontSize: '0.9rem', fontFamily: 'Poppins, sans-serif', outline: 'none', boxSizing: 'border-box' }}
+              style={{ width: '100%', padding: '10px 48px 10px 16px', borderRadius: '12px', border: '2px solid #1a3c8f', fontSize: '0.9rem', fontFamily: 'Poppins, sans-serif', outline: 'none', boxSizing: 'border-box' }}
             />
-            {searching ? <span role="status" style={{ position: 'absolute', right: '12px', top: '50%', transform: 'translateY(-50%)', color: '#64748b', fontSize: '.72rem' }}>Loading</span> : null}
+            {searchQuery.length > 0 ? (
+              <button
+                type="button"
+                aria-label="Clear search"
+                title="Clear search"
+                onMouseDown={event => event.preventDefault()}
+                onClick={() => {
+                  setSearchQuery('')
+                  searchInputRef.current?.focus()
+                }}
+                style={{ position: 'absolute', right: '8px', top: '50%', transform: 'translateY(-50%)', width: '30px', height: '30px', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0, border: 0, borderRadius: '50%', background: 'transparent', color: '#64748b', cursor: 'pointer' }}
+              >
+                <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                  <path d="M18 6 6 18M6 6l12 12" />
+                </svg>
+              </button>
+            ) : null}
+            {searching ? <span role="status" style={{ position: 'absolute', right: searchQuery.length > 0 ? '44px' : '12px', top: '50%', transform: 'translateY(-50%)', color: '#64748b', fontSize: '.72rem' }}>Loading</span> : null}
           </div>
 
           {searchQuery.length >= 2 && searchLoaded && !searchError && searchResults.length > 0 && (
