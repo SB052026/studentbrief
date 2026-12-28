@@ -5,9 +5,17 @@ import { createClient } from '@/lib/supabase/client'
 import { shuffleArray, formatTime } from '@/lib/utils'
 import { useRouter } from 'next/navigation'
 
+function safePyqBackHref(value) {
+  return typeof value === 'string' && value.startsWith('/pyqs/') && !value.startsWith('//') && !value.includes('\\')
+    ? value
+    : '/dashboard/pyp'
+}
+
 export default function PypPracticePage({ params, searchParams }) {
   const [pypId, setPypId] = useState(null)
   const [examSlug, setExamSlug] = useState(null)
+  const [subject, setSubject] = useState(null)
+  const [backHref, setBackHref] = useState('/dashboard/pyp')
   const [paper, setPaper] = useState(null)
   const [questions, setQuestions] = useState([])
   const [currentIndex, setCurrentIndex] = useState(0)
@@ -52,8 +60,11 @@ export default function PypPracticePage({ params, searchParams }) {
         const [resolvedParams, resolvedSearchParams] = await Promise.all([params, searchParams || Promise.resolve({})])
         if (!active) return
         const selectedExamSlug = resolvedSearchParams.exam || null
+        const selectedSubject = typeof resolvedSearchParams.subject === 'string' ? resolvedSearchParams.subject.trim() : null
         const resolvedPypId = resolvedParams.id
         setExamSlug(selectedExamSlug)
+        setSubject(selectedSubject || null)
+        setBackHref(safePyqBackHref(resolvedSearchParams.back))
         setPypId(resolvedPypId)
 
         const supabase = createClient()
@@ -82,10 +93,20 @@ export default function PypPracticePage({ params, searchParams }) {
         }
         setIsGuest(!user)
 
-        const { data: questionsData, error: questionsError } = await supabase
-          .from('guest_pyp_questions').select('*').eq('pyp_id', resolvedPypId)
+        let questionsData
+        if (selectedSubject) {
+          const questionParams = new URLSearchParams({ paperId: resolvedPypId, subject: selectedSubject })
+          const response = await fetch(`/api/guest-practice/questions?${questionParams.toString()}`, { cache: 'no-store' })
+          const payload = await response.json().catch(() => ({}))
+          if (!response.ok || !payload.ok) throw new Error(payload.error || 'Subject questions could not be loaded.')
+          questionsData = payload.questions || []
+        } else {
+          const { data, error: questionsError } = await supabase
+            .from('guest_pyp_questions').select('*').eq('pyp_id', resolvedPypId)
+          if (questionsError) throw questionsError
+          questionsData = data || []
+        }
         if (!active) return
-        if (questionsError) throw questionsError
 
         const shuffled = shuffleArray(questionsData || []).map(q => ({
           ...q,
@@ -160,7 +181,7 @@ export default function PypPracticePage({ params, searchParams }) {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         cache: 'no-store',
-        body: JSON.stringify({ kind: 'pyp', testId: pypId, answers }),
+        body: JSON.stringify({ kind: 'pyp', testId: pypId, answers, ...(subject ? { subject } : {}) }),
       })
       const payload = await response.json().catch(() => ({}))
       if (!response.ok || !payload.ok || !payload.result) {
@@ -202,7 +223,7 @@ export default function PypPracticePage({ params, searchParams }) {
   const answeredCount = Object.keys(answers).length
   const markedCount = Object.keys(markedReview).length
   const skippedCount = questions.filter((q, i) => !answers[q.id] && i < currentIndex).length
-  const totalMarks = paper?.total_marks || questions.length
+  const totalMarks = subject ? questions.length : (paper?.total_marks || questions.length)
   const marksPerQ = totalMarks / (questions.length || 1)
 
   if (loading) {
@@ -222,7 +243,7 @@ export default function PypPracticePage({ params, searchParams }) {
         <div style={{ textAlign: 'center' }}>
           <span style={{ fontSize: '3rem', display: 'block', marginBottom: '1rem' }}></span>
           <h2 style={{ fontWeight: 800, color: '#26075F', marginBottom: '0.5rem' }}>{submitError || 'No Questions Available'}</h2>
-          <button onClick={() => router.push('/dashboard/pyp')} style={{ background: '#26075F', color: 'white', padding: '12px 28px', borderRadius: '12px', fontWeight: 700, border: 'none', cursor: 'pointer', fontFamily: 'Poppins, sans-serif', marginTop: '1rem' }}> Back to PYP</button>
+          <button onClick={() => router.push(backHref)} style={{ background: '#26075F', color: 'white', padding: '12px 28px', borderRadius: '12px', fontWeight: 700, border: 'none', cursor: 'pointer', fontFamily: 'Poppins, sans-serif', marginTop: '1rem' }}> Back to PYP</button>
         </div>
       </div>
     )
@@ -263,7 +284,7 @@ export default function PypPracticePage({ params, searchParams }) {
         <main style={{ maxWidth: '900px', margin: '0 auto', padding: '1.5rem 1rem 2rem', width: '100%', boxSizing: 'border-box' }}>
           <div style={{ margin: '0 0 1.15rem', padding: '0.15rem 0' }}>
             <p style={{ margin: '0 0 0.3rem', color: '#64748b', fontSize: '0.72rem', fontWeight: 800, letterSpacing: '0.09em', textTransform: 'uppercase' }}>PYQ Result</p>
-            <h1 style={{ margin: 0, color: '#26075F', fontSize: 'clamp(1.25rem, 3.2vw, 1.75rem)', lineHeight: 1.25, fontWeight: 800, overflowWrap: 'anywhere' }}>{paper?.exam_name || 'Previous Year Paper'}{paper?.year ? ' · ' + paper.year : ''}</h1>
+            <h1 style={{ margin: 0, color: '#26075F', fontSize: 'clamp(1.25rem, 3.2vw, 1.75rem)', lineHeight: 1.25, fontWeight: 800, overflowWrap: 'anywhere' }}>{paper?.exam_name || 'Previous Year Paper'}{paper?.year ? ' · ' + paper.year : ''}{subject ? ` · ${subject}` : ''}</h1>
           </div>
           <section style={{ background: '#ffffff', border: '1px solid #eee8f3', borderRadius: '14px', padding: '1rem', boxShadow: '0 3px 14px rgba(38,7,95,.06)', marginBottom: '1.25rem' }}>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(112px,1fr))', gap: '0.65rem' }}>
