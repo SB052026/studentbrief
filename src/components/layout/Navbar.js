@@ -393,7 +393,7 @@ export default function Navbar() {
     if (item.type === 'admitcard') return `/admitcard-explorer/${item.id}`
     if (item.type === 'mock_test') return `/dashboard/mock-test/${item.id}`
     if (item.type === 'pyp') return '/pyqs'
-    if (item.type === 'syllabus') return searchRoutes.syllabus?.[item.id] || '/syllabus-explorer'
+    if (item.type === 'syllabus') return searchRoutes.syllabus?.[item.id] || `/syllabus/${item.id}`
     if (item.type === 'live_test') return '/live-test'
     if (item.type === 'article') return '/'
     if (item.type === 'career') return '/careers'
