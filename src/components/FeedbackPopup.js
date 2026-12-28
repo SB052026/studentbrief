@@ -11,10 +11,21 @@ function isAdminPath(pathname) {
 
 function hasRatedOnDevice() {
   try {
-    return localStorage.getItem('sb_feedback_rated') === '1'
+    if (localStorage.getItem('sb_feedback_rated') === '1') return true
   } catch {
-    return false
+    // Fall back to a first-party cookie when localStorage is unavailable.
   }
+  return document.cookie.split(';').some(value => value.trim() === 'sb_feedback_rated=1')
+}
+
+function markRatedOnDevice() {
+  try {
+    localStorage.setItem('sb_feedback_rated', '1')
+    localStorage.setItem('sb_feedback_shown', Date.now().toString())
+  } catch {
+    // The first-party cookie below preserves the device flag when storage is blocked.
+  }
+  document.cookie = 'sb_feedback_rated=1; Max-Age=315360000; Path=/; SameSite=Lax; Secure'
 }
 
 export default function FeedbackPopup() {
@@ -76,21 +87,15 @@ export default function FeedbackPopup() {
       comment: comment || '',
       page: window.location.pathname,
       device: getDevice(),
-    })
+    }, 10000)
     if (!result.ok) {
       alert(result.error || 'Feedback send nahi ho saka. Dobara try karein!')
       setSaving(false)
       return
     }
 
-    try {
-      localStorage.setItem('sb_feedback_rated', '1')
-      localStorage.setItem('sb_feedback_shown', Date.now().toString())
-    } catch {
-      // Storage may be unavailable; keep the successful submission state in memory.
-    }
+    markRatedOnDevice()
     setSubmitted(true)
-    setTimeout(() => setShow(false), 2500)
     setSaving(false)
   }
 
@@ -130,10 +135,13 @@ export default function FeedbackPopup() {
             Thank you for your feedback!
           </p>
           {rating >= 4 && (
-            <a href="https://g.page/r/CQrx6_yARiIDEAI/review" target="_blank" rel="noopener noreferrer" style={{ display: 'inline-block', marginTop: '0.5rem', background: '#1a3c8f', color: 'white', padding: '6px 14px', borderRadius: '8px', fontSize: '0.78rem', fontWeight: 700, textDecoration: 'none' }}>
-               Leave Google Review
+            <a href="https://g.page/r/CQrx6_yARiIDEAI/review" target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer" onClick={() => setShow(false)} style={{ display: 'inline-block', marginTop: '0.5rem', background: '#1a3c8f', color: 'white', padding: '8px 14px', borderRadius: '8px', fontSize: '0.78rem', fontWeight: 700, textDecoration: 'none' }}>
+              Leave Google Review
             </a>
           )}
+          <button type="button" onClick={() => setShow(false)} style={{ display: 'block', margin: '0.75rem auto 0', background: 'transparent', border: 'none', color: '#64748b', fontSize: '0.75rem', cursor: 'pointer' }}>
+            Close
+          </button>
         </div>
       ) : (
         <>

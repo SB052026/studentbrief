@@ -61,7 +61,7 @@ export default async function SyllabusPage() {
         <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: '0.75rem' }}>
           {items?.map((item) => {
             const hasPdf = hasSafePdfUrl(item.file_url)
-            const detailHref = `/syllabus/${item.id}`
+            const viewHref = `/api/syllabus/${item.id}/view`
             const downloadHref = `/api/syllabus/${item.id}/download`
             return (
               <article key={item.id} style={cardStyle}>
@@ -74,7 +74,11 @@ export default async function SyllabusPage() {
                   </div>
                 ) : null}
                 <div style={actionsStyle}>
-                  <Link href={detailHref} style={{ ...actionStyle, background: '#1a3c8f' }}>View</Link>
+                  {hasPdf ? (
+                    <a href={viewHref} style={{ ...actionStyle, background: '#1a3c8f' }}>View</a>
+                  ) : (
+                    <span aria-disabled="true" title="PDF not available" style={{ ...actionStyle, background: '#94a3b8', cursor: 'not-allowed' }}>View</span>
+                  )}
                   {hasPdf ? (
                     <a href={downloadHref} style={{ ...actionStyle, background: '#15803d' }}>Download</a>
                   ) : (

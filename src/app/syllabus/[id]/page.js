@@ -34,6 +34,7 @@ export default async function SyllabusDetailPage({ params }) {
   const resourceLabel = resource.resource_type === 'exam_pattern' ? 'Exam Pattern' : 'Syllabus'
   const hasContent = Boolean(resource.content?.trim())
   const hasPdf = hasSafePdfUrl(resource.file_url)
+  const viewHref = hasPdf ? `/api/syllabus/${resource.id}/view` : null
   const downloadHref = hasPdf ? `/api/syllabus/${resource.id}/download` : null
 
   return (
@@ -69,7 +70,7 @@ export default async function SyllabusDetailPage({ params }) {
 
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '10px', marginTop: '1rem' }}>
             {hasPdf ? (
-              <a href={resource.file_url} target="_blank" rel="noopener noreferrer" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '44px', padding: '.7rem 1rem', borderRadius: '9px', background: '#1a3c8f', color: '#fff', textDecoration: 'none', fontWeight: 800 }}>View</a>
+              <a href={viewHref} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '44px', padding: '.7rem 1rem', borderRadius: '9px', background: '#1a3c8f', color: '#fff', textDecoration: 'none', fontWeight: 800 }}>View</a>
             ) : (
               <span aria-disabled="true" title="PDF not available" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '44px', padding: '.7rem 1rem', borderRadius: '9px', background: '#94a3b8', color: '#fff', fontWeight: 800 }}>View</span>
             )}

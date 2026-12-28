@@ -23,7 +23,7 @@ function hasSafePdfUrl(value) {
   }
 }
 
-function SyllabusResourceCards({ items = [] }) {
+function SyllabusResourceCards({ items = [], department }) {
   if (!items.length) return <div className="sb-empty-state">No syllabus found</div>
   return (
     <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: '12px' }}>
@@ -34,7 +34,11 @@ function SyllabusResourceCards({ items = [] }) {
             <h2 style={{ color: '#1e293b', fontSize: '.95rem', fontWeight: 800, textAlign: 'center' }}>{item.title}</h2>
             {item.description ? <p style={{ color: '#64748b', fontSize: '.8rem', lineHeight: 1.6, marginTop: '6px', textAlign: 'center' }}>{item.description}</p> : null}
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '10px', marginTop: '12px' }}>
-              <Link href={`/syllabus/${item.id}`} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '44px', padding: '10px', borderRadius: '9px', background: '#1a3c8f', color: '#fff', fontSize: '.82rem', fontWeight: 800, textDecoration: 'none' }}>View</Link>
+              {hasPdf ? (
+                <a href={`/api/syllabus/${item.id}/view?department=${encodeURIComponent(department)}`} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '44px', padding: '10px', borderRadius: '9px', background: '#1a3c8f', color: '#fff', fontSize: '.82rem', fontWeight: 800, textDecoration: 'none' }}>View</a>
+              ) : (
+                <span aria-disabled="true" title="PDF not available" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '44px', padding: '10px', borderRadius: '9px', background: '#94a3b8', color: '#fff', fontSize: '.82rem', fontWeight: 800 }}>View</span>
+              )}
               {hasPdf ? (
                 <a href={`/api/syllabus/${item.id}/download`} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '44px', padding: '10px', borderRadius: '9px', background: '#15803d', color: '#fff', fontSize: '.82rem', fontWeight: 800, textDecoration: 'none' }}>Download</a>
               ) : (
@@ -103,7 +107,7 @@ export default async function ExamCategoryPage({ params, searchParams }) {
         <Navbar />
         <PublicPageFrame title={`${departmentName} · ${title}`} subtitle="Only resources assigned to this department are shown." backHref={`/exam-categories/${encodeURIComponent(exam)}`} backLabel={departmentName}>
           {resource === 'syllabus' || resource === 'exam-pattern'
-            ? <SyllabusResourceCards items={rows} />
+            ? <SyllabusResourceCards items={rows} department={exam} />
             : <ResourceList items={rows} getHref={getHref} getMeta={getMeta} emptyLabel={`Is department ke liye abhi ${title.toLowerCase()} available nahi hai.`} />}
         </PublicPageFrame>
         <Footer />
