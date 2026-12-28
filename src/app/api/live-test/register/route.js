@@ -25,6 +25,8 @@ export async function GET(){
  const {data:schedule,error}=await supabase.from('live_test_schedule').select('start_at,duration_minutes,is_enabled').eq('id',1).maybeSingle()
  if(error)return NextResponse.json({ok:false,error:'Live Test schedule load nahi hua.'},{status:503})
  const startAt=schedule?.start_at||null,startMs=startAt?new Date(startAt).getTime():NaN,now=Date.now()
+ const rawDuration=Number(schedule?.duration_minutes)
+ const durationMinutes=Number.isInteger(rawDuration)&&rawDuration>=1&&rawDuration<=600?rawDuration:null
  const cookieStore=await cookies(),token=cookieStore.get(COOKIE_NAME)?.value
  let registered=false
  if(token&&Number.isFinite(startMs)){
@@ -32,7 +34,7 @@ export async function GET(){
   const {data}=await client.from('live_test_registrations').select('id').eq('device_token_hash',tokenHash).eq('test_start_at',startAt).maybeSingle()
   registered=Boolean(data)
  }
- return NextResponse.json({ok:true,registered,startAt,isOpen:Boolean(schedule?.is_enabled&&Number.isFinite(startMs)&&now<startMs),isScheduled:Boolean(schedule?.is_enabled&&Number.isFinite(startMs)),serverNow:now},{headers:{'Cache-Control':'no-store'}})
+ return NextResponse.json({ok:true,registered,startAt,durationMinutes,isOpen:Boolean(schedule?.is_enabled&&Number.isFinite(startMs)&&now<startMs),isScheduled:Boolean(schedule?.is_enabled&&Number.isFinite(startMs)),serverNow:now},{headers:{'Cache-Control':'no-store'}})
 }
 export async function POST(request){
  let body
