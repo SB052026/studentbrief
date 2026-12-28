@@ -81,10 +81,17 @@ function scoreSearchItem(item, query) {
   const words = searchable.split(' ').filter(Boolean)
   const searchableWords = new Set(words)
   const queryTokens = query.split(' ').filter(Boolean)
+  const sourceText = `${item.title || ''} ${item.search_text || ''}`
+  const fullFormAcronyms = []
+  for (const match of sourceText.matchAll(/\(([^)]+)\)/g)) {
+    const phraseWords = normalizeSearchText(match[1]).split(' ').filter(Boolean)
+    if (phraseWords.length >= 2) fullFormAcronyms.push(phraseWords.map(word => word[0]).join(''))
+  }
+  const acronymMatches = fullFormAcronyms.includes(query.replace(/\s+/g, ''))
   let score = 0
 
   // The final typed token may be a prefix, enabling progressive multi-word prediction.
-  const tokenMatches = queryTokens.every((token, index) => {
+  const tokenMatches = acronymMatches || queryTokens.every((token, index) => {
     if (searchableWords.has(token)) return true
     const isFinalToken = index === queryTokens.length - 1
     if (isFinalToken && token.length >= 1 && title.split(' ').concat(aliases.split(' ')).some(word => word.startsWith(token))) return true
@@ -109,15 +116,7 @@ function scoreSearchItem(item, query) {
   if (content.includes(query)) score += 55
   if (aliases.includes(query)) score += 45
 
-  // Match full-form phrases to their acronym when the full form is present in source content.
-  const fullFormAcronyms = []
-  const sourceText = `${item.title || ''} ${item.search_text || ''}`
-  for (const match of sourceText.matchAll(/\(([^)]+)\)/g)) {
-    const phraseWords = normalizeSearchText(match[1]).split(' ').filter(Boolean)
-    if (phraseWords.length >= 2) fullFormAcronyms.push(phraseWords.map(word => word[0]).join(''))
-  }
-  const compactQuery = query.replace(/\s+/g, '')
-  if (fullFormAcronyms.includes(compactQuery)) score += 125
+  if (acronymMatches) score += 125
 
   for (const token of queryTokens) {
     if (searchableWords.has(token)) score += 20
