@@ -54,7 +54,8 @@ export async function POST(request){
   auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}
  })
 
- const {data:schedule,error:scheduleError}=await serviceClient.from('live_test_schedule')
+ const scheduleClient=await createClient()
+ const {data:schedule,error:scheduleError}=await scheduleClient.from('live_test_schedule')
   .select('start_at,duration_minutes,is_enabled').eq('id',1).maybeSingle()
  const startAt=schedule?.start_at,startMs=startAt?new Date(startAt).getTime():NaN
  const duration=Number(schedule?.duration_minutes),now=Date.now()
