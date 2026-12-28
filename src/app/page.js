@@ -5,7 +5,14 @@ import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import Footer from '@/components/layout/Footer'
 import Navbar from '@/components/layout/Navbar'
-import { LiveTestCountdown } from '@/components/LiveTestScheduleClient'
+
+function formatHomeCountdown(milliseconds) {
+  const totalSeconds = Math.max(0, Math.ceil(milliseconds / 1000))
+  const hours = Math.floor(totalSeconds / 3600)
+  const minutes = Math.floor((totalSeconds % 3600) / 60)
+  const seconds = totalSeconds % 60
+  return [hours, minutes, seconds].map(value => String(value).padStart(2, '0')).join(':')
+}
 
 export default function Home() {
   const [pageLoading, setPageLoading] = useState(true)
@@ -13,7 +20,8 @@ export default function Home() {
   const [showInstall, setShowInstall] = useState(false)
   const [articles, setArticles] = useState([])
   const [slideIndex, setSlideIndex] = useState(0)
-  const [liveTestSchedule, setLiveTestSchedule] = useState({ startAt: null, serverNow: null, isScheduled: false })
+  const [liveTestSchedule, setLiveTestSchedule] = useState({ startAt: null, durationMinutes: null, serverNow: null, receivedAt: null, isScheduled: false })
+  const [liveTestNow, setLiveTestNow] = useState(Date.now())
 
   useEffect(() => {
     async function fetchArticles() {
@@ -26,19 +34,50 @@ export default function Home() {
 
   useEffect(() => {
     let active = true
-    fetch('/api/live-test/register', { cache: 'no-store' })
-      .then(async response => {
+    const fetchSchedule = async () => {
+      try {
+        const response = await fetch('/api/live-test/register', { cache: 'no-store' })
         const data = await response.json().catch(() => ({}))
         if (!active || !response.ok || !data.ok) return
         setLiveTestSchedule({
           startAt: data.startAt || null,
-          serverNow: data.serverNow || null,
+          durationMinutes: data.durationMinutes ?? null,
+          serverNow: Number(data.serverNow) || null,
+          receivedAt: Date.now(),
           isScheduled: Boolean(data.isScheduled),
         })
-      })
-      .catch(() => {})
-    return () => { active = false }
+      } catch {
+        // Keep the last successfully loaded schedule if the network is temporarily unavailable.
+      }
+    }
+    fetchSchedule()
+    const refreshTimer = setInterval(fetchSchedule, 15000)
+    const clockTimer = setInterval(() => setLiveTestNow(Date.now()), 1000)
+    return () => {
+      active = false
+      clearInterval(refreshTimer)
+      clearInterval(clockTimer)
+    }
   }, [])
+
+  const startMs = liveTestSchedule.startAt ? new Date(liveTestSchedule.startAt).getTime() : NaN
+  const durationMinutes = Number(liveTestSchedule.durationMinutes)
+  const hasValidLiveTest = liveTestSchedule.isScheduled &&
+    Number.isFinite(startMs) &&
+    Number.isInteger(durationMinutes) &&
+    durationMinutes >= 1 &&
+    durationMinutes <= 600
+  const effectiveLiveTestNow = liveTestSchedule.serverNow && liveTestSchedule.receivedAt
+    ? liveTestSchedule.serverNow + (liveTestNow - liveTestSchedule.receivedAt)
+    : liveTestNow
+  const liveTestEndMs = hasValidLiveTest ? startMs + durationMinutes * 60000 : NaN
+  const liveTestStatus = !hasValidLiveTest
+    ? 'unavailable'
+    : effectiveLiveTestNow < startMs
+      ? 'upcoming'
+      : effectiveLiveTestNow < liveTestEndMs
+        ? 'running'
+        : 'unavailable'
 
   useEffect(() => {
     if (articles.length <= 1) return
@@ -206,14 +245,32 @@ export default function Home() {
           <p style={{ color: '#64748b', textAlign: 'center', fontSize: '0.85rem', marginBottom: '1.5rem' }}>
             Browse jobs, exam updates and practice resources.
           </p>
+          <style>{`
+            .home-cards-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+            .home-cards-grid > .home-live-test-link { grid-column: auto !important; }
+            .home-cards-grid .home-card {
+              aspect-ratio: auto !important;
+              height: 132px !important;
+              min-height: 132px !important;
+              padding: 12px 8px !important;
+            }
+          `}</style>
           <div className="home-cards-grid">
             <Link href="/live-test" className="home-live-test-link" style={{ textDecoration: 'none' }}>
               <div style={{ background: '#142b49' }} className="home-card home-live-test-card">
-                <div className="home-card-icon">⚡</div>
-                <h3 style={{ fontWeight: 800, color: 'white', fontSize: '0.85rem', marginBottom: '4px' }}>Live Test</h3>
-                <p style={{ color: 'rgba(191,219,254,0.8)', fontSize: '0.65rem', marginBottom: '0.35rem' }}>Take live examinations</p>
-                <LiveTestCountdown startAt={liveTestSchedule.isScheduled ? liveTestSchedule.startAt : null} serverNow={liveTestSchedule.serverNow} compact />
-                <span className="badge">Start Now →</span>
+                <h3 style={{ fontWeight: 800, color: 'white', fontSize: '0.85rem', marginBottom: '4px' }}>Live Test Examination</h3>
+                {liveTestStatus === 'upcoming' ? (
+                  <>
+                    <p style={{ color: 'rgba(191,219,254,0.9)', fontSize: '0.72rem', marginBottom: '3px' }}>Test starts in</p>
+                    <p role="timer" aria-label="Test starts in" aria-live="off" style={{ color: '#fff', fontSize: '0.9rem', fontWeight: 900, fontVariantNumeric: 'tabular-nums', lineHeight: 1.2 }}>
+                      {formatHomeCountdown(startMs - effectiveLiveTestNow)}
+                    </p>
+                  </>
+                ) : (
+                  <p style={{ color: 'rgba(191,219,254,0.9)', fontSize: '0.76rem', fontWeight: 700, marginBottom: 0 }}>
+                    {liveTestStatus === 'running' ? 'Test is running' : 'No test available'}
+                  </p>
+                )}
               </div>
             </Link>
 
