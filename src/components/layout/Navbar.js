@@ -138,6 +138,7 @@ export default function Navbar() {
   const [searchOpen, setSearchOpen] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
   const [searchIndex, setSearchIndex] = useState([])
+  const [searchRoutes, setSearchRoutes] = useState({})
   const [searchLoaded, setSearchLoaded] = useState(false)
   const [searchError, setSearchError] = useState(false)
   const [searching, setSearching] = useState(false)
@@ -199,8 +200,65 @@ export default function Navbar() {
           offset += pageSize
         }
 
+        // Resolve hierarchy IDs once so taxonomy search results open their exact page.
+        const [
+          { data: jobCategories },
+          { data: syllabusRows },
+          { data: mockSubcategories },
+          { data: mockTopics },
+          { data: mockSections },
+          { data: mockSubsections },
+        ] = await Promise.all([
+          supabase.from('job_categories').select('slug'),
+          supabase.from('syllabus').select('id,exam_slug'),
+          supabase.from('mock_subcategories').select('id,category_id'),
+          supabase.from('mock_topics').select('id,subject_id'),
+          supabase.from('mock_sections').select('id,topic_id'),
+          supabase.from('mock_subsections').select('id,section_id'),
+        ])
+
+        const categorySlugs = (jobCategories || []).map(row => row.slug).filter(Boolean)
+        const syllabusRoutes = Object.fromEntries((syllabusRows || []).map(row => {
+          const examSlug = String(row.exam_slug || '').toLowerCase()
+          const categorySlug = categorySlugs
+            .filter(slug => examSlug.startsWith(`${String(slug).toLowerCase()}__`) || examSlug.startsWith(`${String(slug).toLowerCase()}_`))
+            .sort((a, b) => String(b).length - String(a).length)[0]
+          return [row.id, categorySlug ? `/syllabus-explorer/${encodeURIComponent(categorySlug)}/${row.id}` : '/syllabus-explorer']
+        }))
+
+        const subcategoryRoutes = Object.fromEntries((mockSubcategories || []).map(row => [
+          row.id,
+          row.category_id ? `/dashboard/mock-test/category/${row.category_id}/${row.id}` : '/dashboard/mock-test',
+        ]))
+        const topicById = new Map((mockTopics || []).map(row => [row.id, row]))
+        const sectionById = new Map((mockSections || []).map(row => [row.id, row]))
+        const topicRoutes = Object.fromEntries((mockTopics || []).map(row => [
+          row.id,
+          row.subject_id ? `/dashboard/subject-mock/${row.subject_id}/${row.id}` : '/dashboard/subject-mock',
+        ]))
+        const sectionRoutes = Object.fromEntries((mockSections || []).map(row => {
+          const topic = topicById.get(row.topic_id)
+          return [row.id, topic?.subject_id
+            ? `/dashboard/subject-mock/${topic.subject_id}/${row.topic_id}/${row.id}`
+            : '/dashboard/subject-mock']
+        }))
+        const subsectionRoutes = Object.fromEntries((mockSubsections || []).map(row => {
+          const section = sectionById.get(row.section_id)
+          const topic = section ? topicById.get(section.topic_id) : null
+          return [row.id, topic?.subject_id
+            ? `/dashboard/subject-mock/${topic.subject_id}/${section.topic_id}/${row.section_id}/${row.id}`
+            : '/dashboard/subject-mock']
+        }))
+
         if (active) {
           setSearchIndex(allRows)
+          setSearchRoutes({
+            syllabus: syllabusRoutes,
+            mock_subcategory: subcategoryRoutes,
+            mock_topic: topicRoutes,
+            mock_section: sectionRoutes,
+            mock_subsection: subsectionRoutes,
+          })
           try { sessionStorage.setItem('sb_public_search_index_v1', JSON.stringify(allRows)) } catch (error) {}
         }
       } catch (error) {
@@ -254,9 +312,9 @@ export default function Navbar() {
     if (item.type === 'result') return `/results-explorer/${item.id}`
     if (item.type === 'answerkey') return `/answerkey-explorer/${item.id}`
     if (item.type === 'admitcard') return `/admitcard-explorer/${item.id}`
-    if (item.type === 'mock_test') return '/mock-test'
+    if (item.type === 'mock_test') return `/dashboard/mock-test/${item.id}`
     if (item.type === 'pyp') return '/pyqs'
-    if (item.type === 'syllabus') return '/syllabus-explorer'
+    if (item.type === 'syllabus') return searchRoutes.syllabus?.[item.id] || '/syllabus-explorer'
     if (item.type === 'live_test') return '/live-test'
     if (item.type === 'article') return '/'
     if (item.type === 'career') return '/careers'
@@ -265,7 +323,12 @@ export default function Navbar() {
     if (item.type === 'result_category') return '/results'
     if (item.type === 'answerkey_category') return '/answerkey'
     if (item.type === 'admitcard_category') return '/admitcard'
-    if (['mock_category', 'mock_subcategory', 'mock_subject', 'mock_topic', 'mock_section', 'mock_subsection'].includes(item.type)) return '/mock-test'
+    if (item.type === 'mock_category') return `/dashboard/mock-test/category/${item.id}`
+    if (item.type === 'mock_subcategory') return searchRoutes.mock_subcategory?.[item.id] || '/dashboard/mock-test'
+    if (item.type === 'mock_subject') return `/dashboard/subject-mock/${item.id}`
+    if (item.type === 'mock_topic') return searchRoutes.mock_topic?.[item.id] || '/dashboard/subject-mock'
+    if (item.type === 'mock_section') return searchRoutes.mock_section?.[item.id] || '/dashboard/subject-mock'
+    if (item.type === 'mock_subsection') return searchRoutes.mock_subsection?.[item.id] || '/dashboard/subject-mock'
     return '/'
   }
 
