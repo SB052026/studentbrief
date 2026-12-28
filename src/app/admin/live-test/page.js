@@ -24,7 +24,7 @@ export default function AdminLiveTestSchedulePage(){
  async function fetchStudents(){
   setStudentsLoading(true);setStudentsError('')
   const {data,error}=await createClient().from('live_test_registrations')
-   .select('id,name,mobile,age_verified,registered_at,test_start_at').order('registered_at',{ascending:false}).limit(1000)
+   .select('id,name,mobile,age,registered_at,test_start_at').order('registered_at',{ascending:false}).limit(1000)
   if(error){setStudentsError('Students list load nahi hui: '+error.message);setStudents([])}
   else setStudents(data||[])
   setStudentsLoading(false)
@@ -82,7 +82,7 @@ export default function AdminLiveTestSchedulePage(){
      return <article key={student.id} style={{border:'1px solid #e2e8f0',borderRadius:10,padding:12,display:'grid',gap:8}}>
       <div style={{display:'flex',justifyContent:'space-between',gap:10,flexWrap:'wrap'}}>
        <strong style={{color:'#172f68'}}>{student.name}</strong>
-       <span style={{color:student.age_verified?'#166534':'#b91c1c',fontSize:12,fontWeight:700}}>Age verified: {student.age_verified?'Yes':'No'}</span>
+       <span style={{color:'#166534',fontSize:12,fontWeight:700}}>Age: {student.age??'Not recorded'}</span>
       </div>
       <span style={{color:'#334155',fontSize:13}}>{student.mobile}</span>
       <span style={{color:'#64748b',fontSize:11}}>Registered: {new Date(student.registered_at).toLocaleString()}</span>
