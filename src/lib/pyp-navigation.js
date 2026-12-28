@@ -16,14 +16,13 @@ export function getPyqExamKey(paper) {
   return slugify(paper?.exam_slug || paper?.exam_name)
 }
 
-export function getPyqExamLabel(papers = []) {
-  const name = String(papers[0]?.exam_name || papers[0]?.exam_slug || 'Exam')
-  const withoutYear = name.replace(/\s+(?:19|20)\d{2}\b.*$/i, '').trim()
-  return withoutYear || name.replace(/[_-]+/g, ' ')
+export function getPyqCategoryLabel(category) {
+  return String(category?.full_name || category?.short_name || category?.name || 'Exam Category')
+    .replace(/(?:\s*-\s*|\s+)jobs$/i, '')
+    .trim()
 }
 
-async function getMappedPapers(categoryId) {
-  const supabase = await createServerClient()
+async function getPapersForCategory(supabase, categoryId, exams) {
   const { data: mappings, error: mapError } = await supabase
     .from('pyp_department_map')
     .select('pyp_id')
@@ -35,35 +34,51 @@ async function getMappedPapers(categoryId) {
   }
 
   const ids = [...new Set((mappings || []).map((row) => row.pyp_id).filter(Boolean))]
-  if (!ids.length) return { papers: [], error: false }
+  const examSlugs = [...new Set((exams || []).map((exam) => exam.slug).filter(Boolean))]
+  const queries = []
 
-  const { data: papers, error: paperError } = await supabase
-    .from('pyp')
-    .select('id, exam_name, exam_slug, year, duration_minutes, file_url, description, created_at')
-    .in('id', ids)
-    .order('year', { ascending: false })
-    .order('created_at', { ascending: false })
+  if (ids.length) {
+    queries.push(supabase.from('pyp')
+      .select('id, exam_name, exam_slug, year, duration_minutes, file_url, description, created_at')
+      .in('id', ids))
+  }
+  if (examSlugs.length) {
+    queries.push(supabase.from('pyp')
+      .select('id, exam_name, exam_slug, year, duration_minutes, file_url, description, created_at')
+      .in('exam_slug', examSlugs))
+  }
 
-  if (paperError) {
-    console.error('PYQ paper lookup failed:', paperError.message)
+  if (!queries.length) return { papers: [], error: false }
+  const results = await Promise.all(queries)
+  if (results.some((result) => result.error)) {
+    console.error('PYQ paper lookup failed:', results.find((result) => result.error)?.error?.message)
     return { papers: [], error: true }
   }
 
-  return { papers: papers || [], error: false }
+  const unique = new Map()
+  for (const result of results) {
+    for (const paper of result.data || []) unique.set(paper.id, paper)
+  }
+  const papers = [...unique.values()].sort((a, b) =>
+    Number(b.year || 0) - Number(a.year || 0) ||
+    new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime()
+  )
+  return { papers, error: false }
 }
 
 export async function getPyqCategories() {
   const supabase = await createServerClient()
-  const { data: mappings, error: mapError } = await supabase
-    .from('pyp_department_map')
-    .select('job_category_id')
+  const { data: exams, error: examError } = await supabase
+    .from('exam_catalog')
+    .select('category_id')
+    .eq('is_active', true)
 
-  if (mapError) {
-    console.error('PYQ category list lookup failed:', mapError.message)
+  if (examError) {
+    console.error('PYQ exam catalog lookup failed:', examError.message)
     return { categories: [], error: true }
   }
 
-  const ids = [...new Set((mappings || []).map((row) => row.job_category_id).filter(Boolean))]
+  const ids = [...new Set((exams || []).map((row) => row.category_id).filter(Boolean))]
   if (!ids.length) return { categories: [], error: false }
 
   const { data, error } = await supabase
@@ -89,21 +104,36 @@ export async function getPyqCategoryData(categorySlug) {
     .maybeSingle()
 
   if (error || !category) return null
-  const result = await getMappedPapers(category.id)
-  return { category, papers: result.papers, error: result.error }
+
+  const { data: exams, error: examError } = await supabase
+    .from('exam_catalog')
+    .select('id, name, slug')
+    .eq('category_id', category.id)
+    .eq('is_active', true)
+    .order('name')
+
+  if (examError) {
+    console.error('PYQ exam list lookup failed:', examError.message)
+    return { category, exams: [], papers: [], error: true }
+  }
+
+  const result = await getPapersForCategory(supabase, category.id, exams || [])
+  return { category, exams: exams || [], papers: result.papers, error: result.error }
 }
 
 export async function getPyqExamData(categorySlug, examSlug) {
   const categoryData = await getPyqCategoryData(categorySlug)
   if (!categoryData) return null
 
-  const papers = categoryData.papers.filter((paper) => getPyqExamKey(paper) === examSlug)
-  if (!papers.length) return null
+  const exam = categoryData.exams.find((item) => slugify(item.slug) === examSlug)
+  if (!exam) return null
 
+  const papers = categoryData.papers.filter((paper) => slugify(paper.exam_slug) === examSlug)
   return {
     ...categoryData,
+    exam,
     examSlug,
-    examName: getPyqExamLabel(papers),
+    examName: exam.name,
     papers,
   }
 }
