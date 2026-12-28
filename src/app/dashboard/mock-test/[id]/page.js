@@ -393,7 +393,7 @@ export default function MockTestExamPage({ params, searchParams }) {
               </article>
             })}
           </div>
-          <button onClick={() => router.push('/dashboard/mock-test')} style={{ width: '100%', marginTop: '1rem', background: '#26075F', color: 'white', padding: '13px', borderRadius: '10px', fontWeight: 800, border: 'none', cursor: 'pointer' }}>Back to Mock Tests</button>
+          <button onClick={() => router.push('/mock-test')} style={{ width: '100%', marginTop: '1rem', background: '#26075F', color: 'white', padding: '13px', borderRadius: '10px', fontWeight: 800, border: 'none', cursor: 'pointer' }}>Back to Mock Tests</button>
         </main>
       </div>
     )
