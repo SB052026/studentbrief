@@ -183,9 +183,20 @@ export default function Navbar() {
           offset += pageSize
         }
 
-        if (active) setSearchIndex(allRows)
+        if (active) {
+          setSearchIndex(allRows)
+          try { sessionStorage.setItem('sb_public_search_index_v1', JSON.stringify(allRows)) } catch (error) {}
+        }
       } catch (error) {
-        if (active) setSearchError(true)
+        if (active) {
+          try {
+            const cached = JSON.parse(sessionStorage.getItem('sb_public_search_index_v1') || 'null')
+            if (Array.isArray(cached) && cached.length) setSearchIndex(cached)
+            else setSearchError(true)
+          } catch (cacheError) {
+            setSearchError(true)
+          }
+        }
       } finally {
         if (active) {
           setSearchLoaded(true)
