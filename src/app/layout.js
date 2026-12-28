@@ -2,6 +2,7 @@ import './globals.css'
 import localFont from 'next/font/local'
 import { UserProvider } from '@/components/UserProvider'
 import FeedbackPopup from '@/components/FeedbackPopup'
+import LogicalBackLink from '@/components/layout/LogicalBackLink'
 import { Analytics } from '@vercel/analytics/next'
 import { SpeedInsights } from '@vercel/speed-insights/next'
 import { createClient } from '@/lib/supabase/server'
@@ -112,6 +113,7 @@ export default async function RootLayout({ children }) {
       </head>
       <body className={poppins.variable}>
         <UserProvider>
+          <LogicalBackLink />
           {children}
           <FeedbackPopup />
           <Analytics />

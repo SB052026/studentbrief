@@ -1,9 +1,8 @@
 import Link from 'next/link'
 
-export function ExplorerHeading({ title, subtitle, backHref, backLabel = 'Back' }) {
+export function ExplorerHeading({ title, subtitle }) {
   return (
     <div className="sb-explorer-heading">
-      {backHref ? <Link className="sb-back-link" href={backHref}>{backLabel}</Link> : null}
       <div className="sb-heading-title">
         <span className="sb-heading-accent" aria-hidden="true" />
         <div>

@@ -16,9 +16,8 @@ export function PublicCardGrid({ items, getHref, demo = true }) {
   </div>
 }
 
-export function PublicPageFrame({ title, subtitle, backHref = '/', backLabel = 'Home', children }) {
+export function PublicPageFrame({ title, subtitle, children }) {
   return <main className="sb-page-container" style={{ flex: 1, width: '100%', maxWidth: '1100px', margin: '0 auto', padding: '24px 16px 40px' }}>
-    <Link href={backHref} style={{ display: 'inline-block', color: '#1a3c8f', fontSize: '.82rem', textDecoration: 'none', marginBottom: '16px' }}>{backLabel}</Link>
     <header style={{ marginBottom: '20px' }}>
       <h1 style={{ color: '#26075F', fontSize: 'clamp(1.35rem,3vw,1.9rem)', fontWeight: 900 }}>{title}</h1>
       {subtitle && <p style={{ color: '#64748b', fontSize: '.9rem', marginTop: '5px' }}>{subtitle}</p>}

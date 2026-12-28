@@ -7,9 +7,8 @@ export function FlowGrid({ items }) {
   </Link>)}</div>
 }
 
-export function FlowHeading({ title, subtitle, backHref, backLabel = 'Back' }) {
+export function FlowHeading({ title, subtitle }) {
   return <header className="assessment-flow-heading">
-    <Link className="assessment-back-link" href={backHref}>{backLabel}</Link>
     <h1>{title}</h1>
     {subtitle && <p>{subtitle}</p>}
     <span className="assessment-demo-note">DEMO FLOW · Sample practice content</span>
