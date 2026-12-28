@@ -346,23 +346,25 @@ export default function MockTestExamPage({ params, searchParams }) {
       return map[q.correct_option] || q.correct_option || 'Unavailable'
     }
     const metrics = [
-      ['Total Attempted', attempted, '#334155'], ['Correct', correct, '#16a34a'],
-      ['Left', left, '#d97706'], ['Wrong', wrong, '#dc2626'],
-      ['Correct %', correctPercent + '%', '#16a34a'], ['Accuracy', accuracy + '%', '#2563eb'],
-      ['Speed', speed + ' Q/min', '#7c3aed'], ['Total Time', formatTime(duration), '#334155'],
+      ['Total Attempted', attempted], ['Correct', correct],
+      ['Left', left], ['Wrong', wrong],
+      ['Correct %', correctPercent + '%'], ['Accuracy', accuracy + '%'],
+      ['Speed', speed + ' Q/min'], ['Total Time', formatTime(duration)],
     ]
     return (
       <div className="sb-assessment-shell sb-assessment-result sb-mock-assessment" style={{ fontFamily: 'Poppins, sans-serif', background: '#F8F5FB', minHeight: '100vh' }}>
-        <div style={{ background: '#26075F', padding: '12px 20px', display: 'flex', alignItems: 'center', gap: '12px' }}>
+        <header style={{ background: '#26075F', minHeight: '56px', padding: '10px 20px', display: 'flex', alignItems: 'center', gap: '12px' }}>
           {(siteSettings.logo_url) && <img src={siteSettings.logo_url} alt="Logo" style={{ width: '36px', height: '36px', borderRadius: '8px', objectFit: 'cover' }} />}
           <span style={{ fontWeight: 900, color: 'white', fontSize: '1.1rem' }}>Student<span style={{ color: '#F4640B' }}>Brief</span></span>
-          <span style={{ color: 'white', fontSize: '0.8rem', marginLeft: 'auto' }}>{test?.title}</span>
-        </div>
-        <main style={{ maxWidth: '900px', margin: '0 auto', padding: '1.25rem 1rem' }}>
-          <h1 style={{ fontSize: '1.35rem', fontWeight: 900, color: '#1e293b', marginBottom: '1rem' }}>Mock Test Result</h1>
-          <section style={{ background: 'white', borderRadius: '14px', padding: '1rem', boxShadow: '0 3px 14px rgba(15,23,42,.07)', marginBottom: '1.25rem' }}>
+        </header>
+        <main style={{ maxWidth: '900px', margin: '0 auto', padding: '1.5rem 1rem 2rem', width: '100%', boxSizing: 'border-box' }}>
+          <div style={{ margin: '0 0 1.15rem', padding: '0.15rem 0' }}>
+            <p style={{ margin: '0 0 0.3rem', color: '#64748b', fontSize: '0.72rem', fontWeight: 800, letterSpacing: '0.09em', textTransform: 'uppercase' }}>Mock Test Result</p>
+            <h1 style={{ margin: 0, color: '#26075F', fontSize: 'clamp(1.25rem, 3.2vw, 1.75rem)', lineHeight: 1.25, fontWeight: 800, overflowWrap: 'anywhere' }}>{test?.title || 'Mock Test'}</h1>
+          </div>
+          <section style={{ background: '#ffffff', border: '1px solid #eee8f3', borderRadius: '14px', padding: '1rem', boxShadow: '0 3px 14px rgba(38,7,95,.06)', marginBottom: '1.25rem' }}>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(112px,1fr))', gap: '0.65rem' }}>
-              {metrics.map(([label, value, color]) => <div key={label} style={{ background: '#f8fafc', borderRadius: '10px', padding: '0.8rem', textAlign: 'center' }}><div style={{ fontSize: '1.2rem', fontWeight: 900, color }}>{value}</div><div style={{ fontSize: '0.68rem', color: '#64748b', fontWeight: 700 }}>{label}</div></div>)}
+              {metrics.map(([label, value]) => <div key={label} style={{ background: '#f8f6fa', border: '1px solid #eee8f3', borderRadius: '10px', padding: '0.8rem', textAlign: 'center', minWidth: 0 }}><div style={{ fontSize: '1.2rem', lineHeight: 1.3, fontWeight: 800, color: '#30213c', overflowWrap: 'anywhere' }}>{value}</div><div style={{ fontSize: '0.68rem', color: '#64748b', fontWeight: 700 }}>{label}</div></div>)}
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap', marginTop: '0.85rem', borderTop: '1px solid #e2e8f0', paddingTop: '0.85rem' }}>
               <label htmlFor="mock-cutoff" style={{ fontSize: '0.75rem', fontWeight: 700, color: '#334155' }}>Cut-Off Category</label>
