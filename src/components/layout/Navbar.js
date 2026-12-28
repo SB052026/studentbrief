@@ -41,8 +41,8 @@ function normalizeSearchText(value = '') {
   return String(value)
     .normalize('NFKC')
     .toLocaleLowerCase()
-    .replace(/[^\\p{L}\\p{M}\\p{N}\\s]/gu, ' ')
-    .replace(/\\s+/g, ' ')
+    .replace(/[^\p{L}\p{M}\p{N}\s]/gu, ' ')
+    .replace(/\s+/g, ' ')
     .trim()
 }
 
@@ -179,7 +179,7 @@ export default function Navbar() {
 
           if (error) throw error
           allRows.push(...(data || []))
-          if (!data || data.length < pageSize || offset >= 9500) break
+          if (!data || data.length < pageSize) break
           offset += pageSize
         }
 
@@ -199,7 +199,7 @@ export default function Navbar() {
   }, [searchOpen])
 
   function handleSearch(query) {
-    const clean = query.replace(/[\\u0000-\\u001F\\u007F]/g, '').slice(0, 100)
+    const clean = query.replace(/[\u0000-\u001F\u007F]/g, '').slice(0, 100)
     setSearchQuery(clean)
   }
 
