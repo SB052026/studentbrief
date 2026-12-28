@@ -40,10 +40,10 @@ export default function LogicalBackLink() {
   if (!parentPath) return null
   const label = getParentLabel(parentPath)
   return (
-    <div style={{ width: '100%', background: '#f8fafc', borderBottom: '1px solid #e2e8f0' }}>
-      <div style={{ maxWidth: '1200px', margin: '0 auto', padding: '7px 16px', boxSizing: 'border-box' }}>
-        <Link href={parentPath} aria-label={`Back to ${label}`} style={{ display: 'inline-flex', alignItems: 'center', gap: '7px', minHeight: '32px', padding: '5px 10px', border: '1px solid #d7e0ec', borderRadius: '8px', background: '#fff', color: '#17365d', fontSize: '.8rem', fontWeight: 700, lineHeight: 1.2, textDecoration: 'none' }}>
-          <span aria-hidden="true" style={{ fontSize: '1rem', lineHeight: 1 }}>←</span>
+    <div style={{ width: '100%' }}>
+      <div style={{ maxWidth: '1200px', margin: '0 auto', padding: '5px 16px 0', boxSizing: 'border-box' }}>
+        <Link href={parentPath} aria-label={`Back to ${label}`} style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', padding: '2px 0', color: '#475569', fontSize: '.76rem', fontWeight: 600, lineHeight: 1.35, textDecoration: 'none' }}>
+          <span aria-hidden="true" style={{ fontSize: '.9rem', lineHeight: 1 }}>←</span>
           <span>Back to {label}</span>
         </Link>
       </div>
