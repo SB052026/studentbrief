@@ -195,19 +195,27 @@ export default function AdminJobsPage() {
   }
 
   function handleEdit(job) {
+    const sourceDates = job.important_dates?.length ? job.important_dates : [
+      ...[['Published Date', job.published_date], ['Last Date', job.last_date], ['Exam Date', job.exam_date], ['Physical Date', job.physical_date], ['Medical Date', job.medical_date]]
+        .filter(([, date]) => date).map(([label, date]) => ({ label, date })),
+    ]
     setForm({
       ...blankForm(), category_id: job.category_id || '', exam_slug: job.exam_slug || '',
       title: job.title || '', description: job.description || '', total_posts: job.total_posts ?? '',
-      apply_link: job.apply_link || '', important_dates: job.important_dates?.length ? job.important_dates : [
-        ...[['Published Date', job.published_date], ['Last Date', job.last_date], ['Exam Date', job.exam_date], ['Physical Date', job.physical_date], ['Medical Date', job.medical_date]]
-          .filter(([, date]) => date).map(([label, date]) => ({ label, date })),
-        { label: '', date: '' },
-      ],
-      fee_criteria: (job.fee_criteria || []).map((r) => ({ ...r, categories: r.categories || String(r.category || '').split('/').filter(Boolean), fee: r.fee ?? '' })).concat(job.fee_criteria?.length ? [] : [{ categories: ['General','OBC'], fee: '' }]),
+      apply_link: job.apply_link || '', important_dates: formatLocked
+        ? form.important_dates.map((r, i) => ({ ...r, date: sourceDates[i]?.date || '' }))
+        : (sourceDates.length ? [...sourceDates, { label: '', date: '' }] : [{ label: 'Last Date', date: '' }]),
+      fee_criteria: formatLocked
+        ? form.fee_criteria.map((r, i) => ({ ...r, fee: job.fee_criteria?.[i]?.fee ?? '' }))
+        : (job.fee_criteria || []).map((r) => ({ ...r, categories: r.categories || String(r.category || '').split('/').filter(Boolean), fee: r.fee ?? '' })).concat(job.fee_criteria?.length ? [] : [{ categories: ['General','OBC'], fee: '' }]),
       fee_note: job.fee_note || '', age_as_on: job.age_as_on || '',
-      age_criteria: job.age_criteria?.length ? job.age_criteria.map((r) => ({ ...r, post_name: r.post_name || r.category || '', min_age: r.min_age || '', age_range: r.age_range || [r.min_age, r.max_age].filter(Boolean).join('-') })) : [{ post_name: '', min_age: '', age_range: '' }],
+      age_criteria: formatLocked
+        ? form.age_criteria.map((r, i) => ({ ...r, ...(job.age_criteria?.[i] || {}), post_name: job.age_criteria?.[i]?.post_name || job.age_criteria?.[i]?.category || '', min_age: job.age_criteria?.[i]?.min_age || '', age_range: job.age_criteria?.[i]?.age_range || [job.age_criteria?.[i]?.min_age, job.age_criteria?.[i]?.max_age].filter(Boolean).join('-') }))
+        : (job.age_criteria?.length ? job.age_criteria.map((r) => ({ ...r, post_name: r.post_name || r.category || '', min_age: r.min_age || '', age_range: r.age_range || [r.min_age, r.max_age].filter(Boolean).join('-') })) : [{ post_name: '', min_age: '', age_range: '' }]),
       age_note: job.age_note || '',
-      education_qualifications: job.education_qualifications?.length ? job.education_qualifications : [{ post_name: '', posts: '', education: job.education || '' }],
+      education_qualifications: formatLocked
+        ? form.education_qualifications.map((r, i) => ({ ...r, ...(job.education_qualifications?.[i] || {}) }))
+        : (job.education_qualifications?.length ? job.education_qualifications : [{ post_name: '', posts: '', education: job.education || '' }]),
       mode_of_selection: job.mode_of_selection || job.selection_process || '',
       how_to_fill_form: job.how_to_fill_form || '', documents: job.documents || '',
     })
