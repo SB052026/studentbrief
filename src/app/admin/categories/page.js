@@ -150,12 +150,12 @@ export default function AdminCategoriesPage() {
         supabase.from('admitcard_categories').insert(rows).select('id, slug'),
         supabase.from('answerkey_categories').insert(rows).select('id, slug'),
       ])
-      if (resultInsert.error) throw resultInsert.error
-      if (admitInsert.error) throw admitInsert.error
-      if (answerInsert.error) throw answerInsert.error
       created.resultIds = (resultInsert.data || []).map((item) => item.id)
       created.admitcardIds = (admitInsert.data || []).map((item) => item.id)
       created.answerkeyIds = (answerInsert.data || []).map((item) => item.id)
+      if (resultInsert.error) throw resultInsert.error
+      if (admitInsert.error) throw admitInsert.error
+      if (answerInsert.error) throw answerInsert.error
 
       const resultLinks = (resultInsert.data || []).map((item) => ({
         result_category_id: item.id, job_category_id: jobIdsBySlug.get(item.slug),
@@ -172,11 +172,11 @@ export default function AdminCategoriesPage() {
         supabase.from('answerkey_category_exam_category_map').insert(answerLinks),
         supabase.from('mock_categories').insert(uniqueNames.map((name) => ({ name }))).select('id'),
       ])
+      created.mockIds = (mockInsert.data || []).map((item) => item.id)
       if (resultMap.error) throw resultMap.error
       if (admitMap.error) throw admitMap.error
       if (answerMap.error) throw answerMap.error
       if (mockInsert.error) throw mockInsert.error
-      created.mockIds = (mockInsert.data || []).map((item) => item.id)
       return { added: uniqueNames.length, skipped: names.length - uniqueNames.length }
     } catch (error) {
       if (created.jobIds.length) {
