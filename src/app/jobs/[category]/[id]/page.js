@@ -21,6 +21,11 @@ export default async function JobDetailPage({ params }) {
   if (!job) return <div className="page-wrapper"><Navbar /><main style={{ flex: 1, textAlign: 'center', padding: '5rem 1rem' }}><h2>Job nahi mili</h2><Link href="/jobs-explorer">Wapas Jobs pe jao</Link></main><Footer /></div>
 
   const examSlug = job.exam_slug || ''
+  let applyUrl = null
+  try {
+    const parsedApplyUrl = new URL(job.apply_link || '')
+    if (parsedApplyUrl.protocol === 'https:') applyUrl = parsedApplyUrl.href
+  } catch { /* invalid or missing official URL stays disabled */ }
   const categorySlug = job.job_categories?.slug || category
   const [mockMap, pypRows, syllabusRows, patternRows] = await Promise.all([
     supabase.from('mock_test_department_map').select('mock_test_id').eq('job_category_id', job.category_id),
@@ -66,7 +71,7 @@ export default async function JobDetailPage({ params }) {
       {job.documents ? <section style={sectionStyle}><h2 style={headingStyle}>Required Documents</h2><p style={{ whiteSpace: 'pre-line', lineHeight: 1.7 }}>{job.documents}</p></section> : null}
       <section aria-label="Job resources" style={{ ...sectionStyle, marginTop: 20 }}>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(145px,1fr))', gap: 10 }}>
-          <a href={job.apply_link || undefined} target="_blank" rel="noopener noreferrer" aria-disabled={!job.apply_link} style={{ background: job.apply_link ? '#e97836' : '#94a3b8', color: '#fff', borderRadius: 10, padding: '12px 10px', textAlign: 'center', textDecoration: 'none', fontWeight: 800, pointerEvents: job.apply_link ? 'auto' : 'none' }}>Apply<small style={{ display: 'block', fontWeight: 500, fontSize: 11 }}>on official portal</small></a>
+          <a href={applyUrl || undefined} target="_blank" rel="noopener noreferrer" aria-disabled={!job.apply_link} style={{ background: applyUrl ? '#e97836' : '#94a3b8', color: '#fff', borderRadius: 10, padding: '12px 10px', textAlign: 'center', textDecoration: 'none', fontWeight: 800, pointerEvents: applyUrl ? 'auto' : 'none' }}>Apply<small style={{ display: 'block', fontWeight: 500, fontSize: 11 }}>on official portal</small></a>
           <Link href={mockHref} style={actionStyle}>Mock Test</Link>
           <Link href={pypHref} style={actionStyle}>PYQs</Link>
           <Link href={syllabusHref} style={actionStyle}>Syllabus</Link>
