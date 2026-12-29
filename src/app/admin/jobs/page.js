@@ -4,6 +4,8 @@ import { useEffect, useMemo, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { inputStyle, labelStyle, btnPrimary, btnSecondary, btnEdit, btnDelete, pageTitle, emptyState } from '@/lib/adminStyles'
 
+const FORMAT_STORAGE_KEY = 'studentbrief:admin-jobs:format:v1'
+
 const blankForm = () => ({
   category_id: '', exam_slug: '', title: '', description: '', total_posts: '',
   apply_link: '', important_dates: [{ label: 'Last Date', date: '' }],
@@ -60,6 +62,16 @@ const card = { background: '#fff', border: '1px solid #e2e8f0', borderRadius: 12
 const small = { ...inputStyle, minHeight: 40, padding: '8px 10px', fontSize: '0.82rem' }
 const area = { ...inputStyle, minHeight: 110, resize: 'vertical' }
 
+function clearValuesKeepStructure(current) {
+  return {
+    ...blankForm(),
+    important_dates: (current.important_dates?.length ? current.important_dates : blankForm().important_dates).map((r) => ({ label: r.label || '', date: '' })),
+    fee_criteria: (current.fee_criteria?.length ? current.fee_criteria : blankForm().fee_criteria).map((r) => ({ categories: [...(r.categories || [])], fee: '' })),
+    age_criteria: (current.age_criteria?.length ? current.age_criteria : blankForm().age_criteria).map(() => ({ post_name: '', min_age: '', age_range: '' })),
+    education_qualifications: (current.education_qualifications?.length ? current.education_qualifications : blankForm().education_qualifications).map(() => ({ post_name: '', posts: '', education: '' })),
+  }
+}
+
 export default function AdminJobsPage() {
   const [jobs, setJobs] = useState([])
   const [categories, setCategories] = useState([])
@@ -72,6 +84,8 @@ export default function AdminJobsPage() {
   const [errorMessage, setErrorMessage] = useState('')
   const [editId, setEditId] = useState(null)
   const [form, setForm] = useState(blankForm)
+  const [formatLocked, setFormatLocked] = useState(false)
+  const [formatReady, setFormatReady] = useState(false)
   const availableExams = useMemo(() => exams.filter((e) => e.category_id === form.category_id), [exams, form.category_id])
 
   async function fetchData() {
@@ -84,9 +98,52 @@ export default function AdminJobsPage() {
     if (j.error || c.error || e.error) throw j.error || c.error || e.error
     setJobs(j.data || []); setCategories(c.data || []); setExams(e.data || []); setLoading(false)
   }
-  useEffect(() => { fetchData().catch((e) => { setErrorMessage(e.message); setLoading(false) }) }, [])
+  useEffect(() => {
+    try {
+      const saved = JSON.parse(window.localStorage.getItem(FORMAT_STORAGE_KEY) || 'null')
+      if (saved?.version === 1 && saved?.structure) {
+        const base = blankForm()
+        const s = saved.structure
+        setForm({
+          ...base,
+          important_dates: Array.isArray(s.dateHeadings) && s.dateHeadings.length ? s.dateHeadings.map((label) => ({ label: String(label || ''), date: '' })) : base.important_dates,
+          fee_criteria: Array.isArray(s.feeGroups) && s.feeGroups.length ? s.feeGroups.map((categories) => ({ categories: Array.isArray(categories) ? categories.filter((v) => ['General','OBC','SC','ST','Women'].includes(v)) : [], fee: '' })) : base.fee_criteria,
+          age_criteria: Array.from({ length: Math.max(1, Math.min(100, Number(s.ageRows) || 1)) }, () => ({ post_name: '', min_age: '', age_range: '' })),
+          education_qualifications: Array.from({ length: Math.max(1, Math.min(100, Number(s.qualificationRows) || 1)) }, () => ({ post_name: '', posts: '', education: '' })),
+        })
+        setFormatLocked(saved.locked === true)
+      }
+    } catch { /* ignore unavailable or malformed local template */ }
+    setFormatReady(true)
+    fetchData().catch((e) => { setErrorMessage(e.message); setLoading(false) })
+  }, [])
 
-  function resetForm() { setForm(blankForm()); setEditId(null); setShowForm(false) }
+  function saveFormatLock(nextLocked) {
+    const structure = {
+      dateHeadings: form.important_dates.map((r) => r.label || ''),
+      feeGroups: form.fee_criteria.map((r) => [...(r.categories || [])]),
+      ageRows: form.age_criteria.length,
+      qualificationRows: form.education_qualifications.length,
+    }
+    try { window.localStorage.setItem(FORMAT_STORAGE_KEY, JSON.stringify({ version: 1, locked: nextLocked, structure })) }
+    catch { setErrorMessage('Browser could not save the reusable format. Check local storage permissions.'); return }
+    setFormatLocked(nextLocked)
+    setMessage(nextLocked ? 'Format locked and saved on this device.' : 'Format unlocked. You can edit its structure.')
+    setErrorMessage('')
+  }
+
+  function resetValues() {
+    setForm((current) => clearValuesKeepStructure(current))
+    setEditId(null)
+    setMessage('Values cleared. Headings and row structure preserved.')
+    setErrorMessage('')
+  }
+
+  function resetForm() {
+    setForm((current) => clearValuesKeepStructure(current))
+    setEditId(null)
+    setShowForm(false)
+  }
   function updateRow(key, index, field, value) {
     setForm((p) => ({ ...p, [key]: p[key].map((row, i) => i === index ? { ...row, [field]: value } : row) }))
   }
@@ -202,7 +259,7 @@ export default function AdminJobsPage() {
   const repeatHeader = (title, key, blank) => (
     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginBottom: 12 }}>
       <h3 style={{ margin: 0, color: '#172f68', fontSize: '0.98rem' }}>{title}</h3>
-      <button type="button" onClick={() => setForm((p) => ({ ...p, [key]: [...p[key], blank] }))} style={btnSecondary}>+ Add row</button>
+      <button type="button" onClick={() => setForm((p) => ({ ...p, [key]: [...p[key], blank] }))} disabled={formatLocked} style={{ ...btnSecondary, opacity: formatLocked ? .5 : 1 }}>+ Add row</button>
     </div>
   )
 
@@ -219,7 +276,13 @@ export default function AdminJobsPage() {
     {errorMessage && <p role="alert" style={{ background: '#fff1f2', color: '#9f1239', padding: 10, borderRadius: 8 }}>{errorMessage}</p>}
 
     {showForm && <div style={{ background: '#f8fafc', borderRadius: 14, padding: '1rem', marginBottom: 20 }}>
-      <h2 style={{ color: '#172f68', fontSize: '1.05rem', margin: '0 0 14px' }}>{editId ? 'Edit Job' : 'New Job Update'}</h2>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10, marginBottom: 14 }}>
+        <h2 style={{ color: '#172f68', fontSize: '1.05rem', margin: 0 }}>{editId ? 'Edit Job' : 'New Job Update'}</h2>
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+          <button type="button" onClick={() => saveFormatLock(!formatLocked)} disabled={!formatReady} style={formatLocked ? btnEdit : btnSecondary}>{formatLocked ? 'Unlock Format' : 'Lock Format'}</button>
+          <button type="button" onClick={resetValues} style={btnSecondary}>Reset</button>
+        </div>
+      </div>
       <section style={card}>
         <h3 style={{ marginTop: 0, color: '#172f68' }}>Basic Information</h3>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(220px,1fr))', gap: 12 }}>
@@ -235,18 +298,18 @@ export default function AdminJobsPage() {
       <section style={card}>
         {repeatHeader('Important Dates','important_dates',{ label: '', date: '' })}
         <div style={{ display: 'grid', gap: 9 }}>{form.important_dates.map((r,i) => <div key={i} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(190px,1fr)) auto', gap: 8, alignItems: 'end' }}>
-          <div><label style={labelStyle}>Date Heading</label><input style={small} value={r.label} onChange={(e) => updateRow('important_dates',i,'label',e.target.value)} placeholder="e.g. Tier 1 Exam Date" /></div>
+          <div><label style={labelStyle}>Date Heading</label><input style={small} value={r.label} disabled={formatLocked} onChange={(e) => updateRow('important_dates',i,'label',e.target.value)} placeholder="e.g. Tier 1 Exam Date" /></div>
           <div><label style={labelStyle}>Date</label><input type="date" style={small} value={r.date} onChange={(e) => updateRow('important_dates',i,'date',e.target.value)} /></div>
-          <button type="button" onClick={() => removeRow('important_dates',i)} style={btnDelete}>Remove</button>
+          <button type="button" onClick={() => removeRow('important_dates',i)} disabled={formatLocked} style={{ ...btnDelete, opacity: formatLocked ? .45 : 1 }}>Remove</button>
         </div>)}</div>
       </section>
 
       <section style={card}>
         {repeatHeader('Application Fee','fee_criteria',{ categories: [], fee: '' })}
         <div style={{ display: 'grid', gap: 10 }}>{form.fee_criteria.map((r,i) => <div key={i} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(220px,1fr)) auto', gap: 8, alignItems: 'end' }}>
-          <div><label style={labelStyle}>Categories (select multiple)</label><select multiple value={r.categories} onChange={(e) => updateRow('fee_criteria',i,'categories',Array.from(e.target.selectedOptions, o => o.value))} style={{ ...small, minHeight: 92 }}>{['General','OBC','SC','ST','Women'].map(v => <option key={v} value={v}>{v}</option>)}</select></div>
+          <div><label style={labelStyle}>Categories (select multiple)</label><select multiple value={r.categories} disabled={formatLocked} onChange={(e) => updateRow('fee_criteria',i,'categories',Array.from(e.target.selectedOptions, o => o.value))} style={{ ...small, minHeight: 92 }}>{['General','OBC','SC','ST','Women'].map(v => <option key={v} value={v}>{v}</option>)}</select></div>
           <div><label style={labelStyle}>Fee Amount (₹)</label><input type="number" min="0" style={small} value={r.fee} onChange={(e) => updateRow('fee_criteria',i,'fee',e.target.value)} placeholder="200" /></div>
-          <button type="button" onClick={() => removeRow('fee_criteria',i)} style={btnDelete}>Remove</button>
+          <button type="button" onClick={() => removeRow('fee_criteria',i)} disabled={formatLocked} style={{ ...btnDelete, opacity: formatLocked ? .45 : 1 }}>Remove</button>
         </div>)}</div>
         <div style={{ marginTop: 12 }}>{textarea('Additional Fee Information','fee_note')}</div>
       </section>
@@ -254,12 +317,12 @@ export default function AdminJobsPage() {
       <section style={card}>
         <h3 style={{ marginTop: 0, color: '#172f68' }}>Age Limit</h3>
         {field('Age Limit As On','age_as_on','','date')}
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', margin: '14px 0 10px' }}><strong>Post-wise Age Requirements</strong><button type="button" onClick={() => setForm((p) => ({ ...p, age_criteria: [...p.age_criteria,{ post_name: '', min_age: '', age_range: '' }] }))} style={btnSecondary}>+ Add row</button></div>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', margin: '14px 0 10px' }}><strong>Post-wise Age Requirements</strong><button type="button" onClick={() => setForm((p) => ({ ...p, age_criteria: [...p.age_criteria,{ post_name: '', min_age: '', age_range: '' }] }))} disabled={formatLocked} style={{ ...btnSecondary, opacity: formatLocked ? .5 : 1 }}>+ Add row</button></div>
         {form.age_criteria.map((r,i) => <div key={i} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(160px,1fr)) auto', gap: 8, alignItems: 'end', marginBottom: 9 }}>
           <div><label style={labelStyle}>Post Name</label><input style={small} value={r.post_name} onChange={(e) => updateRow('age_criteria',i,'post_name',e.target.value)} /></div>
           <div><label style={labelStyle}>Minimum Age</label><input style={small} value={r.min_age} onChange={(e) => updateRow('age_criteria',i,'min_age',e.target.value)} placeholder="18 years" /></div>
           <div><label style={labelStyle}>Age Range</label><input style={small} value={r.age_range} onChange={(e) => updateRow('age_criteria',i,'age_range',e.target.value)} placeholder="18-30 years" /></div>
-          <button type="button" onClick={() => removeRow('age_criteria',i)} style={btnDelete}>Remove</button>
+          <button type="button" onClick={() => removeRow('age_criteria',i)} disabled={formatLocked} style={{ ...btnDelete, opacity: formatLocked ? .45 : 1 }}>Remove</button>
         </div>)}
         <div style={{ marginTop: 12 }}>{textarea('Additional Age Information','age_note')}</div>
       </section>
@@ -272,7 +335,7 @@ export default function AdminJobsPage() {
             <div><label style={labelStyle}>Number of Posts</label><input type="number" min="0" style={small} value={r.posts} onChange={(e) => updateRow('education_qualifications',i,'posts',e.target.value)} /></div>
             <div><label style={labelStyle}>Education / Eligibility</label><textarea style={{ ...area, minHeight: 92 }} value={r.education} onChange={(e) => updateRow('education_qualifications',i,'education',e.target.value)} /></div>
           </div>
-          <button type="button" onClick={() => removeRow('education_qualifications',i)} style={{ ...btnDelete, marginTop: 8 }}>Remove row</button>
+          <button type="button" onClick={() => removeRow('education_qualifications',i)} disabled={formatLocked} style={{ ...btnDelete, marginTop: 8, opacity: formatLocked ? .45 : 1 }}>Remove row</button>
         </div>)}
       </section>
 
