@@ -138,6 +138,7 @@ export default function AdminJobsPage() {
   }
 
   function resetValues() {
+    clearRepeatDrafts()
     setForm((current) => clearValuesKeepStructure(current))
     setEditId(null)
     setMessage('Values cleared. Headings and row structure preserved.')
@@ -145,15 +146,27 @@ export default function AdminJobsPage() {
   }
 
   function resetForm() {
+    clearRepeatDrafts()
     setForm((current) => clearValuesKeepStructure(current))
     setEditId(null)
     setShowForm(false)
   }
-  function updateRow(key, index, field, value) {
-    setForm((p) => ({ ...p, [key]: p[key].map((row, i) => i === index ? { ...row, [field]: value } : row) }))
-  }
   function removeRow(key, index) {
     setForm((p) => ({ ...p, [key]: p[key].filter((_, i) => i !== index) }))
+    const editKey = { important_dates: 'dates', fee_criteria: 'fees', age_criteria: 'ages', education_qualifications: 'qualifications' }[key]
+    if (editKey) setEditingRows((p) => {
+      const current = p[editKey]
+      if (current === index) return { ...p, [editKey]: null }
+      if (current !== null && current > index) return { ...p, [editKey]: current - 1 }
+      return p
+    })
+  }
+  function clearRepeatDrafts() {
+    setDateDraft({ label: '', date: '' })
+    setFeeDraft({ categories: ['General', 'OBC'], fee: '' })
+    setAgeDraft({ post_name: '', min_age: '', age_range: '' })
+    setQualificationDraft({ post_name: '', posts: '', education: '' })
+    setEditingRows({ dates: null, fees: null, ages: null, qualifications: null })
   }
 
   function saveRepeatRow(key, draft, setDraft, editKey, blankDraft, isValid) {
@@ -223,6 +236,7 @@ export default function AdminJobsPage() {
   }
 
   function handleEdit(job) {
+    clearRepeatDrafts()
     const sourceDates = job.important_dates?.length ? job.important_dates : [
       ...[['Published Date', job.published_date], ['Last Date', job.last_date], ['Exam Date', job.exam_date], ['Physical Date', job.physical_date], ['Medical Date', job.medical_date]]
         .filter(([, date]) => date).map(([label, date]) => ({ label, date })),
