@@ -489,7 +489,7 @@ export default function AdminJobsPage() {
       .switch-state.is-on { color: #2563eb; }
       .pill-switch { position: relative; display: inline-flex; align-items: center; width: 44px; height: 24px; flex: 0 0 44px; padding: 0; border: 0; border-radius: 9999px; background: #cbd5e1; box-shadow: inset 0 1px 2px rgba(15, 23, 42, .12); cursor: pointer; appearance: none; -webkit-appearance: none; transition: background 200ms ease, box-shadow 200ms ease; }
       .pill-switch.is-on { background: #2563eb; box-shadow: inset 0 1px 2px rgba(30, 64, 175, .18); }
-            .pill-switch-knob { position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(15, 23, 42, .24); pointer-events: none; transform: translateX(0); transition: transform .22s cubic-bezier(.2,.8,.2,1); }
+            .pill-switch-knob { position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(15, 23, 42, .24); pointer-events: none; transform: translateX(0); transition: transform 200ms ease; }
       .pill-switch.is-on .pill-switch-knob { transform: translateX(20px); }
       .pill-switch:focus-visible { outline: 2px solid #0f172a; outline-offset: 3px; }
       .section-help { margin: 0; color: #64748b; font-size: .78rem; line-height: 1.5; }
