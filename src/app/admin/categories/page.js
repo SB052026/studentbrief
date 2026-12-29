@@ -264,7 +264,7 @@ export default function AdminCategoriesPage() {
     const file = event.target.files?.[0]
     event.target.value = ''
     if (!file) return
-    if (!file.name.toLowerCase().endsWith('.csv') || (file.type && file.type !== 'text/csv' && file.type !== 'application/vnd.ms-excel')) {
+    if (!file.name.toLowerCase().endsWith('.csv')) {
       setErrorMessage('Sirf .csv file upload karein.')
       return
     }
