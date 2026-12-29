@@ -451,12 +451,16 @@ export default function AdminJobsPage() {
         {textarea('Required Documents','documents')}
       </section>
       <section className="latest-update-card" style={card}>
-        <div className="section-heading"><h3>Other Optional Details</h3></div>
-        <div className="optional-toggle-grid">
-          {visibilityToggle('Vacancy Details', 'vacancy_details')}
-          {visibilityToggle('Physical Requirements', 'physical_measurements')}
-          {visibilityToggle('Medical Criteria', 'medical_criteria')}
-        </div>
+        {sectionHeader('Vacancy Details', 'vacancy_details')}
+        <p className="section-help">Controls whether saved vacancy details appear on the public update page.</p>
+      </section>
+      <section className="latest-update-card" style={card}>
+        {sectionHeader('Physical Requirements', 'physical_measurements')}
+        <p className="section-help">Controls whether saved physical requirements appear on the public update page.</p>
+      </section>
+      <section className="latest-update-card" style={card}>
+        {sectionHeader('Medical Criteria', 'medical_criteria')}
+        <p className="section-help">Controls whether saved medical criteria appear on the public update page.</p>
       </section>
       <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
         <button onClick={handleSave} disabled={saving} style={{ ...btnPrimary, flex: 1 }}>{saving ? 'Saving…' : editId ? 'Update Latest Update' : 'Save Latest Update'}</button>
@@ -483,8 +487,7 @@ export default function AdminJobsPage() {
       .pill-switch-knob { position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(15, 23, 42, .24); pointer-events: none; transform: translateX(0); transition: transform .22s cubic-bezier(.2,.8,.2,1); }
       .pill-switch input:checked + .pill-switch-knob { transform: translateX(20px); }
       .pill-switch input:focus-visible + .pill-switch-knob { outline: 2px solid #0f172a; outline-offset: 3px; }
-      .optional-toggle-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px 18px; }
-      .optional-toggle-grid .switch-control { justify-content: flex-start; margin-left: 0; }
+      .section-help { margin: 0; color: #64748b; font-size: .78rem; line-height: 1.5; }
       @media (prefers-reduced-motion: reduce) { .pill-switch, .pill-switch-knob, .latest-update-card { transition: none; } }
       @media (max-width: 640px) {
         .latest-update-card { padding: .9rem !important; border-radius: 12px !important; }
@@ -495,7 +498,6 @@ export default function AdminJobsPage() {
         .pill-switch { width: 42px; height: 23px; flex-basis: 42px; }
         .pill-switch-knob { width: 17px; height: 17px; }
         .pill-switch input:checked + .pill-switch-knob { transform: translateX(19px); }
-        .optional-toggle-grid { grid-template-columns: minmax(0, 1fr); gap: 12px; }
         .job-update-card {
           flex-direction: column;
           align-items: stretch;
