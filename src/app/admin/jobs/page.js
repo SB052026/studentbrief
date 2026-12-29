@@ -267,11 +267,11 @@ export default function AdminJobsPage() {
       <section style={card}>
         {repeatHeader('Educational Qualification','education_qualifications',{ post_name: '', posts: '', education: '' })}
         {form.education_qualifications.map((r,i) => <div key={i} style={{ border: '1px solid #e2e8f0', borderRadius: 9, padding: 10, marginBottom: 10 }}>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(180px,1fr))', gap: 8 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(190px,1fr))', gap: 8, alignItems: 'start' }}>
             <div><label style={labelStyle}>Post Name</label><input style={small} value={r.post_name} onChange={(e) => updateRow('education_qualifications',i,'post_name',e.target.value)} /></div>
             <div><label style={labelStyle}>Number of Posts</label><input type="number" min="0" style={small} value={r.posts} onChange={(e) => updateRow('education_qualifications',i,'posts',e.target.value)} /></div>
+            <div><label style={labelStyle}>Education / Eligibility</label><textarea style={{ ...area, minHeight: 92 }} value={r.education} onChange={(e) => updateRow('education_qualifications',i,'education',e.target.value)} /></div>
           </div>
-          <div style={{ marginTop: 8 }}><label style={labelStyle}>Education / Eligibility</label><textarea style={area} value={r.education} onChange={(e) => updateRow('education_qualifications',i,'education',e.target.value)} /></div>
           <button type="button" onClick={() => removeRow('education_qualifications',i)} style={{ ...btnDelete, marginTop: 8 }}>Remove row</button>
         </div>)}
       </section>
