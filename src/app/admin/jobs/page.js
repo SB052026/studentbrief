@@ -107,14 +107,20 @@ export default function AdminJobsPage() {
   const [editingRows, setEditingRows] = useState({ dates: null, fees: null, ages: null, qualifications: null })
   const availableExams = useMemo(() => exams.filter((e) => e.category_id === form.category_id), [exams, form.category_id])
   const switchControl = (label, checked, onChange, stateLabel, ariaLabel) => (
-    <label className="switch-control">
+    <div className="switch-control">
       <span className="switch-label">{label}</span>
-      <span className={'pill-switch' + (checked ? ' is-on' : '')}>
-        <input type="checkbox" role="switch" checked={checked} onChange={(e) => onChange(e.target.checked)} aria-label={ariaLabel || label} />
+      <button
+        type="button"
+        role="switch"
+        aria-checked={checked}
+        aria-label={ariaLabel || label}
+        className={'pill-switch' + (checked ? ' is-on' : '')}
+        onClick={() => onChange(!checked)}
+      >
         <span className="pill-switch-knob" />
-      </span>
+      </button>
       <small className={'switch-state' + (checked ? ' is-on' : '')}>{stateLabel || (checked ? 'ON' : 'OFF')}</small>
-    </label>
+    </div>
   )
   const visibilityToggle = (label, key) => {
     const enabled = form.section_visibility?.[key] !== false
@@ -477,16 +483,15 @@ export default function AdminJobsPage() {
       .latest-update-card:hover { border-color: #cbd5e1 !important; box-shadow: 0 5px 16px rgba(15, 23, 42, .055) !important; }
       .section-heading { display: flex; justify-content: space-between; align-items: center; gap: 14px; width: 100%; margin: 0 0 14px; }
       .section-heading h3 { margin: 0; color: #172f68; font-size: .98rem; line-height: 1.35; font-weight: 700; letter-spacing: -.012em; }
-      .switch-control { display: inline-flex; align-items: center; justify-content: flex-end; gap: 9px; margin-left: auto; min-height: 30px; color: #475569; font-size: .78rem; cursor: pointer; user-select: none; white-space: nowrap; }
+      .switch-control { display: inline-flex; align-items: center; justify-content: flex-end; gap: 9px; margin-left: auto; min-height: 30px; color: #475569; font-size: .78rem; user-select: none; white-space: nowrap; }
       .switch-label { font-weight: 600; }
       .switch-state { min-width: 42px; color: #64748b; font-size: .68rem; font-weight: 800; letter-spacing: .035em; text-align: right; }
       .switch-state.is-on { color: #2563eb; }
-      .pill-switch { position: relative; display: inline-flex; width: 44px; height: 24px; flex: 0 0 44px; border-radius: 999px; background: #a8b2c1; box-shadow: inset 0 1px 2px rgba(15, 23, 42, .12); transition: background .22s ease, box-shadow .22s ease; }
+      .pill-switch { position: relative; display: inline-flex; align-items: center; width: 44px; height: 24px; flex: 0 0 44px; padding: 0; border: 0; border-radius: 9999px; background: #cbd5e1; box-shadow: inset 0 1px 2px rgba(15, 23, 42, .12); cursor: pointer; appearance: none; -webkit-appearance: none; transition: background 200ms ease, box-shadow 200ms ease; }
       .pill-switch.is-on { background: #2563eb; box-shadow: inset 0 1px 2px rgba(30, 64, 175, .18); }
-      .pill-switch input { position: absolute; inset: 0; z-index: 2; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
-      .pill-switch-knob { position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(15, 23, 42, .24); pointer-events: none; transform: translateX(0); transition: transform .22s cubic-bezier(.2,.8,.2,1); }
-      .pill-switch input:checked + .pill-switch-knob { transform: translateX(20px); }
-      .pill-switch input:focus-visible + .pill-switch-knob { outline: 2px solid #0f172a; outline-offset: 3px; }
+            .pill-switch-knob { position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(15, 23, 42, .24); pointer-events: none; transform: translateX(0); transition: transform .22s cubic-bezier(.2,.8,.2,1); }
+      .pill-switch.is-on .pill-switch-knob { transform: translateX(20px); }
+      .pill-switch:focus-visible { outline: 2px solid #0f172a; outline-offset: 3px; }
       .section-help { margin: 0; color: #64748b; font-size: .78rem; line-height: 1.5; }
       @media (prefers-reduced-motion: reduce) { .pill-switch, .pill-switch-knob, .latest-update-card { transition: none; } }
       @media (max-width: 640px) {
@@ -497,7 +502,7 @@ export default function AdminJobsPage() {
         .switch-label { font-size: .72rem; }
         .pill-switch { width: 42px; height: 23px; flex-basis: 42px; }
         .pill-switch-knob { width: 17px; height: 17px; }
-        .pill-switch input:checked + .pill-switch-knob { transform: translateX(19px); }
+        .pill-switch.is-on .pill-switch-knob { transform: translateX(19px); }
         .job-update-card {
           flex-direction: column;
           align-items: stretch;
