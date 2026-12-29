@@ -8,10 +8,10 @@ const FORMAT_STORAGE_KEY = 'studentbrief:admin-jobs:format:v1'
 
 const blankForm = () => ({
   category_id: '', exam_slug: '', title: '', description: '', total_posts: '',
-  apply_link: '', important_dates: [{ label: 'Last Date', date: '' }],
-  fee_criteria: [{ categories: ['General', 'OBC'], fee: '' }], fee_note: '',
-  age_as_on: '', age_criteria: [{ post_name: 'All Posts', min_age: '', age_range: '' }], age_note: '',
-  education_qualifications: [{ post_name: '', posts: '', education: '' }],
+  apply_link: '', important_dates: [],
+  fee_criteria: [], fee_note: '',
+  age_as_on: '', age_criteria: [], age_note: '',
+  education_qualifications: [],
   mode_of_selection: '', how_to_fill_form: '', documents: '',
 })
 
@@ -86,6 +86,11 @@ export default function AdminJobsPage() {
   const [form, setForm] = useState(blankForm)
   const [formatLocked, setFormatLocked] = useState(false)
   const [formatReady, setFormatReady] = useState(false)
+  const [dateDraft, setDateDraft] = useState({ label: '', date: '' })
+  const [feeDraft, setFeeDraft] = useState({ categories: ['General', 'OBC'], fee: '' })
+  const [ageDraft, setAgeDraft] = useState({ post_name: '', min_age: '', age_range: '' })
+  const [qualificationDraft, setQualificationDraft] = useState({ post_name: '', posts: '', education: '' })
+  const [editingRows, setEditingRows] = useState({ dates: null, fees: null, ages: null, qualifications: null })
   const availableExams = useMemo(() => exams.filter((e) => e.category_id === form.category_id), [exams, form.category_id])
 
   async function fetchData() {
@@ -108,8 +113,8 @@ export default function AdminJobsPage() {
           ...base,
           important_dates: Array.isArray(s.dateHeadings) && s.dateHeadings.length ? s.dateHeadings.map((label) => ({ label: String(label || ''), date: '' })) : base.important_dates,
           fee_criteria: Array.isArray(s.feeGroups) && s.feeGroups.length ? s.feeGroups.map((categories) => ({ categories: Array.isArray(categories) ? categories.filter((v) => ['General','OBC','SC','ST','Women'].includes(v)) : [], fee: '' })) : base.fee_criteria,
-          age_criteria: Array.from({ length: Math.max(1, Math.min(100, Number(s.ageRows) || 1)) }, () => ({ post_name: '', min_age: '', age_range: '' })),
-          education_qualifications: Array.from({ length: Math.max(1, Math.min(100, Number(s.qualificationRows) || 1)) }, () => ({ post_name: '', posts: '', education: '' })),
+          age_criteria: Array.from({ length: Math.max(0, Math.min(100, Number(s.ageRows) || 0)) }, () => ({ post_name: '', min_age: '', age_range: '' })),
+          education_qualifications: Array.from({ length: Math.max(0, Math.min(100, Number(s.qualificationRows) || 0)) }, () => ({ post_name: '', posts: '', education: '' })),
         })
         setFormatLocked(saved.locked === true)
       }
@@ -150,6 +155,29 @@ export default function AdminJobsPage() {
   function removeRow(key, index) {
     setForm((p) => ({ ...p, [key]: p[key].filter((_, i) => i !== index) }))
   }
+
+  function saveRepeatRow(key, draft, setDraft, editKey, blankDraft, isValid) {
+    if (!isValid(draft)) return
+    const index = editingRows[editKey]
+    setForm((p) => ({
+      ...p,
+      [key]: index === null ? [...p[key], draft] : p[key].map((row, i) => i === index ? draft : row),
+    }))
+    setDraft(blankDraft())
+    setEditingRows((p) => ({ ...p, [editKey]: null }))
+  }
+  function editRepeatRow(key, index, setDraft, editKey) {
+    setDraft({ ...form[key][index] })
+    setEditingRows((p) => ({ ...p, [editKey]: index }))
+  }
+  function cancelRepeatEdit(setDraft, blankDraft, editKey) {
+    setDraft(blankDraft())
+    setEditingRows((p) => ({ ...p, [editKey]: null }))
+  }
+  const compactList = { display: 'grid', gap: 0, marginTop: 10, borderTop: '1px solid #e2e8f0' }
+  const compactItem = { display: 'grid', gridTemplateColumns: 'minmax(0,1fr) auto', alignItems: 'center', gap: 8, padding: '8px 2px', borderBottom: '1px solid #e2e8f0', minWidth: 0 }
+  const compactActions = { display: 'flex', gap: 6, flexShrink: 0 }
+  const compactButton = { ...btnSecondary, padding: '5px 8px', fontSize: '0.75rem', minHeight: 30 }
   function toPayload(f) {
     if (!f.title.trim() || !f.category_id) throw new Error('Title aur Category required hain.')
     const selectedExam = exams.find((e) => e.slug === f.exam_slug && e.category_id === f.category_id)
@@ -264,12 +292,6 @@ export default function AdminJobsPage() {
   const textarea = (label, key) => (
     <div><label style={labelStyle}>{label}</label><textarea value={form[key]} onChange={(e) => setForm((p) => ({ ...p, [key]: e.target.value }))} style={area} /></div>
   )
-  const repeatHeader = (title, key, blank) => (
-    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginBottom: 12 }}>
-      <h3 style={{ margin: 0, color: '#172f68', fontSize: '0.98rem' }}>{title}</h3>
-      <button type="button" onClick={() => setForm((p) => ({ ...p, [key]: [...p[key], blank] }))} disabled={formatLocked} style={{ ...btnSecondary, opacity: formatLocked ? .5 : 1 }}>+ Add row</button>
-    </div>
-  )
 
   return <div>
     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10, marginBottom: 16 }}>
@@ -304,47 +326,65 @@ export default function AdminJobsPage() {
       </section>
 
       <section style={card}>
-        {repeatHeader('Important Dates','important_dates',{ label: '', date: '' })}
-        <div style={{ display: 'grid', gap: 9 }}>{form.important_dates.map((r,i) => <div key={i} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(190px,1fr)) auto', gap: 8, alignItems: 'end' }}>
-          <div><label style={labelStyle}>Date Heading</label><input style={small} value={r.label} disabled={formatLocked} onChange={(e) => updateRow('important_dates',i,'label',e.target.value)} placeholder="e.g. Tier 1 Exam Date" /></div>
-          <div><label style={labelStyle}>Date</label><input type="date" style={small} value={r.date} onChange={(e) => updateRow('important_dates',i,'date',e.target.value)} /></div>
-          <button type="button" onClick={() => removeRow('important_dates',i)} disabled={formatLocked} style={{ ...btnDelete, opacity: formatLocked ? .45 : 1 }}>Remove</button>
+        <h3 style={{ marginTop: 0, color: '#172f68' }}>Important Dates</h3>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(150px,1fr)) auto', gap: 8, alignItems: 'end' }}>
+          <div><label style={labelStyle}>Date Heading</label><input style={small} value={dateDraft.label} disabled={formatLocked && editingRows.dates !== null} onChange={(e) => setDateDraft((p) => ({ ...p, label: e.target.value }))} placeholder="e.g. Last Date" /></div>
+          <div><label style={labelStyle}>Date</label><input type="date" style={small} value={dateDraft.date} onChange={(e) => setDateDraft((p) => ({ ...p, date: e.target.value }))} /></div>
+          <button type="button" disabled={formatLocked && editingRows.dates === null} onClick={() => saveRepeatRow('important_dates', dateDraft, setDateDraft, 'dates', () => ({ label: '', date: '' }), (r) => Boolean(r.label.trim() && r.date))} style={{ ...btnSecondary, opacity: formatLocked && editingRows.dates === null ? .5 : 1 }}>{editingRows.dates === null ? '+ Add Date' : 'Update Date'}</button>
+          {editingRows.dates !== null && <button type="button" onClick={() => cancelRepeatEdit(setDateDraft, () => ({ label: '', date: '' }), 'dates')} style={compactButton}>Cancel</button>}
+        </div>
+        <div style={compactList}>{form.important_dates.map((r,i) => <div key={i} style={compactItem}>
+          <span style={{ minWidth: 0, overflowWrap: 'anywhere', fontSize: '0.84rem' }}><strong>{r.label || 'Untitled date'}</strong> <span style={{ color: '#64748b' }}>· {r.date || 'Date not set'}</span></span>
+          <span style={compactActions}><button type="button" onClick={() => editRepeatRow('important_dates',i,setDateDraft,'dates')} style={compactButton}>Edit</button><button type="button" onClick={() => removeRow('important_dates',i)} disabled={formatLocked} style={{ ...btnDelete, padding: '5px 8px', fontSize: '0.75rem', minHeight: 30, opacity: formatLocked ? .45 : 1 }}>×</button></span>
         </div>)}</div>
       </section>
 
       <section style={card}>
-        {repeatHeader('Application Fee','fee_criteria',{ categories: [], fee: '' })}
-        <div style={{ display: 'grid', gap: 10 }}>{form.fee_criteria.map((r,i) => <div key={i} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(220px,1fr)) auto', gap: 8, alignItems: 'end' }}>
-          <div><label style={labelStyle}>Categories (select multiple)</label><select multiple value={r.categories} onChange={(e) => updateRow('fee_criteria',i,'categories',Array.from(e.target.selectedOptions, o => o.value))} style={{ ...small, minHeight: 92 }}>{['General','OBC','SC','ST','Women'].map(v => <option key={v} value={v}>{v}</option>)}</select></div>
-          <div><label style={labelStyle}>Fee Amount (₹)</label><input type="number" min="0" style={small} value={r.fee} onChange={(e) => updateRow('fee_criteria',i,'fee',e.target.value)} placeholder="200" /></div>
-          <button type="button" onClick={() => removeRow('fee_criteria',i)} disabled={formatLocked} style={{ ...btnDelete, opacity: formatLocked ? .45 : 1 }}>Remove</button>
+        <h3 style={{ marginTop: 0, color: '#172f68' }}>Application Fee</h3>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(150px,1fr)) auto', gap: 8, alignItems: 'end' }}>
+          <div><label style={labelStyle}>Categories (select multiple)</label><select multiple value={feeDraft.categories} onChange={(e) => setFeeDraft((p) => ({ ...p, categories: Array.from(e.target.selectedOptions, o => o.value) }))} style={{ ...small, height: 76, minHeight: 76 }}>{['General','OBC','SC','ST','Women'].map(v => <option key={v} value={v}>{v}</option>)}</select></div>
+          <div><label style={labelStyle}>Fee Amount (₹)</label><input type="number" min="0" style={small} value={feeDraft.fee} onChange={(e) => setFeeDraft((p) => ({ ...p, fee: e.target.value }))} placeholder="200" /></div>
+          <button type="button" disabled={formatLocked && editingRows.fees === null} onClick={() => saveRepeatRow('fee_criteria', feeDraft, setFeeDraft, 'fees', () => ({ categories: [], fee: '' }), (r) => Boolean(r.categories.length && r.fee !== '' && Number(r.fee) >= 0))} style={{ ...btnSecondary, opacity: formatLocked && editingRows.fees === null ? .5 : 1 }}>{editingRows.fees === null ? '+ Add Fee' : 'Update Fee'}</button>
+          {editingRows.fees !== null && <button type="button" onClick={() => cancelRepeatEdit(setFeeDraft, () => ({ categories: [], fee: '' }), 'fees')} style={compactButton}>Cancel</button>}
+        </div>
+        <div style={compactList}>{form.fee_criteria.map((r,i) => <div key={i} style={compactItem}>
+          <span style={{ minWidth: 0, overflowWrap: 'anywhere', fontSize: '0.84rem' }}><strong>{(r.categories || []).join(', ') || r.category || 'No category'}</strong> <span style={{ color: '#64748b' }}>· ₹{r.fee || '0'}</span></span>
+          <span style={compactActions}><button type="button" onClick={() => editRepeatRow('fee_criteria',i,setFeeDraft,'fees')} style={compactButton}>Edit</button><button type="button" onClick={() => removeRow('fee_criteria',i)} disabled={formatLocked} style={{ ...btnDelete, padding: '5px 8px', fontSize: '0.75rem', minHeight: 30, opacity: formatLocked ? .45 : 1 }}>×</button></span>
         </div>)}</div>
         <div style={{ marginTop: 12 }}>{textarea('Additional Fee Information','fee_note')}</div>
       </section>
 
       <section style={card}>
         <h3 style={{ marginTop: 0, color: '#172f68' }}>Age Limit</h3>
-        {field('Age Limit As On','age_as_on','','date')}
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', margin: '14px 0 10px' }}><strong>Post-wise Age Requirements</strong><button type="button" onClick={() => setForm((p) => ({ ...p, age_criteria: [...p.age_criteria,{ post_name: '', min_age: '', age_range: '' }] }))} disabled={formatLocked} style={{ ...btnSecondary, opacity: formatLocked ? .5 : 1 }}>+ Add row</button></div>
-        {form.age_criteria.map((r,i) => <div key={i} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(160px,1fr)) auto', gap: 8, alignItems: 'end', marginBottom: 9 }}>
-          <div><label style={labelStyle}>Post Name</label><input style={small} value={r.post_name} onChange={(e) => updateRow('age_criteria',i,'post_name',e.target.value)} /></div>
-          <div><label style={labelStyle}>Minimum Age</label><input style={small} value={r.min_age} onChange={(e) => updateRow('age_criteria',i,'min_age',e.target.value)} placeholder="18 years" /></div>
-          <div><label style={labelStyle}>Age Range</label><input style={small} value={r.age_range} onChange={(e) => updateRow('age_criteria',i,'age_range',e.target.value)} placeholder="18-30 years" /></div>
-          <button type="button" onClick={() => removeRow('age_criteria',i)} disabled={formatLocked} style={{ ...btnDelete, opacity: formatLocked ? .45 : 1 }}>Remove</button>
-        </div>)}
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(130px,1fr))', gap: 8, maxWidth: 280 }}>{field('Age Limit As On','age_as_on','','date')}</div>
+        <div style={{ marginTop: 12, fontWeight: 600, fontSize: '0.9rem' }}>Post-wise Age Requirements</div>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(125px,1fr)) auto', gap: 8, alignItems: 'end', marginTop: 8 }}>
+          <div><label style={labelStyle}>Post Name</label><input style={small} value={ageDraft.post_name} onChange={(e) => setAgeDraft((p) => ({ ...p, post_name: e.target.value }))} placeholder="All Posts" /></div>
+          <div><label style={labelStyle}>Minimum Age</label><input style={small} value={ageDraft.min_age} onChange={(e) => setAgeDraft((p) => ({ ...p, min_age: e.target.value }))} placeholder="18 years" /></div>
+          <div><label style={labelStyle}>Age Range</label><input style={small} value={ageDraft.age_range} onChange={(e) => setAgeDraft((p) => ({ ...p, age_range: e.target.value }))} placeholder="18-30 years" /></div>
+          <button type="button" disabled={formatLocked && editingRows.ages === null} onClick={() => saveRepeatRow('age_criteria', ageDraft, setAgeDraft, 'ages', () => ({ post_name: '', min_age: '', age_range: '' }), (r) => Boolean(r.post_name.trim() || r.min_age.trim() || r.age_range.trim()))} style={{ ...btnSecondary, opacity: formatLocked && editingRows.ages === null ? .5 : 1 }}>{editingRows.ages === null ? '+ Add Age' : 'Update Age'}</button>
+          {editingRows.ages !== null && <button type="button" onClick={() => cancelRepeatEdit(setAgeDraft, () => ({ post_name: '', min_age: '', age_range: '' }), 'ages')} style={compactButton}>Cancel</button>}
+        </div>
+        <div style={compactList}>{form.age_criteria.map((r,i) => <div key={i} style={compactItem}>
+          <span style={{ minWidth: 0, overflowWrap: 'anywhere', fontSize: '0.84rem' }}><strong>{r.post_name || 'All Posts'}</strong> <span style={{ color: '#64748b' }}>· {r.min_age || 'Min age not set'} · {r.age_range || 'Range not set'}</span></span>
+          <span style={compactActions}><button type="button" onClick={() => editRepeatRow('age_criteria',i,setAgeDraft,'ages')} style={compactButton}>Edit</button><button type="button" onClick={() => removeRow('age_criteria',i)} disabled={formatLocked} style={{ ...btnDelete, padding: '5px 8px', fontSize: '0.75rem', minHeight: 30, opacity: formatLocked ? .45 : 1 }}>×</button></span>
+        </div>)}</div>
         <div style={{ marginTop: 12 }}>{textarea('Additional Age Information','age_note')}</div>
       </section>
 
       <section style={card}>
-        {repeatHeader('Educational Qualification','education_qualifications',{ post_name: '', posts: '', education: '' })}
-        {form.education_qualifications.map((r,i) => <div key={i} style={{ border: '1px solid #e2e8f0', borderRadius: 9, padding: 10, marginBottom: 10 }}>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(190px,1fr))', gap: 8, alignItems: 'start' }}>
-            <div><label style={labelStyle}>Post Name</label><input style={small} value={r.post_name} onChange={(e) => updateRow('education_qualifications',i,'post_name',e.target.value)} /></div>
-            <div><label style={labelStyle}>Number of Posts</label><input type="number" min="0" style={small} value={r.posts} onChange={(e) => updateRow('education_qualifications',i,'posts',e.target.value)} /></div>
-            <div><label style={labelStyle}>Education / Eligibility</label><textarea style={{ ...area, minHeight: 92 }} value={r.education} onChange={(e) => updateRow('education_qualifications',i,'education',e.target.value)} /></div>
-          </div>
-          <button type="button" onClick={() => removeRow('education_qualifications',i)} disabled={formatLocked} style={{ ...btnDelete, marginTop: 8, opacity: formatLocked ? .45 : 1 }}>Remove row</button>
-        </div>)}
+        <h3 style={{ marginTop: 0, color: '#172f68' }}>Educational Qualification</h3>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(130px,1fr))', gap: 8, alignItems: 'end' }}>
+          <div><label style={labelStyle}>Post Name</label><input style={small} value={qualificationDraft.post_name} onChange={(e) => setQualificationDraft((p) => ({ ...p, post_name: e.target.value }))} placeholder="Post name" /></div>
+          <div><label style={labelStyle}>Number of Posts</label><input type="number" min="0" style={small} value={qualificationDraft.posts} onChange={(e) => setQualificationDraft((p) => ({ ...p, posts: e.target.value }))} placeholder="e.g. 100" /></div>
+          <div><label style={labelStyle}>Education / Eligibility</label><input style={small} value={qualificationDraft.education} onChange={(e) => setQualificationDraft((p) => ({ ...p, education: e.target.value }))} placeholder="Qualification" /></div>
+          <button type="button" disabled={formatLocked && editingRows.qualifications === null} onClick={() => saveRepeatRow('education_qualifications', qualificationDraft, setQualificationDraft, 'qualifications', () => ({ post_name: '', posts: '', education: '' }), (r) => Boolean(r.post_name.trim() || r.posts !== '' || r.education.trim()))} style={{ ...btnSecondary, opacity: formatLocked && editingRows.qualifications === null ? .5 : 1 }}>{editingRows.qualifications === null ? '+ Add Qualification' : 'Update Qualification'}</button>
+          {editingRows.qualifications !== null && <button type="button" onClick={() => cancelRepeatEdit(setQualificationDraft, () => ({ post_name: '', posts: '', education: '' }), 'qualifications')} style={compactButton}>Cancel</button>}
+        </div>
+        <div style={compactList}>{form.education_qualifications.map((r,i) => <div key={i} style={compactItem}>
+          <span style={{ minWidth: 0, overflowWrap: 'anywhere', fontSize: '0.84rem' }}><strong>{r.post_name || 'Qualification'}</strong> <span style={{ color: '#64748b' }}>· {r.posts || 'Posts not set'} · {r.education || 'Eligibility not set'}</span></span>
+          <span style={compactActions}><button type="button" onClick={() => editRepeatRow('education_qualifications',i,setQualificationDraft,'qualifications')} style={compactButton}>Edit</button><button type="button" onClick={() => removeRow('education_qualifications',i)} disabled={formatLocked} style={{ ...btnDelete, padding: '5px 8px', fontSize: '0.75rem', minHeight: 30, opacity: formatLocked ? .45 : 1 }}>×</button></span>
+        </div>)}</div>
       </section>
 
       <section style={card}>
