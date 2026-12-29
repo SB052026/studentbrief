@@ -116,6 +116,14 @@ export default function AdminJobsPage() {
     }
   }
 
+  async function handleDelete(id) {
+    if (!confirm('Delete this job update?')) return
+    const { error } = await createClient().from('jobs').delete().eq('id', id)
+    if (error) return setErrorMessage(error.message)
+    await fetchData()
+    setMessage('Job deleted.')
+  }
+
   async function handleSave() {
     setSaving(true); setErrorMessage(''); setMessage('')
     try {
@@ -218,9 +226,9 @@ export default function AdminJobsPage() {
           <div><label style={labelStyle}>Category *</label><select value={form.category_id} onChange={(e) => setForm((p) => ({ ...p, category_id: e.target.value, exam_slug: '' }))} style={inputStyle}><option value="">Select Category</option>{categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></div>
           <div><label style={labelStyle}>Exam</label><select value={form.exam_slug} disabled={!form.category_id} onChange={(e) => setForm((p) => ({ ...p, exam_slug: e.target.value }))} style={inputStyle}><option value="">Select Exam</option>{availableExams.map((e) => <option key={e.id} value={e.slug}>{e.name}</option>)}</select></div>
           {field('Job Title *','title','Enter job title')}
-          {field('Total Posts','total_posts','e.g. 250','number')}
         </div>
         <div style={{ marginTop: 12 }}>{textarea('Job Description','description')}</div>
+        <div style={{ ...card, margin: '12px 0 0', padding: 12, maxWidth: 260 }}><label style={labelStyle}>Total Posts</label><input type="number" min="0" value={form.total_posts} onChange={(e) => setForm((p) => ({ ...p, total_posts: e.target.value }))} style={small} placeholder="e.g. 250" /></div>
         <div style={{ marginTop: 12 }}>{field('Official Apply URL','apply_link','https://official-portal.gov.in/apply','url')}</div>
       </section>
 
