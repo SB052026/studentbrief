@@ -45,14 +45,15 @@ const slugify = (value) => String(value || '')
   .replace(/^-|-$/g, '')
 
 async function uniqueSlug(supabase, table, value) {
-  const base = slugify(value) || (table === 'job_categories' ? 'category' : 'exam')
+  const rawBase = slugify(value) || (table === 'job_categories' ? 'category' : 'exam')
+  const base = table === 'exam_catalog' ? rawBase.replace(/-/g, '_') : rawBase
   let candidate = base
   let suffix = 2
   while (true) {
     const { data, error } = await supabase.from(table).select('id').eq('slug', candidate).limit(1)
     if (error) throw error
     if (!data?.length) return candidate
-    candidate = `${base}-${suffix++}`
+    candidate = `${base}${table === 'exam_catalog' ? '_' : '-'}${suffix++}`
   }
 }
 
