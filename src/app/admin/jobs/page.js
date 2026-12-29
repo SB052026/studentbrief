@@ -315,7 +315,7 @@ export default function AdminJobsPage() {
       <section style={card}>
         {repeatHeader('Application Fee','fee_criteria',{ categories: [], fee: '' })}
         <div style={{ display: 'grid', gap: 10 }}>{form.fee_criteria.map((r,i) => <div key={i} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(220px,1fr)) auto', gap: 8, alignItems: 'end' }}>
-          <div><label style={labelStyle}>Categories (select multiple)</label><select multiple value={r.categories} disabled={formatLocked} onChange={(e) => updateRow('fee_criteria',i,'categories',Array.from(e.target.selectedOptions, o => o.value))} style={{ ...small, minHeight: 92 }}>{['General','OBC','SC','ST','Women'].map(v => <option key={v} value={v}>{v}</option>)}</select></div>
+          <div><label style={labelStyle}>Categories (select multiple)</label><select multiple value={r.categories} onChange={(e) => updateRow('fee_criteria',i,'categories',Array.from(e.target.selectedOptions, o => o.value))} style={{ ...small, minHeight: 92 }}>{['General','OBC','SC','ST','Women'].map(v => <option key={v} value={v}>{v}</option>)}</select></div>
           <div><label style={labelStyle}>Fee Amount (₹)</label><input type="number" min="0" style={small} value={r.fee} onChange={(e) => updateRow('fee_criteria',i,'fee',e.target.value)} placeholder="200" /></div>
           <button type="button" onClick={() => removeRow('fee_criteria',i)} disabled={formatLocked} style={{ ...btnDelete, opacity: formatLocked ? .45 : 1 }}>Remove</button>
         </div>)}</div>
@@ -359,9 +359,33 @@ export default function AdminJobsPage() {
       </div>
     </div>}
 
-    {loading ? <div style={emptyState}>Loading...</div> : jobs.length ? <div style={{ display: 'grid', gap: 10 }}>{jobs.map((job) => <div key={job.id} style={{ background: '#fff', padding: 14, borderRadius: 12, display: 'flex', justifyContent: 'space-between', gap: 12, alignItems: 'center' }}>
+    {loading ? <div style={emptyState}>Loading...</div> : jobs.length ? <div style={{ display: 'grid', gap: 10 }}>{jobs.map((job) => <div key={job.id} className="job-update-card" style={{ background: '#fff', padding: 14, borderRadius: 12, display: 'flex', justifyContent: 'space-between', gap: 12, alignItems: 'center' }}>
       <div><strong>{job.title}</strong><div style={{ fontSize: 12, color: '#64748b' }}>{job.job_categories?.name} {job.exam_slug ? ' · ' + job.exam_slug : ''}</div></div>
-      <div style={{ display: 'flex', gap: 8 }}><button onClick={() => handleEdit(job)} style={btnEdit}>Edit</button><button onClick={() => handleDelete(job.id)} style={btnDelete}>Delete</button></div>
+      <div className="job-update-card-actions" style={{ display: 'flex', gap: 8 }}><button onClick={() => handleEdit(job)} style={btnEdit}>Edit</button><button onClick={() => handleDelete(job.id)} style={btnDelete}>Delete</button></div>
     </div>)}</div> : <div style={emptyState}>Koi job nahi</div>}
+    <style jsx>{`
+      @media (max-width: 640px) {
+        .job-update-card {
+          flex-direction: column;
+          align-items: stretch;
+          min-width: 0;
+        }
+        .job-update-card > div:first-child {
+          min-width: 0;
+          overflow-wrap: anywhere;
+        }
+        .job-update-card-actions {
+          display: grid !important;
+          grid-template-columns: minmax(0, 1fr);
+          gap: 8px;
+          width: 100%;
+        }
+        .job-update-card-actions button {
+          width: 100%;
+          min-width: 0;
+          box-sizing: border-box;
+        }
+      }
+    `}</style>
   </div>
 }
