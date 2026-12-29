@@ -107,26 +107,26 @@ export default function AdminJobsPage() {
   const [editingRows, setEditingRows] = useState({ dates: null, fees: null, ages: null, qualifications: null })
   const availableExams = useMemo(() => exams.filter((e) => e.category_id === form.category_id), [exams, form.category_id])
   const switchControl = (label, checked, onChange, stateLabel, ariaLabel) => (
-    <div className="switch-control">
-      <span className="switch-label">{label}</span>
+    <div style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'flex-end', gap: 9, marginLeft: 'auto', minHeight: 30, flexShrink: 0, color: '#475569', fontSize: '.78rem', whiteSpace: 'nowrap' }}>
+      <span style={{ fontWeight: 600 }}>{label}</span>
       <button
         type="button"
         role="switch"
         aria-checked={checked}
         aria-label={ariaLabel || label}
-        className={'pill-switch' + (checked ? ' is-on' : '')}
         onClick={() => onChange(!checked)}
+        style={{ width: 44, height: 24, boxSizing: 'border-box', borderRadius: 9999, padding: 3, backgroundColor: checked ? '#2563eb' : '#cbd5e1', display: 'inline-flex', alignItems: 'center', justifyContent: 'flex-start', flexShrink: 0, cursor: 'pointer', border: 'none', appearance: 'none', WebkitAppearance: 'none', transition: 'background-color 200ms ease', outlineOffset: 3 }}
       >
-        <span className="pill-switch-knob" />
+        <span style={{ width: 18, height: 18, flex: '0 0 18px', borderRadius: '50%', backgroundColor: '#ffffff', display: 'block', transform: checked ? 'translateX(20px)' : 'translateX(0px)', transition: 'transform 200ms ease', boxShadow: '0 1px 3px rgba(0,0,0,0.2)', pointerEvents: 'none' }} />
       </button>
-      <small className={'switch-state' + (checked ? ' is-on' : '')}>{stateLabel || (checked ? 'ON' : 'OFF')}</small>
+      <small style={{ minWidth: 42, color: checked ? '#2563eb' : '#64748b', fontSize: '.68rem', fontWeight: 800, letterSpacing: '.035em', textAlign: 'right' }}>{stateLabel || (checked ? 'ON' : 'OFF')}</small>
     </div>
   )
   const visibilityToggle = (label, key) => {
     const enabled = form.section_visibility?.[key] !== false
     return switchControl(label, enabled, (checked) => setForm((p) => ({ ...p, section_visibility: { ...SECTION_VISIBILITY_DEFAULTS, ...p.section_visibility, [key]: checked } })), enabled ? 'ON' : 'OFF', 'Show ' + label + ' on public page')
   }
-  const sectionHeader = (title, key) => <div className="section-heading"><h3>{title}</h3>{visibilityToggle('Show on public page', key)}</div>
+  const sectionHeader = (title, key) => <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 14, width: '100%', margin: '0 0 14px', minWidth: 0 }}><h3 style={{ margin: 0, color: '#172f68', fontSize: '.98rem', lineHeight: 1.35, fontWeight: 700, letterSpacing: '-.012em', minWidth: 0 }}>{title}</h3>{visibilityToggle('Show on public page', key)}</div>
 
   async function fetchData() {
     const supabase = createClient()
@@ -481,28 +481,9 @@ export default function AdminJobsPage() {
     <style jsx>{`
       .latest-update-card { transition: border-color .18s ease, box-shadow .18s ease; }
       .latest-update-card:hover { border-color: #cbd5e1 !important; box-shadow: 0 5px 16px rgba(15, 23, 42, .055) !important; }
-      .section-heading { display: flex; justify-content: space-between; align-items: center; gap: 14px; width: 100%; margin: 0 0 14px; }
-      .section-heading h3 { margin: 0; color: #172f68; font-size: .98rem; line-height: 1.35; font-weight: 700; letter-spacing: -.012em; }
-      .switch-control { display: inline-flex; align-items: center; justify-content: flex-end; gap: 9px; margin-left: auto; min-height: 30px; color: #475569; font-size: .78rem; user-select: none; white-space: nowrap; }
-      .switch-label { font-weight: 600; }
-      .switch-state { min-width: 42px; color: #64748b; font-size: .68rem; font-weight: 800; letter-spacing: .035em; text-align: right; }
-      .switch-state.is-on { color: #2563eb; }
-      .pill-switch { position: relative; display: inline-flex; align-items: center; width: 44px; height: 24px; flex: 0 0 44px; padding: 0; border: 0; border-radius: 9999px; background: #cbd5e1; box-shadow: inset 0 1px 2px rgba(15, 23, 42, .12); cursor: pointer; appearance: none; -webkit-appearance: none; transition: background 200ms ease, box-shadow 200ms ease; }
-      .pill-switch.is-on { background: #2563eb; box-shadow: inset 0 1px 2px rgba(30, 64, 175, .18); }
-            .pill-switch-knob { position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(15, 23, 42, .24); pointer-events: none; transform: translateX(0); transition: transform 200ms ease; }
-      .pill-switch.is-on .pill-switch-knob { transform: translateX(20px); }
-      .pill-switch:focus-visible { outline: 2px solid #0f172a; outline-offset: 3px; }
       .section-help { margin: 0; color: #64748b; font-size: .78rem; line-height: 1.5; }
-      @media (prefers-reduced-motion: reduce) { .pill-switch, .pill-switch-knob, .latest-update-card { transition: none; } }
       @media (max-width: 640px) {
         .latest-update-card { padding: .9rem !important; border-radius: 12px !important; }
-        .section-heading { align-items: center; gap: 8px; }
-        .section-heading h3 { flex: 1 1 110px; }
-        .section-heading .switch-control { flex: 0 0 auto; margin-left: auto; gap: 7px; }
-        .switch-label { font-size: .72rem; }
-        .pill-switch { width: 42px; height: 23px; flex-basis: 42px; }
-        .pill-switch-knob { width: 17px; height: 17px; }
-        .pill-switch.is-on .pill-switch-knob { transform: translateX(19px); }
         .job-update-card {
           flex-direction: column;
           align-items: stretch;
