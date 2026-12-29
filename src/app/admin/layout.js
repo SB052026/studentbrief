@@ -7,7 +7,7 @@ import { usePathname } from 'next/navigation'
 const links = [
   { href: '/sb-control-7f3c9a2e/panel', label: ' Dashboard' },
   { href: '/sb-control-7f3c9a2e/panel/categories', label: ' Categories' },
-  { href: '/sb-control-7f3c9a2e/panel/jobs', label: ' Jobs' },
+  { href: '/sb-control-7f3c9a2e/panel/jobs', label: ' Latest Updates' },
   { href: '/sb-control-7f3c9a2e/panel/results', label: ' Results' },
   { href: '/sb-control-7f3c9a2e/panel/answerkeys', label: ' Answer Keys' },
   { href: '/sb-control-7f3c9a2e/panel/admitcards', label: ' Admit Cards' },

@@ -63,7 +63,7 @@ const csvHeaders = [
   'age_note','education_qualifications_json','mode_of_selection','how_to_fill_form','documents','section_visibility_json'
 ]
 const sampleCsv = csvHeaders.join(',') + '\n' +
-  '"SSC","CGL Combined Graduate Level","job","Sample Job","Full job description",100,"https://example.gov.in/apply",' +
+  '"SSC","CGL Combined Graduate Level","job","Sample Update","Full job description",100,"https://example.gov.in/apply",' +
   '"[{""label"":""First Date"",""date"":""2026-01-10""},{""label"":""Last Date"",""date"":""2026-02-10""}]",' +
   '"[{""categories"":[""General"",""OBC""],""fee"":""200""}]",' +
   '"Fee exemptions as per official notice","2026-01-01",' +
@@ -269,7 +269,7 @@ export default function AdminJobsPage() {
         : await supabase.from('jobs').insert(payload)
       if (result.error) throw result.error
       await fetchData(); resetForm(); setMessage('Latest update successfully saved.')
-    } catch (e) { setErrorMessage(e.message || 'Job save nahi hui.') }
+    } catch (e) { setErrorMessage(e.message || 'Update save nahi hui.') }
     finally { setSaving(false) }
   }
 
@@ -353,7 +353,7 @@ export default function AdminJobsPage() {
     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10, marginBottom: 16 }}>
       <h1 style={pageTitle}>Latest Updates</h1>
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-        <a href={'data:text/csv;charset=utf-8,' + encodeURIComponent(sampleCsv)} download="job-update-sample.csv" style={{ ...btnSecondary, textDecoration: 'none' }}>Download CSV Template</a>
+        <a href={'data:text/csv;charset=utf-8,' + encodeURIComponent(sampleCsv)} download="latest-updates-template.csv" style={{ ...btnSecondary, textDecoration: 'none' }}>Download CSV Template</a>
         <label style={{ ...btnEdit, cursor: uploading ? 'wait' : 'pointer', opacity: uploading ? .6 : 1 }}>{uploading ? 'Importing…' : 'Upload CSV'}<input type="file" accept=".csv" disabled={uploading} onChange={handleCsvUpload} style={{ display: 'none' }} /></label>
         <button onClick={() => { resetForm(); setShowForm(true) }} style={btnPrimary}>+ New Update</button>
       </div>
@@ -377,7 +377,7 @@ export default function AdminJobsPage() {
           <div><label style={labelStyle}>Exam</label><select value={form.exam_slug} disabled={!form.category_id} onChange={(e) => setForm((p) => ({ ...p, exam_slug: e.target.value }))} style={inputStyle}><option value="">Select Exam</option>{availableExams.map((e) => <option key={e.id} value={e.slug}>{e.name}</option>)}</select></div>
           {field('Update Title *','title','Enter update title')}
         </div>
-        <div style={{ marginTop: 12 }}>{textarea('Job Description','description')}</div>
+        <div style={{ marginTop: 12 }}>{textarea('Description','description')}</div>
         <div style={{ ...card, margin: '12px 0 0', padding: 12, maxWidth: 260 }}><label style={labelStyle}>Total Posts</label><input type="number" min="0" value={form.total_posts} onChange={(e) => setForm((p) => ({ ...p, total_posts: e.target.value }))} style={small} placeholder="e.g. 250" /></div>
         <div style={{ marginTop: 12 }}>{field(form.update_type === 'job' ? 'Official Apply URL' : 'Official View & Download URL','apply_link','https://official-portal.gov.in','url')}</div>
       </section>
@@ -477,7 +477,7 @@ export default function AdminJobsPage() {
     {loading ? <div style={emptyState}>Loading...</div> : jobs.length ? <div style={{ display: 'grid', gap: 10 }}>{jobs.map((job) => <div key={job.id} className="job-update-card" style={{ background: '#fff', padding: 14, borderRadius: 12, display: 'flex', justifyContent: 'space-between', gap: 12, alignItems: 'center' }}>
       <div><strong>{job.title}</strong><div style={{ fontSize: 12, color: '#64748b' }}>{job.update_type === 'admit_card' ? 'Admit Card' : job.update_type === 'answer_key' ? 'Answer Key' : (job.update_type || 'job').replace(/^./, (v) => v.toUpperCase())} · {job.job_categories?.name} {job.exam_slug ? ' · ' + job.exam_slug : ''}</div></div>
       <div className="job-update-card-actions" style={{ display: 'flex', gap: 8 }}><button onClick={() => handleEdit(job)} style={btnEdit}>Edit</button><button onClick={() => handleDelete(job.id)} style={btnDelete}>Delete</button></div>
-    </div>)}</div> : <div style={emptyState}>Koi job nahi</div>}
+    </div>)}</div> : <div style={emptyState}>No updates yet</div>}
     <style jsx>{`
       .latest-update-card { transition: border-color .18s ease, box-shadow .18s ease; }
       .latest-update-card:hover { border-color: #cbd5e1 !important; box-shadow: 0 5px 16px rgba(15, 23, 42, .055) !important; }

@@ -23,9 +23,6 @@ export default function AdminDashboard() {
       try {
         const queries = await Promise.all([
           supabase.from('jobs').select('*', { count: 'exact', head: true }).abortSignal(controller.signal),
-          supabase.from('results').select('*', { count: 'exact', head: true }).abortSignal(controller.signal),
-          supabase.from('answerkeys').select('*', { count: 'exact', head: true }).abortSignal(controller.signal),
-          supabase.from('admitcards').select('*', { count: 'exact', head: true }).abortSignal(controller.signal),
           supabase.from('mock_tests').select('*', { count: 'exact', head: true }).abortSignal(controller.signal),
           supabase.from('pyp').select('*', { count: 'exact', head: true }).abortSignal(controller.signal),
           supabase.from('guest_mock_questions').select('*', { count: 'exact', head: true }).abortSignal(controller.signal),
@@ -33,17 +30,14 @@ export default function AdminDashboard() {
         ])
         if (!active) return
 
-        const labels = ['Jobs', 'Results', 'Answer Keys', 'Admit Cards', 'Mock Tests', 'PYP Papers', 'Questions', 'Students']
+        const labels = ['Latest Updates', 'Mock Tests', 'PYP Papers', 'Questions', 'Students']
         const failures = queries.flatMap((result, index) => result.error ? [`${labels[index]}: ${result.error.message}`] : [])
         setStats({
           jobs: queries[0].count ?? 0,
-          results: queries[1].count ?? 0,
-          answerkeys: queries[2].count ?? 0,
-          admitcards: queries[3].count ?? 0,
-          mockTests: queries[4].count ?? 0,
-          pyp: queries[5].count ?? 0,
-          questions: queries[6].count ?? 0,
-          students: queries[7].count ?? 0,
+          mockTests: queries[1].count ?? 0,
+          pyp: queries[2].count ?? 0,
+          questions: queries[3].count ?? 0,
+          students: queries[4].count ?? 0,
         })
         setLoadError(failures.length ? failures.join(' | ') : '')
       } catch (error) {
@@ -119,10 +113,7 @@ export default function AdminDashboard() {
   }, [])
 
   const cards = [
-    { label: 'Jobs', value: stats.jobs, icon: '', color: '#dbeafe', text: '#1e40af', href: '/admin/jobs' },
-    { label: 'Results', value: stats.results, icon: '', color: '#dcfce7', text: '#166534', href: '/admin/results' },
-    { label: 'Answer Keys', value: stats.answerkeys, icon: '', color: '#fce7f3', text: '#9d174d', href: '/admin/answerkeys' },
-    { label: 'Admit Cards', value: stats.admitcards, icon: '', color: '#fef3c7', text: '#92400e', href: '/admin/admitcards' },
+    { label: 'Latest Updates', value: stats.jobs, icon: '', color: '#dbeafe', text: '#1e40af', href: '/admin/jobs' },
     { label: 'Mock Tests', value: stats.mockTests, icon: '', color: '#ede9fe', text: '#5b21b6', href: '/admin/mock-test' },
     { label: 'PYP Papers', value: stats.pyp, icon: '', color: '#cffafe', text: '#0e7490', href: '/admin/pyp' },
     { label: 'Questions', value: stats.questions, icon: '', color: '#fce7f3', text: '#be185d', href: '/admin/mock-test' },
@@ -164,10 +155,7 @@ export default function AdminDashboard() {
         <h2 style={{ fontWeight: 800, color: '#1a3c8f', fontSize: '0.9rem', marginBottom: '1rem' }}> Quick Actions</h2>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '0.75rem' }}>
           {[
-            { href: '/admin/jobs', label: 'New Jobs', bg: '#1a3c8f' },
-            { href: '/admin/results', label: 'New Result', bg: '#16a34a' },
-            { href: '/admin/admitcards', label: 'New Admit Card', bg: '#0e7490' },
-            { href: '/admin/answerkeys', label: 'New Answer Key', bg: '#7c3aed' },
+            { href: '/admin/jobs', label: 'New Latest Update', bg: '#1a3c8f' },
             { href: '/admin/settings', label: 'Settings', bg: '#f97316', fullWidth: true },
           ].map(btn => (
             <Link key={btn.href} href={btn.href} style={{ display: 'block', gridColumn: btn.fullWidth ? '1 / -1' : 'auto', textAlign: 'center', background: btn.bg, color: 'white', padding: '10px', borderRadius: '10px', fontWeight: 700, fontSize: '0.82rem', textDecoration: 'none' }}>{btn.label}</Link>
