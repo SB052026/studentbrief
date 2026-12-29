@@ -342,7 +342,7 @@ export default function AdminJobsPage() {
       <section style={card}>
         <h3 style={{ marginTop: 0, color: '#172f68' }}>Important Dates</h3>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(150px,1fr)) auto', gap: 8, alignItems: 'end' }}>
-          <div><label style={labelStyle}>Date Heading</label><input style={small} value={dateDraft.label} disabled={formatLocked && editingRows.dates !== null} onChange={(e) => setDateDraft((p) => ({ ...p, label: e.target.value }))} placeholder="e.g. Last Date" /></div>
+          <div><label style={labelStyle}>Date Heading</label><input style={small} value={dateDraft.label} disabled={formatLocked} onChange={(e) => setDateDraft((p) => ({ ...p, label: e.target.value }))} placeholder="e.g. Last Date" /></div>
           <div><label style={labelStyle}>Date</label><input type="date" style={small} value={dateDraft.date} onChange={(e) => setDateDraft((p) => ({ ...p, date: e.target.value }))} /></div>
           <button type="button" disabled={formatLocked && editingRows.dates === null} onClick={() => saveRepeatRow('important_dates', dateDraft, setDateDraft, 'dates', () => ({ label: '', date: '' }), (r) => Boolean(r.label.trim() && r.date))} style={{ ...btnSecondary, opacity: formatLocked && editingRows.dates === null ? .5 : 1 }}>{editingRows.dates === null ? '+ Add Date' : 'Update Date'}</button>
           {editingRows.dates !== null && <button type="button" onClick={() => cancelRepeatEdit(setDateDraft, () => ({ label: '', date: '' }), 'dates')} style={compactButton}>Cancel</button>}
