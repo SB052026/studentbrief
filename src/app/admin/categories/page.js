@@ -112,46 +112,95 @@ export default function AdminCategoriesPage() {
     await supabase.from('job_categories').delete().eq('id', created.jobId)
   }
 
-  async function createCategoryRecord(supabase, name) {
-    const created = {}
+  async function createCategoriesBatch(supabase, names) {
+    const { data: existing, error: existingError } = await supabase
+      .from('job_categories').select('name, slug')
+    if (existingError) throw existingError
+
+    const knownNames = new Set((existing || []).map((item) => item.name.trim().toLocaleLowerCase()))
+    const usedSlugs = new Set((existing || []).map((item) => item.slug).filter(Boolean))
+    const uniqueNames = []
+    for (const rawName of names) {
+      const name = String(rawName || '').trim()
+      const normalized = name.toLocaleLowerCase()
+      if (name.length < 2 || name.length > 100 || knownNames.has(normalized)) continue
+      knownNames.add(normalized)
+      uniqueNames.push(name)
+    }
+    if (!uniqueNames.length) return { added: 0, skipped: names.length }
+
+    const rows = uniqueNames.map((name) => {
+      const base = slugify(name) || 'category'
+      let slug = base
+      let suffix = 2
+      while (usedSlugs.has(slug)) slug = `${base}-${suffix++}`
+      usedSlugs.add(slug)
+      return { name, slug }
+    })
+    const created = { jobIds: [], resultIds: [], admitcardIds: [], answerkeyIds: [], mockIds: [] }
     try {
-      const slug = await uniqueSlug(supabase, 'job_categories', name)
-      const { data: jobCategory, error: jobError } = await supabase.from('job_categories')
-        .insert({ name, slug }).select('id').single()
-      if (jobError) throw jobError
-      created.jobId = jobCategory.id
+      const { data: jobs, error: jobsError } = await supabase.from('job_categories')
+        .insert(rows).select('id, slug')
+      if (jobsError) throw jobsError
+      created.jobIds = (jobs || []).map((item) => item.id)
+      const jobIdsBySlug = new Map((jobs || []).map((item) => [item.slug, item.id]))
 
-      const mirrorSpecs = [
-        { key: 'resultId', table: 'result_categories' },
-        { key: 'admitcardId', table: 'admitcard_categories' },
-        { key: 'answerkeyId', table: 'answerkey_categories' },
-      ]
-      for (const spec of mirrorSpecs) {
-        const { data, error } = await supabase.from(spec.table)
-          .insert({ name, slug }).select('id').single()
-        if (error) throw error
-        created[spec.key] = data.id
-      }
+      const [resultInsert, admitInsert, answerInsert] = await Promise.all([
+        supabase.from('result_categories').insert(rows).select('id, slug'),
+        supabase.from('admitcard_categories').insert(rows).select('id, slug'),
+        supabase.from('answerkey_categories').insert(rows).select('id, slug'),
+      ])
+      if (resultInsert.error) throw resultInsert.error
+      if (admitInsert.error) throw admitInsert.error
+      if (answerInsert.error) throw answerInsert.error
+      created.resultIds = (resultInsert.data || []).map((item) => item.id)
+      created.admitcardIds = (admitInsert.data || []).map((item) => item.id)
+      created.answerkeyIds = (answerInsert.data || []).map((item) => item.id)
 
-      const mappingSpecs = [
-        { table: 'result_category_exam_category_map', id: created.resultId, column: 'result_category_id' },
-        { table: 'admitcard_category_exam_category_map', id: created.admitcardId, column: 'admitcard_category_id' },
-        { table: 'answerkey_category_exam_category_map', id: created.answerkeyId, column: 'answerkey_category_id' },
-      ]
-      for (const spec of mappingSpecs) {
-        const { error } = await supabase.from(spec.table).insert({ [spec.column]: spec.id, job_category_id: created.jobId })
-        if (error) throw error
-      }
-
-      const { data: mockCategory, error: mockError } = await supabase.from('mock_categories')
-        .insert({ name }).select('id').single()
-      if (mockError) throw mockError
-      created.mockId = mockCategory.id
-      return created
+      const resultLinks = (resultInsert.data || []).map((item) => ({
+        result_category_id: item.id, job_category_id: jobIdsBySlug.get(item.slug),
+      }))
+      const admitLinks = (admitInsert.data || []).map((item) => ({
+        admitcard_category_id: item.id, job_category_id: jobIdsBySlug.get(item.slug),
+      }))
+      const answerLinks = (answerInsert.data || []).map((item) => ({
+        answerkey_category_id: item.id, job_category_id: jobIdsBySlug.get(item.slug),
+      }))
+      const [resultMap, admitMap, answerMap, mockInsert] = await Promise.all([
+        supabase.from('result_category_exam_category_map').insert(resultLinks),
+        supabase.from('admitcard_category_exam_category_map').insert(admitLinks),
+        supabase.from('answerkey_category_exam_category_map').insert(answerLinks),
+        supabase.from('mock_categories').insert(uniqueNames.map((name) => ({ name }))).select('id'),
+      ])
+      if (resultMap.error) throw resultMap.error
+      if (admitMap.error) throw admitMap.error
+      if (answerMap.error) throw answerMap.error
+      if (mockInsert.error) throw mockInsert.error
+      created.mockIds = (mockInsert.data || []).map((item) => item.id)
+      return { added: uniqueNames.length, skipped: names.length - uniqueNames.length }
     } catch (error) {
-      await rollbackCategory(supabase, created)
+      if (created.jobIds.length) {
+        await Promise.all([
+          supabase.from('result_category_exam_category_map').delete().in('job_category_id', created.jobIds),
+          supabase.from('admitcard_category_exam_category_map').delete().in('job_category_id', created.jobIds),
+          supabase.from('answerkey_category_exam_category_map').delete().in('job_category_id', created.jobIds),
+        ])
+      }
+      const cleanup = [
+        created.resultIds.length && supabase.from('result_categories').delete().in('id', created.resultIds),
+        created.admitcardIds.length && supabase.from('admitcard_categories').delete().in('id', created.admitcardIds),
+        created.answerkeyIds.length && supabase.from('answerkey_categories').delete().in('id', created.answerkeyIds),
+        created.mockIds.length && supabase.from('mock_categories').delete().in('id', created.mockIds),
+        created.jobIds.length && supabase.from('job_categories').delete().in('id', created.jobIds),
+      ].filter(Boolean)
+      await Promise.all(cleanup)
       throw error
     }
+  }
+
+  async function createCategoryRecord(supabase, name) {
+    const result = await createCategoriesBatch(supabase, [name])
+    if (result.added !== 1) throw Object.assign(new Error('duplicate'), { code: '23505' })
   }
 
   async function saveCategory(keepOpen) {
@@ -276,29 +325,13 @@ export default function AdminCategoriesPage() {
     setUploadingCsv(true); setErrorMessage(''); setMessage('')
     try {
       const rows = parseCategoryCsv(await file.text())
-      const knownNames = new Set(categories.map((item) => item.name.trim().toLocaleLowerCase()))
-      let added = 0
-      let skipped = 0
+      const names = rows.filter((name, index) =>
+        name && !(index === 0 && /^(category|category name|name)$/i.test(name))
+        && name.length >= 2 && name.length <= 100)
       const supabase = createClient()
-      for (let index = 0; index < rows.length; index += 1) {
-        const name = rows[index]
-        if (!name || (index === 0 && /^(category|category name|name)$/i.test(name))) {
-          skipped += 1
-          continue
-        }
-        if (name.length < 2 || name.length > 100) { skipped += 1; continue }
-        const normalized = name.toLocaleLowerCase()
-        if (knownNames.has(normalized)) { skipped += 1; continue }
-        try {
-          await createCategoryRecord(supabase, name)
-          knownNames.add(normalized)
-          added += 1
-        } catch {
-          skipped += 1
-        }
-      }
+      const result = await createCategoriesBatch(supabase, names)
       await loadData()
-      setMessage(`CSV complete: ${added} added, ${skipped} skipped.`)
+      setMessage(`CSV complete: ${result.added} added, ${result.skipped + rows.length - names.length} skipped.`)
     } catch (error) {
       setErrorMessage(error?.message || 'CSV file parse nahi ho paayi.')
     } finally { setUploadingCsv(false) }
