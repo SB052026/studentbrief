@@ -72,7 +72,7 @@ const sampleCsv = csvHeaders.join(',') + '\n' +
   '"[{""post_name"":""Assistant"",""posts"":""100"",""education"":""Bachelor degree from a recognised university""}]",' +
   '"Written exam and interview","Apply online through the official portal","Photo, signature and ID proof","{}"'
 
-const card = { background: '#fff', border: '1px solid #e2e8f0', borderRadius: 12, padding: '1rem', marginBottom: '1rem' }
+const card = { background: '#fff', border: '1px solid #dfe6ef', borderRadius: 14, padding: '1.1rem', marginBottom: '1rem', boxShadow: '0 2px 8px rgba(15, 23, 42, 0.035)' }
 const small = { ...inputStyle, minHeight: 40, padding: '8px 10px', fontSize: '0.82rem' }
 const area = { ...inputStyle, minHeight: 110, resize: 'vertical' }
 
@@ -106,11 +106,21 @@ export default function AdminJobsPage() {
   const [qualificationDraft, setQualificationDraft] = useState({ post_name: '', posts: '', education: '' })
   const [editingRows, setEditingRows] = useState({ dates: null, fees: null, ages: null, qualifications: null })
   const availableExams = useMemo(() => exams.filter((e) => e.category_id === form.category_id), [exams, form.category_id])
+  const switchControl = (label, checked, onChange, stateLabel, ariaLabel) => (
+    <label className="switch-control">
+      <span className="switch-label">{label}</span>
+      <span className={'pill-switch' + (checked ? ' is-on' : '')}>
+        <input type="checkbox" role="switch" checked={checked} onChange={(e) => onChange(e.target.checked)} aria-label={ariaLabel || label} />
+        <span className="pill-switch-knob" />
+      </span>
+      <small className={'switch-state' + (checked ? ' is-on' : '')}>{stateLabel || (checked ? 'ON' : 'OFF')}</small>
+    </label>
+  )
   const visibilityToggle = (label, key) => {
     const enabled = form.section_visibility?.[key] !== false
-    return <label className="visibility-toggle"><span>{label}</span><span className={'visibility-switch' + (enabled ? ' is-on' : '')}><input type="checkbox" checked={enabled} onChange={(e) => setForm((p) => ({ ...p, section_visibility: { ...SECTION_VISIBILITY_DEFAULTS, ...p.section_visibility, [key]: e.target.checked } }))} aria-label={'Show ' + label + ' on public page'} /><span className="visibility-knob" /></span><small>{enabled ? 'ON' : 'OFF'}</small></label>
+    return switchControl(label, enabled, (checked) => setForm((p) => ({ ...p, section_visibility: { ...SECTION_VISIBILITY_DEFAULTS, ...p.section_visibility, [key]: checked } })), enabled ? 'ON' : 'OFF', 'Show ' + label + ' on public page')
   }
-  const sectionHeader = (title, key) => <div className="section-heading"><h3 style={{ margin: 0, color: '#172f68' }}>{title}</h3>{visibilityToggle('Show on public page', key)}</div>
+  const sectionHeader = (title, key) => <div className="section-heading"><h3>{title}</h3>{visibilityToggle('Show on public page', key)}</div>
 
   async function fetchData() {
     const supabase = createClient()
@@ -349,11 +359,11 @@ export default function AdminJobsPage() {
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10, marginBottom: 14 }}>
         <h2 style={{ color: '#172f68', fontSize: '1.05rem', margin: 0 }}>{editId ? 'Edit Latest Update' : 'New Latest Update'}</h2>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-          <button type="button" onClick={() => saveFormatLock(!formatLocked)} disabled={!formatReady} style={formatLocked ? btnEdit : btnSecondary}>{formatLocked ? 'Unlock Format' : 'Lock Format'}</button>
+          {switchControl(formatLocked ? 'Unlock Format' : 'Lock Format', formatLocked, (checked) => saveFormatLock(checked), formatLocked ? 'LOCKED' : 'UNLOCKED', 'Lock or unlock form format')}
           <button type="button" onClick={resetValues} style={btnSecondary}>Reset</button>
         </div>
       </div>
-      <section style={card}>
+      <section className="latest-update-card" style={card}>
         <h3 style={{ marginTop: 0, color: '#172f68' }}>Basic Information</h3>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(220px,1fr))', gap: 12 }}>
           <div><label style={labelStyle}>Update Type *</label><select value={form.update_type} onChange={(e) => setForm((p) => ({ ...p, update_type: e.target.value }))} style={inputStyle}>{UPDATE_TYPES.map((type) => <option key={type} value={type}>{type === 'admit_card' ? 'Admit Card' : type === 'answer_key' ? 'Answer Key' : type[0].toUpperCase() + type.slice(1)}</option>)}</select></div>
@@ -366,7 +376,7 @@ export default function AdminJobsPage() {
         <div style={{ marginTop: 12 }}>{field(form.update_type === 'job' ? 'Official Apply URL' : 'Official View & Download URL','apply_link','https://official-portal.gov.in','url')}</div>
       </section>
 
-      <section style={card}>
+      <section className="latest-update-card" style={card}>
         {sectionHeader('Important Dates', 'important_dates')}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(150px,1fr)) auto', gap: 8, alignItems: 'end' }}>
           <div><label style={labelStyle}>Date Heading</label><input style={small} value={dateDraft.label} disabled={formatLocked} onChange={(e) => setDateDraft((p) => ({ ...p, label: e.target.value }))} placeholder="e.g. Last Date" /></div>
@@ -380,7 +390,7 @@ export default function AdminJobsPage() {
         </div>)}</div>
       </section>
 
-      <section style={card}>
+      <section className="latest-update-card" style={card}>
         {sectionHeader('Application Fee', 'application_fee')}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(150px,1fr)) auto', gap: 8, alignItems: 'end' }}>
           <div><label style={labelStyle}>Categories (select multiple)</label><select multiple value={feeDraft.categories} onChange={(e) => setFeeDraft((p) => ({ ...p, categories: Array.from(e.target.selectedOptions, o => o.value) }))} style={{ ...small, height: 76, minHeight: 76 }}>{['General','OBC','SC','ST','Women'].map(v => <option key={v} value={v}>{v}</option>)}</select></div>
@@ -395,7 +405,7 @@ export default function AdminJobsPage() {
         <div style={{ marginTop: 12 }}>{textarea('Additional Fee Information','fee_note')}</div>
       </section>
 
-      <section style={card}>
+      <section className="latest-update-card" style={card}>
         {sectionHeader('Age Limit', 'age_limit')}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(130px,1fr))', gap: 8, maxWidth: 280 }}>{field('Age Limit As On','age_as_on','','date')}</div>
         <div style={{ marginTop: 12, fontWeight: 600, fontSize: '0.9rem' }}>Post-wise Age Requirements</div>
@@ -413,7 +423,7 @@ export default function AdminJobsPage() {
         <div style={{ marginTop: 12 }}>{textarea('Additional Age Information','age_note')}</div>
       </section>
 
-      <section style={card}>
+      <section className="latest-update-card" style={card}>
         {sectionHeader('Educational Qualification', 'educational_qualification')}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(130px,1fr))', gap: 8, alignItems: 'end' }}>
           <div><label style={labelStyle}>Post Name</label><input style={small} value={qualificationDraft.post_name} onChange={(e) => setQualificationDraft((p) => ({ ...p, post_name: e.target.value }))} placeholder="Post name" /></div>
@@ -428,18 +438,24 @@ export default function AdminJobsPage() {
         </div>)}</div>
       </section>
 
-      <section style={card}>
-        <h3 style={{ marginTop: 0, color: '#172f68' }}>Other Details</h3>
-        {visibilityToggle('Mode of Selection', 'mode_of_selection')}
+      <section className="latest-update-card" style={card}>
+        {sectionHeader('Mode of Selection', 'mode_of_selection')}
         {textarea('Mode of Selection','mode_of_selection')}
-        <div style={{ marginTop: 12 }}>{visibilityToggle('How to Fill Form', 'how_to_fill_form')}{textarea('How to Fill Form','how_to_fill_form')}</div>
-        <div style={{ marginTop: 12 }}>{visibilityToggle('Required Documents', 'documents')}{textarea('Required Documents','documents')}</div>
-        <div style={{ marginTop: 14, paddingTop: 12, borderTop: '1px solid #e2e8f0' }}><strong style={{ fontSize: '0.88rem', color: '#334155' }}>Legacy optional sections</strong>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(190px,1fr))', gap: 8, marginTop: 8 }}>
-            {visibilityToggle('Vacancy Details', 'vacancy_details')}
-            {visibilityToggle('Physical Requirements', 'physical_measurements')}
-            {visibilityToggle('Medical Criteria', 'medical_criteria')}
-          </div>
+      </section>
+      <section className="latest-update-card" style={card}>
+        {sectionHeader('How to Fill Form', 'how_to_fill_form')}
+        {textarea('How to Fill Form','how_to_fill_form')}
+      </section>
+      <section className="latest-update-card" style={card}>
+        {sectionHeader('Required Documents', 'documents')}
+        {textarea('Required Documents','documents')}
+      </section>
+      <section className="latest-update-card" style={card}>
+        <div className="section-heading"><h3>Other Optional Details</h3></div>
+        <div className="optional-toggle-grid">
+          {visibilityToggle('Vacancy Details', 'vacancy_details')}
+          {visibilityToggle('Physical Requirements', 'physical_measurements')}
+          {visibilityToggle('Medical Criteria', 'medical_criteria')}
         </div>
       </section>
       <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
@@ -453,16 +469,33 @@ export default function AdminJobsPage() {
       <div className="job-update-card-actions" style={{ display: 'flex', gap: 8 }}><button onClick={() => handleEdit(job)} style={btnEdit}>Edit</button><button onClick={() => handleDelete(job.id)} style={btnDelete}>Delete</button></div>
     </div>)}</div> : <div style={emptyState}>Koi job nahi</div>}
     <style jsx>{`
-      .section-heading { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
-      .visibility-toggle { display: inline-flex; align-items: center; gap: 8px; color: #334155; font-size: 0.78rem; cursor: pointer; user-select: none; }
-      .visibility-toggle small { font-weight: 800; min-width: 24px; color: #64748b; }
-      .visibility-switch { position: relative; display: inline-flex; width: 40px; height: 22px; border-radius: 999px; background: #94a3b8; transition: background .15s ease; flex-shrink: 0; }
-      .visibility-switch.is-on { background: #2563eb; }
-      .visibility-switch input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; z-index: 1; }
-      .visibility-knob { position: absolute; width: 16px; height: 16px; left: 3px; top: 3px; border-radius: 50%; background: #fff; transition: transform .15s ease; pointer-events: none; }
-      .visibility-switch input:checked + .visibility-knob { transform: translateX(18px); }
-      .visibility-switch input:focus-visible + .visibility-knob { outline: 2px solid #0f172a; outline-offset: 2px; }
+      .latest-update-card { transition: border-color .18s ease, box-shadow .18s ease; }
+      .latest-update-card:hover { border-color: #cbd5e1 !important; box-shadow: 0 5px 16px rgba(15, 23, 42, .055) !important; }
+      .section-heading { display: flex; justify-content: space-between; align-items: center; gap: 14px; width: 100%; margin: 0 0 14px; }
+      .section-heading h3 { margin: 0; color: #172f68; font-size: .98rem; line-height: 1.35; font-weight: 700; letter-spacing: -.012em; }
+      .switch-control { display: inline-flex; align-items: center; justify-content: flex-end; gap: 9px; margin-left: auto; min-height: 30px; color: #475569; font-size: .78rem; cursor: pointer; user-select: none; white-space: nowrap; }
+      .switch-label { font-weight: 600; }
+      .switch-state { min-width: 42px; color: #64748b; font-size: .68rem; font-weight: 800; letter-spacing: .035em; text-align: right; }
+      .switch-state.is-on { color: #2563eb; }
+      .pill-switch { position: relative; display: inline-flex; width: 44px; height: 24px; flex: 0 0 44px; border-radius: 999px; background: #a8b2c1; box-shadow: inset 0 1px 2px rgba(15, 23, 42, .12); transition: background .22s ease, box-shadow .22s ease; }
+      .pill-switch.is-on { background: #2563eb; box-shadow: inset 0 1px 2px rgba(30, 64, 175, .18); }
+      .pill-switch input { position: absolute; inset: 0; z-index: 2; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+      .pill-switch-knob { position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(15, 23, 42, .24); pointer-events: none; transform: translateX(0); transition: transform .22s cubic-bezier(.2,.8,.2,1); }
+      .pill-switch input:checked + .pill-switch-knob { transform: translateX(20px); }
+      .pill-switch input:focus-visible + .pill-switch-knob { outline: 2px solid #0f172a; outline-offset: 3px; }
+      .optional-toggle-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px 18px; }
+      .optional-toggle-grid .switch-control { justify-content: flex-start; margin-left: 0; }
+      @media (prefers-reduced-motion: reduce) { .pill-switch, .pill-switch-knob, .latest-update-card { transition: none; } }
       @media (max-width: 640px) {
+        .latest-update-card { padding: .9rem !important; border-radius: 12px !important; }
+        .section-heading { align-items: center; gap: 8px; }
+        .section-heading h3 { flex: 1 1 110px; }
+        .section-heading .switch-control { flex: 0 0 auto; margin-left: auto; gap: 7px; }
+        .switch-label { font-size: .72rem; }
+        .pill-switch { width: 42px; height: 23px; flex-basis: 42px; }
+        .pill-switch-knob { width: 17px; height: 17px; }
+        .pill-switch input:checked + .pill-switch-knob { transform: translateX(19px); }
+        .optional-toggle-grid { grid-template-columns: minmax(0, 1fr); gap: 12px; }
         .job-update-card {
           flex-direction: column;
           align-items: stretch;
