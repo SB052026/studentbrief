@@ -237,11 +237,11 @@ export default function AdminJobsPage() {
   }
 
   async function handleDelete(id) {
-    if (!confirm('Delete this job update?')) return
+    if (!confirm('Delete this latest update?')) return
     const { error } = await createClient().from('jobs').delete().eq('id', id)
     if (error) return setErrorMessage(error.message)
     await fetchData()
-    setMessage('Job deleted.')
+    setMessage('Update deleted.')
   }
 
   async function handleSave() {
@@ -252,7 +252,7 @@ export default function AdminJobsPage() {
         ? await supabase.from('jobs').update(payload).eq('id', editId)
         : await supabase.from('jobs').insert(payload)
       if (result.error) throw result.error
-      await fetchData(); resetForm(); setMessage('Job successfully saved.')
+      await fetchData(); resetForm(); setMessage('Latest update successfully saved.')
     } catch (e) { setErrorMessage(e.message || 'Job save nahi hui.') }
     finally { setSaving(false) }
   }
@@ -321,7 +321,7 @@ export default function AdminJobsPage() {
       const { error } = await supabase.from('jobs').insert(payloads)
       if (error) throw error
       await fetchData()
-      setMessage('CSV import complete: ' + payloads.length + ' job(s) added.')
+      setMessage('CSV import complete: ' + payloads.length + ' update(s) added.')
     } catch (e) { setErrorMessage(e.message || 'CSV import failed.') }
     finally { setUploading(false) }
   }
@@ -449,7 +449,7 @@ export default function AdminJobsPage() {
     </div>}
 
     {loading ? <div style={emptyState}>Loading...</div> : jobs.length ? <div style={{ display: 'grid', gap: 10 }}>{jobs.map((job) => <div key={job.id} className="job-update-card" style={{ background: '#fff', padding: 14, borderRadius: 12, display: 'flex', justifyContent: 'space-between', gap: 12, alignItems: 'center' }}>
-      <div><strong>{job.title}</strong><div style={{ fontSize: 12, color: '#64748b' }}>{job.job_categories?.name} {job.exam_slug ? ' · ' + job.exam_slug : ''}</div></div>
+      <div><strong>{job.title}</strong><div style={{ fontSize: 12, color: '#64748b' }}>{job.update_type === 'admit_card' ? 'Admit Card' : job.update_type === 'answer_key' ? 'Answer Key' : (job.update_type || 'job').replace(/^./, (v) => v.toUpperCase())} · {job.job_categories?.name} {job.exam_slug ? ' · ' + job.exam_slug : ''}</div></div>
       <div className="job-update-card-actions" style={{ display: 'flex', gap: 8 }}><button onClick={() => handleEdit(job)} style={btnEdit}>Edit</button><button onClick={() => handleDelete(job.id)} style={btnDelete}>Delete</button></div>
     </div>)}</div> : <div style={emptyState}>Koi job nahi</div>}
     <style jsx>{`
