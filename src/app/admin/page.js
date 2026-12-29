@@ -26,7 +26,7 @@ export default function AdminDashboard() {
           supabase.from('mock_tests').select('*', { count: 'exact', head: true }).abortSignal(controller.signal),
           supabase.from('pyp').select('*', { count: 'exact', head: true }).abortSignal(controller.signal),
           supabase.from('guest_mock_questions').select('*', { count: 'exact', head: true }).abortSignal(controller.signal),
-          supabase.from('users').select('id', { count: 'exact', head: true }).eq('role', 'student').abortSignal(controller.signal),
+          supabase.from('contact_submissions').select('*', { count: 'exact', head: true }).abortSignal(controller.signal),
         ])
         if (!active) return
 
@@ -112,12 +112,13 @@ export default function AdminDashboard() {
         <h2 style={{ fontWeight: 800, color: '#1a3c8f', fontSize: '0.9rem', marginBottom: '1rem' }}> Quick Actions</h2>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '0.75rem' }}>
           {[
-            { href: '/admin/jobs', label: '+ New Job', bg: '#1a3c8f' },
-            { href: '/admin/results', label: '+ New Result', bg: '#16a34a' },
-            { href: '/admin/mock-test', label: '+ Mock Test', bg: '#7c3aed' },
-            { href: '/admin/settings', label: ' Settings', bg: '#f97316' },
+            { href: '/admin/jobs', label: 'New Jobs', bg: '#1a3c8f' },
+            { href: '/admin/results', label: 'New Result', bg: '#16a34a' },
+            { href: '/admin/admitcards', label: 'New Admit Card', bg: '#0e7490' },
+            { href: '/admin/answerkeys', label: 'New Answer Key', bg: '#7c3aed' },
+            { href: '/admin/settings', label: 'Settings', bg: '#f97316', fullWidth: true },
           ].map(btn => (
-            <Link key={btn.href} href={btn.href} style={{ display: 'block', textAlign: 'center', background: btn.bg, color: 'white', padding: '10px', borderRadius: '10px', fontWeight: 700, fontSize: '0.82rem', textDecoration: 'none' }}>{btn.label}</Link>
+            <Link key={btn.href} href={btn.href} style={{ display: 'block', gridColumn: btn.fullWidth ? '1 / -1' : 'auto', textAlign: 'center', background: btn.bg, color: 'white', padding: '10px', borderRadius: '10px', fontWeight: 700, fontSize: '0.82rem', textDecoration: 'none' }}>{btn.label}</Link>
           ))}
         </div>
       </div>
