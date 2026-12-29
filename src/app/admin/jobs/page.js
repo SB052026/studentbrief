@@ -1,273 +1,288 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { inputStyle, labelStyle, btnPrimary, btnSecondary, btnEdit, btnDelete, pageTitle, emptyState } from '@/lib/adminStyles'
+
+const blankForm = () => ({
+  category_id: '', exam_slug: '', title: '', description: '', total_posts: '',
+  apply_link: '', important_dates: [{ label: 'Last Date', date: '' }],
+  fee_criteria: [{ categories: ['General', 'OBC'], fee: '' }], fee_note: '',
+  age_as_on: '', age_criteria: [{ post_name: 'All Posts', min_age: '', age_range: '' }], age_note: '',
+  education_qualifications: [{ post_name: '', posts: '', education: '' }],
+  mode_of_selection: '', how_to_fill_form: '', documents: '',
+})
+
+function parseCsv(source) {
+  const rows = []; let row = []; let cell = ''; let quoted = false
+  for (let i = 0; i < source.length; i += 1) {
+    const ch = source[i]
+    if (quoted) {
+      if (ch === '"' && source[i + 1] === '"') { cell += '"'; i += 1 }
+      else if (ch === '"') quoted = false
+      else cell += ch
+    } else if (ch === '"' && !cell) quoted = true
+    else if (ch === ',') { row.push(cell); cell = '' }
+    else if (ch === '\n' || ch === '\r') {
+      if (ch === '\r' && source[i + 1] === '\n') i += 1
+      row.push(cell); rows.push(row); row = []; cell = ''
+    } else cell += ch
+  }
+  if (quoted) throw new Error('CSV closing quote missing.')
+  if (cell || row.length) { row.push(cell); rows.push(row) }
+  if (!rows.length) return []
+  const headers = rows.shift().map((v) => v.replace(/^\uFEFF/, '').trim())
+  return rows.filter((r) => r.some((v) => v.trim())).map((r) =>
+    Object.fromEntries(headers.map((h, i) => [h, (r[i] || '').trim()])))
+}
+const parseJson = (value, fallback) => {
+  if (!value) return fallback
+  const parsed = JSON.parse(value)
+  if (!Array.isArray(parsed)) throw new Error('JSON fields must contain arrays.')
+  return parsed
+}
+const csvHeaders = [
+  'category_name','exam_name','title','description','total_posts','official_apply_url',
+  'important_dates_json','fee_criteria_json','fee_note','age_as_on','age_criteria_json',
+  'age_note','education_qualifications_json','mode_of_selection','how_to_fill_form','documents'
+]
+const sampleCsv = csvHeaders.join(',') + '\n' +
+  '"SSC","CGL Combined Graduate Level","Sample Job","Full job description",100,"https://example.gov.in/apply",' +
+  '"[{""label"":""First Date"",""date"":""2026-01-10""},{""label"":""Last Date"",""date"":""2026-02-10""}]",' +
+  '"[{""categories"":[""General"",""OBC""],""fee"":""200""}]",' +
+  '"Fee exemptions as per official notice","2026-01-01",' +
+  '"[{""post_name"":""All Posts"",""min_age"":""18 years"",""age_range"":""18-30 years""}]",' +
+  '"Age relaxation as per rules",' +
+  '"[{""post_name"":""Assistant"",""posts"":""100"",""education"":""Bachelor degree from a recognised university""}]",' +
+  '"Written exam and interview","Apply online through the official portal","Photo, signature and ID proof"'
+
+const card = { background: '#fff', border: '1px solid #e2e8f0', borderRadius: 12, padding: '1rem', marginBottom: '1rem' }
+const small = { ...inputStyle, minHeight: 40, padding: '8px 10px', fontSize: '0.82rem' }
+const area = { ...inputStyle, minHeight: 110, resize: 'vertical' }
 
 export default function AdminJobsPage() {
   const [jobs, setJobs] = useState([])
   const [categories, setCategories] = useState([])
+  const [exams, setExams] = useState([])
   const [loading, setLoading] = useState(true)
   const [showForm, setShowForm] = useState(false)
   const [saving, setSaving] = useState(false)
+  const [uploading, setUploading] = useState(false)
+  const [message, setMessage] = useState('')
+  const [errorMessage, setErrorMessage] = useState('')
   const [editId, setEditId] = useState(null)
-  const [activeSection, setActiveSection] = useState('basic')
-  const [form, setForm] = useState({
-    category_id: '', exam_slug: '', title: '', description: '',
-    published_date: '', last_date: '', exam_date: '',
-    physical_date: '', medical_date: '', education: '',
-    apply_link: '', documents: '', selection_process: '',
-    physical_measurements: '', medical_criteria: '',
-    vacancy_details: '', application_fee: '',
-    age_criteria: [{ category: 'General', min_age: '18', max_age: '25', relaxation: '-' }],
-    fee_criteria: [{ category: 'General/OBC', fee: '100' }, { category: 'SC/ST/PH', fee: '0' }],
-  })
+  const [form, setForm] = useState(blankForm)
+  const availableExams = useMemo(() => exams.filter((e) => e.category_id === form.category_id), [exams, form.category_id])
 
   async function fetchData() {
     const supabase = createClient()
-    const [{ data: j }, { data: c }] = await Promise.all([
+    const [j, c, e] = await Promise.all([
       supabase.from('jobs').select('*, job_categories(name)').order('created_at', { ascending: false }),
-      supabase.from('job_categories').select('*').order('name'),
+      supabase.from('job_categories').select('id,name,slug').order('name'),
+      supabase.from('exam_catalog').select('id,name,slug,category_id').eq('is_active', true).order('name'),
     ])
-    setJobs(j || [])
-    setCategories(c || [])
-    setLoading(false)
+    if (j.error || c.error || e.error) throw j.error || c.error || e.error
+    setJobs(j.data || []); setCategories(c.data || []); setExams(e.data || []); setLoading(false)
   }
+  useEffect(() => { fetchData().catch((e) => { setErrorMessage(e.message); setLoading(false) }) }, [])
 
-  useEffect(() => { fetchData() }, [])
-
-  function resetForm() {
-    setForm({
-      category_id: '', exam_slug: '', title: '', description: '',
-      published_date: '', last_date: '', exam_date: '',
-      physical_date: '', medical_date: '', education: '',
-      apply_link: '', documents: '', selection_process: '',
-      physical_measurements: '', medical_criteria: '',
-      vacancy_details: '', application_fee: '',
-      age_criteria: [{ category: 'General', min_age: '18', max_age: '25', relaxation: '-' }],
-      fee_criteria: [{ category: 'General/OBC', fee: '100' }, { category: 'SC/ST/PH', fee: '0' }],
-    })
-    setEditId(null)
-    setShowForm(false)
-    setActiveSection('basic')
+  function resetForm() { setForm(blankForm()); setEditId(null); setShowForm(false) }
+  function updateRow(key, index, field, value) {
+    setForm((p) => ({ ...p, [key]: p[key].map((row, i) => i === index ? { ...row, [field]: value } : row) }))
+  }
+  function removeRow(key, index) {
+    setForm((p) => ({ ...p, [key]: p[key].filter((_, i) => i !== index) }))
+  }
+  function toPayload(f) {
+    if (!f.title.trim() || !f.category_id) throw new Error('Title aur Category required hain.')
+    const selectedExam = exams.find((e) => e.slug === f.exam_slug && e.category_id === f.category_id)
+    if (f.exam_slug && !selectedExam) throw new Error('Selected Category ke liye valid Exam select karein.')
+    const safeUrl = f.apply_link.trim()
+    if (safeUrl && !/^https:\/\//i.test(safeUrl)) throw new Error('Official Apply URL https:// se start hona chahiye.')
+    const total = f.total_posts === '' ? null : Number(f.total_posts)
+    if (total !== null && (!Number.isSafeInteger(total) || total < 0)) throw new Error('Total Posts valid non-negative number hona chahiye.')
+    return {
+      category_id: f.category_id, exam_slug: f.exam_slug || null, title: f.title.trim(),
+      description: f.description || null, total_posts: total, apply_link: safeUrl || null,
+      important_dates: f.important_dates.filter((r) => r.label?.trim() && r.date),
+      fee_criteria: f.fee_criteria.filter((r) => r.categories?.length && r.fee !== '').map((r) => ({ categories: r.categories, category: r.categories.join('/'), fee: String(r.fee) })),
+      fee_note: f.fee_note || null, age_as_on: f.age_as_on || null,
+      age_criteria: f.age_criteria.filter((r) => r.post_name?.trim() || r.min_age?.trim() || r.age_range?.trim()),
+      age_note: f.age_note || null,
+      education_qualifications: f.education_qualifications.filter((r) => r.post_name?.trim() || r.posts !== '' || r.education?.trim()),
+      education: f.education_qualifications.map((r) => r.education).filter(Boolean).join('\n\n') || null,
+      mode_of_selection: f.mode_of_selection || null, selection_process: f.mode_of_selection || null,
+      how_to_fill_form: f.how_to_fill_form || null, documents: f.documents || null,
+    }
   }
 
   async function handleSave() {
-    if (!form.title || !form.category_id) return alert('Title aur Category zaroori hai!')
-    setSaving(true)
-    const supabase = createClient()
-    const data = {
-      category_id: form.category_id, exam_slug: form.exam_slug.trim().toLowerCase().replace(/[\s-]+/g, '_') || null, title: form.title,
-      description: form.description || null,
-      published_date: form.published_date || null,
-      last_date: form.last_date || null,
-      exam_date: form.exam_date || null,
-      physical_date: form.physical_date || null,
-      medical_date: form.medical_date || null,
-      education: form.education || null,
-      apply_link: form.apply_link || null,
-      documents: form.documents || null,
-      selection_process: form.selection_process || null,
-      physical_measurements: form.physical_measurements || null,
-      medical_criteria: form.medical_criteria || null,
-      vacancy_details: form.vacancy_details || null,
-      application_fee: form.application_fee || null,
-      age_criteria: form.age_criteria,
-      fee_criteria: form.fee_criteria,
-    }
-    if (editId) await supabase.from('jobs').update(data).eq('id', editId)
-    else await supabase.from('jobs').insert(data)
-    await fetchData()
-    resetForm()
-    setSaving(false)
-  }
-
-  async function handleDelete(id) {
-    if (!confirm('Delete karna chahte hain?')) return
-    await createClient().from('jobs').delete().eq('id', id)
-    await fetchData()
+    setSaving(true); setErrorMessage(''); setMessage('')
+    try {
+      const payload = toPayload(form); const supabase = createClient()
+      const result = editId
+        ? await supabase.from('jobs').update(payload).eq('id', editId)
+        : await supabase.from('jobs').insert(payload)
+      if (result.error) throw result.error
+      await fetchData(); resetForm(); setMessage('Job successfully saved.')
+    } catch (e) { setErrorMessage(e.message || 'Job save nahi hui.') }
+    finally { setSaving(false) }
   }
 
   function handleEdit(job) {
     setForm({
-      category_id: job.category_id || '',
-      exam_slug: job.exam_slug || '',
-      title: job.title || '',
-      description: job.description || '',
-      published_date: job.published_date || '',
-      last_date: job.last_date || '',
-      exam_date: job.exam_date || '',
-      physical_date: job.physical_date || '',
-      medical_date: job.medical_date || '',
-      education: job.education || '',
-      apply_link: job.apply_link || '',
-      documents: job.documents || '',
-      selection_process: job.selection_process || '',
-      physical_measurements: job.physical_measurements || '',
-      medical_criteria: job.medical_criteria || '',
-      vacancy_details: job.vacancy_details || '',
-      application_fee: job.application_fee || '',
-      age_criteria: job.age_criteria || [{ category: 'General', min_age: '18', max_age: '25', relaxation: '-' }],
-      fee_criteria: job.fee_criteria || [{ category: 'General/OBC', fee: '100' }],
+      ...blankForm(), category_id: job.category_id || '', exam_slug: job.exam_slug || '',
+      title: job.title || '', description: job.description || '', total_posts: job.total_posts ?? '',
+      apply_link: job.apply_link || '', important_dates: job.important_dates?.length ? job.important_dates : [
+        ...[['Published Date', job.published_date], ['Last Date', job.last_date], ['Exam Date', job.exam_date], ['Physical Date', job.physical_date], ['Medical Date', job.medical_date]]
+          .filter(([, date]) => date).map(([label, date]) => ({ label, date })),
+        { label: '', date: '' },
+      ],
+      fee_criteria: (job.fee_criteria || []).map((r) => ({ ...r, categories: r.categories || String(r.category || '').split('/').filter(Boolean), fee: r.fee ?? '' })).concat(job.fee_criteria?.length ? [] : [{ categories: ['General','OBC'], fee: '' }]),
+      fee_note: job.fee_note || '', age_as_on: job.age_as_on || '',
+      age_criteria: job.age_criteria?.length ? job.age_criteria.map((r) => ({ ...r, post_name: r.post_name || r.category || '', min_age: r.min_age || '', age_range: r.age_range || [r.min_age, r.max_age].filter(Boolean).join('-') })) : [{ post_name: '', min_age: '', age_range: '' }],
+      age_note: job.age_note || '',
+      education_qualifications: job.education_qualifications?.length ? job.education_qualifications : [{ post_name: '', posts: '', education: job.education || '' }],
+      mode_of_selection: job.mode_of_selection || job.selection_process || '',
+      how_to_fill_form: job.how_to_fill_form || '', documents: job.documents || '',
     })
-    setEditId(job.id)
-    setShowForm(true)
+    setEditId(job.id); setShowForm(true); setErrorMessage(''); setMessage('')
   }
 
-  const smallInput = { padding: '8px 10px', borderRadius: '8px', border: '1.5px solid #e2e8f0', fontSize: '0.8rem', fontFamily: 'Poppins, sans-serif', outline: 'none', width: '100%', boxSizing: 'border-box' }
-  const sections = [
-    { key: 'basic', label: ' Basic' },
-    { key: 'dates', label: ' Dates' },
-    { key: 'age', label: ' Age' },
-    { key: 'fee', label: ' Fee' },
-    { key: 'details', label: ' Details' },
-  ]
+  async function handleCsvUpload(event) {
+    const file = event.target.files?.[0]; event.target.value = ''
+    if (!file) return
+    if (!file.name.toLowerCase().endsWith('.csv')) return setErrorMessage('Only .csv files are allowed.')
+    if (file.size > 2 * 1024 * 1024) return setErrorMessage('CSV must be 2 MB or smaller.')
+    setUploading(true); setErrorMessage(''); setMessage('')
+    try {
+      const rows = parseCsv(await file.text())
+      if (!rows.length) throw new Error('CSV contains no data rows.')
+      const supabase = createClient()
+      const categoryByName = new Map(categories.map((c) => [c.name.trim().toLowerCase(), c]))
+      const examByKey = new Map(exams.map((e) => [e.category_id + '|' + e.name.trim().toLowerCase(), e]))
+      const payloads = rows.map((r, i) => {
+        const category = categoryByName.get((r.category_name || '').toLowerCase())
+        if (!category) throw new Error('CSV row ' + (i + 2) + ': Category not found.')
+        const exam = r.exam_name ? examByKey.get(category.id + '|' + r.exam_name.toLowerCase()) : null
+        if (r.exam_name && !exam) throw new Error('CSV row ' + (i + 2) + ': Exam not found for selected Category.')
+        const f = {
+          ...blankForm(), category_id: category.id, exam_slug: exam?.slug || '',
+          title: r.title || '', description: r.description || '', total_posts: r.total_posts || '',
+          apply_link: r.official_apply_url || '', important_dates: parseJson(r.important_dates_json, []),
+          fee_criteria: parseJson(r.fee_criteria_json, []), fee_note: r.fee_note || '',
+          age_as_on: r.age_as_on || '', age_criteria: parseJson(r.age_criteria_json, []),
+          age_note: r.age_note || '', education_qualifications: parseJson(r.education_qualifications_json, []),
+          mode_of_selection: r.mode_of_selection || '', how_to_fill_form: r.how_to_fill_form || '', documents: r.documents || '',
+        }
+        return toPayload(f)
+      })
+      const { error } = await supabase.from('jobs').insert(payloads)
+      if (error) throw error
+      await fetchData()
+      setMessage('CSV import complete: ' + payloads.length + ' job(s) added.')
+    } catch (e) { setErrorMessage(e.message || 'CSV import failed.') }
+    finally { setUploading(false) }
+  }
 
-  return (
-    <div>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
-        <h1 style={pageTitle}> Jobs</h1>
-        <button onClick={() => { resetForm(); setShowForm(true) }} style={{ background: '#f97316', color: 'white', border: 'none', padding: '8px 16px', borderRadius: '10px', cursor: 'pointer', fontSize: '0.8rem', fontWeight: 700, fontFamily: 'Poppins, sans-serif' }}>+ New</button>
-      </div>
-
-      {showForm && (
-        <div style={{ background: 'white', borderRadius: '12px', padding: '1.25rem', boxShadow: '0 2px 8px rgba(0,0,0,0.06)', marginBottom: '1.5rem' }}>
-          <h2 style={{ fontWeight: 800, color: '#1a3c8f', marginBottom: '1rem', fontSize: '1rem' }}>{editId ? 'Edit Job' : 'Naya Job'}</h2>
-
-          <div style={{ display: 'flex', gap: '0.4rem', marginBottom: '1rem', flexWrap: 'wrap' }}>
-            {sections.map(s => (
-              <button key={s.key} onClick={() => setActiveSection(s.key)} style={{ padding: '5px 12px', borderRadius: '9999px', border: 'none', cursor: 'pointer', fontWeight: 700, fontSize: '0.72rem', fontFamily: 'Poppins, sans-serif', background: activeSection === s.key ? '#1a3c8f' : '#f1f5f9', color: activeSection === s.key ? 'white' : '#64748b' }}>
-                {s.label}
-              </button>
-            ))}
-          </div>
-
-          {activeSection === 'basic' && (
-            <div>
-              <label style={labelStyle}>Category *</label>
-              <select value={form.category_id} onChange={e => setForm(p => ({ ...p, category_id: e.target.value }))} style={inputStyle}>
-                <option value="">Select</option>
-                {categories.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
-              </select>
-              <label style={labelStyle}>Exam Slug (e.g. ssc_cgl)</label>
-              <input style={inputStyle} value={form.exam_slug} onChange={e => setForm(p => ({ ...p, exam_slug: e.target.value }))} placeholder="ssc_cgl" />
-              <label style={labelStyle}>Title *</label>
-              <input style={inputStyle} value={form.title} onChange={e => setForm(p => ({ ...p, title: e.target.value }))} placeholder="Job title" />
-              <label style={labelStyle}>Description</label>
-              <textarea style={{ ...inputStyle, height: '70px', resize: 'vertical' }} value={form.description} onChange={e => setForm(p => ({ ...p, description: e.target.value }))} />
-              <label style={labelStyle}>Education</label>
-              <input style={inputStyle} value={form.education} onChange={e => setForm(p => ({ ...p, education: e.target.value }))} placeholder="10th/12th/Graduate" />
-              <label style={labelStyle}>Vacancy Details</label>
-              <textarea style={{ ...inputStyle, height: '60px', resize: 'vertical' }} value={form.vacancy_details} onChange={e => setForm(p => ({ ...p, vacancy_details: e.target.value }))} />
-              <label style={labelStyle}>Apply Link</label>
-              <input style={inputStyle} value={form.apply_link} onChange={e => setForm(p => ({ ...p, apply_link: e.target.value }))} placeholder="https://..." />
-            </div>
-          )}
-
-          {activeSection === 'dates' && (
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem' }}>
-              {[['published_date',' Published'],['last_date',' Last Date'],['exam_date',' Exam'],['physical_date',' Physical'],['medical_date',' Medical']].map(([key, lbl]) => (
-                <div key={key}>
-                  <label style={labelStyle}>{lbl}</label>
-                  <input style={inputStyle} type="date" value={form[key]} onChange={e => setForm(p => ({ ...p, [key]: e.target.value }))} />
-                </div>
-              ))}
-            </div>
-          )}
-
-          {activeSection === 'age' && (
-            <div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.75rem' }}>
-                <label style={{ ...labelStyle, marginBottom: 0 }}>Age Criteria</label>
-                <button onClick={() => setForm(p => ({ ...p, age_criteria: [...p.age_criteria, { category: '', min_age: '', max_age: '', relaxation: '' }] }))} style={{ background: '#dcfce7', color: '#166534', border: 'none', padding: '4px 10px', borderRadius: '8px', cursor: 'pointer', fontSize: '0.72rem', fontWeight: 700, fontFamily: 'Poppins, sans-serif' }}>+ Row</button>
-              </div>
-              <div style={{ overflowX: 'auto' }}>
-                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.8rem' }}>
-                  <thead>
-                    <tr style={{ background: '#f1f5f9' }}>
-                      {['Category', 'Min', 'Max', 'Relaxation', ''].map(h => <th key={h} style={{ padding: '8px', textAlign: 'left', fontWeight: 700, color: '#475569' }}>{h}</th>)}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {form.age_criteria.map((row, i) => (
-                      <tr key={i}>
-                        <td style={{ padding: '4px' }}><input style={smallInput} value={row.category} onChange={e => { const u = [...form.age_criteria]; u[i].category = e.target.value; setForm(p => ({ ...p, age_criteria: u })) }} /></td>
-                        <td style={{ padding: '4px' }}><input style={smallInput} type="number" value={row.min_age} onChange={e => { const u = [...form.age_criteria]; u[i].min_age = e.target.value; setForm(p => ({ ...p, age_criteria: u })) }} /></td>
-                        <td style={{ padding: '4px' }}><input style={smallInput} type="number" value={row.max_age} onChange={e => { const u = [...form.age_criteria]; u[i].max_age = e.target.value; setForm(p => ({ ...p, age_criteria: u })) }} /></td>
-                        <td style={{ padding: '4px' }}><input style={smallInput} value={row.relaxation} onChange={e => { const u = [...form.age_criteria]; u[i].relaxation = e.target.value; setForm(p => ({ ...p, age_criteria: u })) }} /></td>
-                        <td style={{ padding: '4px' }}><button onClick={() => setForm(p => ({ ...p, age_criteria: p.age_criteria.filter((_, j) => j !== i) }))} style={{ background: '#fee2e2', color: '#991b1b', border: 'none', padding: '4px 8px', borderRadius: '6px', cursor: 'pointer', fontFamily: 'Poppins, sans-serif' }}>✕</button></td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          )}
-
-          {activeSection === 'fee' && (
-            <div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.75rem' }}>
-                <label style={{ ...labelStyle, marginBottom: 0 }}>Fee Criteria</label>
-                <button onClick={() => setForm(p => ({ ...p, fee_criteria: [...p.fee_criteria, { category: '', fee: '' }] }))} style={{ background: '#dcfce7', color: '#166534', border: 'none', padding: '4px 10px', borderRadius: '8px', cursor: 'pointer', fontSize: '0.72rem', fontWeight: 700, fontFamily: 'Poppins, sans-serif' }}>+ Row</button>
-              </div>
-              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.8rem' }}>
-                <thead>
-                  <tr style={{ background: '#f1f5f9' }}>
-                    {['Category', 'Fee (₹)', ''].map(h => <th key={h} style={{ padding: '8px', textAlign: 'left', fontWeight: 700, color: '#475569' }}>{h}</th>)}
-                  </tr>
-                </thead>
-                <tbody>
-                  {form.fee_criteria.map((row, i) => (
-                    <tr key={i}>
-                      <td style={{ padding: '4px' }}><input style={smallInput} value={row.category} onChange={e => { const u = [...form.fee_criteria]; u[i].category = e.target.value; setForm(p => ({ ...p, fee_criteria: u })) }} /></td>
-                      <td style={{ padding: '4px' }}><input style={smallInput} value={row.fee} onChange={e => { const u = [...form.fee_criteria]; u[i].fee = e.target.value; setForm(p => ({ ...p, fee_criteria: u })) }} /></td>
-                      <td style={{ padding: '4px' }}><button onClick={() => setForm(p => ({ ...p, fee_criteria: p.fee_criteria.filter((_, j) => j !== i) }))} style={{ background: '#fee2e2', color: '#991b1b', border: 'none', padding: '4px 8px', borderRadius: '6px', cursor: 'pointer', fontFamily: 'Poppins, sans-serif' }}>✕</button></td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-
-          {activeSection === 'details' && (
-            <div>
-              {[['selection_process',' Selection Process'],['documents',' Documents'],['physical_measurements',' Physical'],['medical_criteria',' Medical']].map(([key, lbl]) => (
-                <div key={key}>
-                  <label style={labelStyle}>{lbl}</label>
-                  <textarea style={{ ...inputStyle, height: '60px', resize: 'vertical' }} value={form[key]} onChange={e => setForm(p => ({ ...p, [key]: e.target.value }))} />
-                </div>
-              ))}
-            </div>
-          )}
-
-          <div style={{ display: 'flex', gap: '0.75rem', marginTop: '1rem' }}>
-            <button onClick={handleSave} disabled={saving} style={{ ...btnPrimary, flex: 1 }}>{saving ? 'Saving...' : editId ? 'Update' : 'Save'}</button>
-            <button onClick={resetForm} style={{ ...btnSecondary, flex: 1 }}>Cancel</button>
-          </div>
-        </div>
-      )}
-
-      {loading ? <div style={emptyState}>Loading...</div> : jobs.length > 0 ? (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-          {jobs.map(job => (
-            <div key={job.id} style={{ background: 'white', borderRadius: '12px', padding: '1rem', boxShadow: '0 2px 8px rgba(0,0,0,0.06)' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '1rem' }}>
-                <div style={{ flex: 1 }}>
-                  <span style={{ background: '#dbeafe', color: '#1e40af', padding: '2px 8px', borderRadius: '9999px', fontSize: '0.65rem', fontWeight: 700 }}>{job.job_categories?.name}</span>
-                  <p style={{ fontWeight: 700, color: '#1e293b', fontSize: '0.88rem', marginTop: '4px' }}>{job.title}</p>
-                  {job.last_date && <p style={{ fontSize: '0.72rem', color: '#ef4444' }}>Last: {job.last_date}</p>}
-                </div>
-                <div style={{ display: 'flex', gap: '0.5rem', flexShrink: 0 }}>
-                  <button onClick={() => handleEdit(job)} style={btnEdit}>Edit</button>
-                  <button onClick={() => handleDelete(job.id)} style={btnDelete}>Delete</button>
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
-      ) : (
-        <div style={emptyState}><p style={{ fontSize: '2rem' }}></p><p>Koi job nahi</p></div>
-      )}
+  const field = (label, key, placeholder = '', type = 'text') => (
+    <div><label style={labelStyle}>{label}</label><input type={type} value={form[key]} placeholder={placeholder} onChange={(e) => setForm((p) => ({ ...p, [key]: e.target.value }))} style={inputStyle} /></div>
+  )
+  const textarea = (label, key) => (
+    <div><label style={labelStyle}>{label}</label><textarea value={form[key]} onChange={(e) => setForm((p) => ({ ...p, [key]: e.target.value }))} style={area} /></div>
+  )
+  const repeatHeader = (title, key, blank) => (
+    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginBottom: 12 }}>
+      <h3 style={{ margin: 0, color: '#172f68', fontSize: '0.98rem' }}>{title}</h3>
+      <button type="button" onClick={() => setForm((p) => ({ ...p, [key]: [...p[key], blank] }))} style={btnSecondary}>+ Add row</button>
     </div>
   )
+
+  return <div>
+    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10, marginBottom: 16 }}>
+      <h1 style={pageTitle}>Jobs</h1>
+      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+        <a href={'data:text/csv;charset=utf-8,' + encodeURIComponent(sampleCsv)} download="job-update-sample.csv" style={{ ...btnSecondary, textDecoration: 'none' }}>Download CSV Template</a>
+        <label style={{ ...btnEdit, cursor: uploading ? 'wait' : 'pointer', opacity: uploading ? .6 : 1 }}>{uploading ? 'Importing…' : 'Upload CSV'}<input type="file" accept=".csv" disabled={uploading} onChange={handleCsvUpload} style={{ display: 'none' }} /></label>
+        <button onClick={() => { resetForm(); setShowForm(true) }} style={btnPrimary}>+ New Job</button>
+      </div>
+    </div>
+    {message && <p role="status" style={{ background: '#ecfdf5', color: '#166534', padding: 10, borderRadius: 8 }}>{message}</p>}
+    {errorMessage && <p role="alert" style={{ background: '#fff1f2', color: '#9f1239', padding: 10, borderRadius: 8 }}>{errorMessage}</p>}
+
+    {showForm && <div style={{ background: '#f8fafc', borderRadius: 14, padding: '1rem', marginBottom: 20 }}>
+      <h2 style={{ color: '#172f68', fontSize: '1.05rem', margin: '0 0 14px' }}>{editId ? 'Edit Job' : 'New Job Update'}</h2>
+      <section style={card}>
+        <h3 style={{ marginTop: 0, color: '#172f68' }}>Basic Information</h3>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(220px,1fr))', gap: 12 }}>
+          <div><label style={labelStyle}>Category *</label><select value={form.category_id} onChange={(e) => setForm((p) => ({ ...p, category_id: e.target.value, exam_slug: '' }))} style={inputStyle}><option value="">Select Category</option>{categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></div>
+          <div><label style={labelStyle}>Exam</label><select value={form.exam_slug} disabled={!form.category_id} onChange={(e) => setForm((p) => ({ ...p, exam_slug: e.target.value }))} style={inputStyle}><option value="">Select Exam</option>{availableExams.map((e) => <option key={e.id} value={e.slug}>{e.name}</option>)}</select></div>
+          {field('Job Title *','title','Enter job title')}
+          {field('Total Posts','total_posts','e.g. 250','number')}
+        </div>
+        <div style={{ marginTop: 12 }}>{textarea('Job Description','description')}</div>
+        <div style={{ marginTop: 12 }}>{field('Official Apply URL','apply_link','https://official-portal.gov.in/apply','url')}</div>
+      </section>
+
+      <section style={card}>
+        {repeatHeader('Important Dates','important_dates',{ label: '', date: '' })}
+        <div style={{ display: 'grid', gap: 9 }}>{form.important_dates.map((r,i) => <div key={i} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(190px,1fr)) auto', gap: 8, alignItems: 'end' }}>
+          <div><label style={labelStyle}>Date Heading</label><input style={small} value={r.label} onChange={(e) => updateRow('important_dates',i,'label',e.target.value)} placeholder="e.g. Tier 1 Exam Date" /></div>
+          <div><label style={labelStyle}>Date</label><input type="date" style={small} value={r.date} onChange={(e) => updateRow('important_dates',i,'date',e.target.value)} /></div>
+          <button type="button" onClick={() => removeRow('important_dates',i)} style={btnDelete}>Remove</button>
+        </div>)}</div>
+      </section>
+
+      <section style={card}>
+        {repeatHeader('Application Fee','fee_criteria',{ categories: [], fee: '' })}
+        <div style={{ display: 'grid', gap: 10 }}>{form.fee_criteria.map((r,i) => <div key={i} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(220px,1fr)) auto', gap: 8, alignItems: 'end' }}>
+          <div><label style={labelStyle}>Categories (select multiple)</label><select multiple value={r.categories} onChange={(e) => updateRow('fee_criteria',i,'categories',Array.from(e.target.selectedOptions, o => o.value))} style={{ ...small, minHeight: 92 }}>{['General','OBC','SC','ST','Women'].map(v => <option key={v} value={v}>{v}</option>)}</select></div>
+          <div><label style={labelStyle}>Fee Amount (₹)</label><input type="number" min="0" style={small} value={r.fee} onChange={(e) => updateRow('fee_criteria',i,'fee',e.target.value)} placeholder="200" /></div>
+          <button type="button" onClick={() => removeRow('fee_criteria',i)} style={btnDelete}>Remove</button>
+        </div>)}</div>
+        <div style={{ marginTop: 12 }}>{textarea('Additional Fee Information','fee_note')}</div>
+      </section>
+
+      <section style={card}>
+        <h3 style={{ marginTop: 0, color: '#172f68' }}>Age Limit</h3>
+        {field('Age Limit As On','age_as_on','','date')}
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', margin: '14px 0 10px' }}><strong>Post-wise Age Requirements</strong><button type="button" onClick={() => setForm((p) => ({ ...p, age_criteria: [...p.age_criteria,{ post_name: '', min_age: '', age_range: '' }] }))} style={btnSecondary}>+ Add row</button></div>
+        {form.age_criteria.map((r,i) => <div key={i} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(160px,1fr)) auto', gap: 8, alignItems: 'end', marginBottom: 9 }}>
+          <div><label style={labelStyle}>Post Name</label><input style={small} value={r.post_name} onChange={(e) => updateRow('age_criteria',i,'post_name',e.target.value)} /></div>
+          <div><label style={labelStyle}>Minimum Age</label><input style={small} value={r.min_age} onChange={(e) => updateRow('age_criteria',i,'min_age',e.target.value)} placeholder="18 years" /></div>
+          <div><label style={labelStyle}>Age Range</label><input style={small} value={r.age_range} onChange={(e) => updateRow('age_criteria',i,'age_range',e.target.value)} placeholder="18-30 years" /></div>
+          <button type="button" onClick={() => removeRow('age_criteria',i)} style={btnDelete}>Remove</button>
+        </div>)}
+        <div style={{ marginTop: 12 }}>{textarea('Additional Age Information','age_note')}</div>
+      </section>
+
+      <section style={card}>
+        {repeatHeader('Educational Qualification','education_qualifications',{ post_name: '', posts: '', education: '' })}
+        {form.education_qualifications.map((r,i) => <div key={i} style={{ border: '1px solid #e2e8f0', borderRadius: 9, padding: 10, marginBottom: 10 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(180px,1fr))', gap: 8 }}>
+            <div><label style={labelStyle}>Post Name</label><input style={small} value={r.post_name} onChange={(e) => updateRow('education_qualifications',i,'post_name',e.target.value)} /></div>
+            <div><label style={labelStyle}>Number of Posts</label><input type="number" min="0" style={small} value={r.posts} onChange={(e) => updateRow('education_qualifications',i,'posts',e.target.value)} /></div>
+          </div>
+          <div style={{ marginTop: 8 }}><label style={labelStyle}>Education / Eligibility</label><textarea style={area} value={r.education} onChange={(e) => updateRow('education_qualifications',i,'education',e.target.value)} /></div>
+          <button type="button" onClick={() => removeRow('education_qualifications',i)} style={{ ...btnDelete, marginTop: 8 }}>Remove row</button>
+        </div>)}
+      </section>
+
+      <section style={card}>
+        <h3 style={{ marginTop: 0, color: '#172f68' }}>Other Details</h3>
+        {textarea('Mode of Selection','mode_of_selection')}
+        <div style={{ marginTop: 12 }}>{textarea('How to Fill Form','how_to_fill_form')}</div>
+        <div style={{ marginTop: 12 }}>{textarea('Required Documents','documents')}</div>
+      </section>
+      <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+        <button onClick={handleSave} disabled={saving} style={{ ...btnPrimary, flex: 1 }}>{saving ? 'Saving…' : editId ? 'Update Job' : 'Save Job'}</button>
+        <button onClick={resetForm} style={btnSecondary}>Cancel</button>
+      </div>
+    </div>}
+
+    {loading ? <div style={emptyState}>Loading...</div> : jobs.length ? <div style={{ display: 'grid', gap: 10 }}>{jobs.map((job) => <div key={job.id} style={{ background: '#fff', padding: 14, borderRadius: 12, display: 'flex', justifyContent: 'space-between', gap: 12, alignItems: 'center' }}>
+      <div><strong>{job.title}</strong><div style={{ fontSize: 12, color: '#64748b' }}>{job.job_categories?.name} {job.exam_slug ? ' · ' + job.exam_slug : ''}</div></div>
+      <div style={{ display: 'flex', gap: 8 }}><button onClick={() => handleEdit(job)} style={btnEdit}>Edit</button><button onClick={() => handleDelete(job.id)} style={btnDelete}>Delete</button></div>
+    </div>)}</div> : <div style={emptyState}>Koi job nahi</div>}
+  </div>
 }
