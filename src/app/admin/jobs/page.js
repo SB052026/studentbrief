@@ -6,8 +6,16 @@ import { inputStyle, labelStyle, btnPrimary, btnSecondary, btnEdit, btnDelete, p
 
 const FORMAT_STORAGE_KEY = 'studentbrief:admin-jobs:format:v1'
 
+const SECTION_VISIBILITY_DEFAULTS = {
+  important_dates: true, application_fee: true, age_limit: true,
+  educational_qualification: true, mode_of_selection: true, how_to_fill_form: true,
+  documents: true, vacancy_details: true, physical_measurements: true, medical_criteria: true,
+}
+const UPDATE_TYPES = ['job', 'result', 'admit_card', 'answer_key']
+
 const blankForm = () => ({
-  category_id: '', exam_slug: '', title: '', description: '', total_posts: '',
+  update_type: 'job', section_visibility: { ...SECTION_VISIBILITY_DEFAULTS },
+  category_id: '', exam_slug: '', title: '', description: '',
   apply_link: '', important_dates: [],
   fee_criteria: [], fee_note: '',
   age_as_on: '', age_criteria: [], age_note: '',
@@ -43,20 +51,26 @@ const parseJson = (value, fallback) => {
   if (!Array.isArray(parsed)) throw new Error('JSON fields must contain arrays.')
   return parsed
 }
+const parseJsonObject = (value, fallback) => {
+  if (!value) return fallback
+  const parsed = JSON.parse(value)
+  if (!parsed || Array.isArray(parsed) || typeof parsed !== 'object') throw new Error('Visibility JSON must be an object.')
+  return parsed
+}
 const csvHeaders = [
-  'category_name','exam_name','title','description','total_posts','official_apply_url',
+  'category_name','exam_name','update_type','title','description','total_posts','official_apply_url',
   'important_dates_json','fee_criteria_json','fee_note','age_as_on','age_criteria_json',
-  'age_note','education_qualifications_json','mode_of_selection','how_to_fill_form','documents'
+  'age_note','education_qualifications_json','mode_of_selection','how_to_fill_form','documents','section_visibility_json'
 ]
 const sampleCsv = csvHeaders.join(',') + '\n' +
-  '"SSC","CGL Combined Graduate Level","Sample Job","Full job description",100,"https://example.gov.in/apply",' +
+  '"SSC","CGL Combined Graduate Level","job","Sample Job","Full job description",100,"https://example.gov.in/apply",' +
   '"[{""label"":""First Date"",""date"":""2026-01-10""},{""label"":""Last Date"",""date"":""2026-02-10""}]",' +
   '"[{""categories"":[""General"",""OBC""],""fee"":""200""}]",' +
   '"Fee exemptions as per official notice","2026-01-01",' +
   '"[{""post_name"":""All Posts"",""min_age"":""18 years"",""age_range"":""18-30 years""}]",' +
   '"Age relaxation as per rules",' +
   '"[{""post_name"":""Assistant"",""posts"":""100"",""education"":""Bachelor degree from a recognised university""}]",' +
-  '"Written exam and interview","Apply online through the official portal","Photo, signature and ID proof"'
+  '"Written exam and interview","Apply online through the official portal","Photo, signature and ID proof","{}"'
 
 const card = { background: '#fff', border: '1px solid #e2e8f0', borderRadius: 12, padding: '1rem', marginBottom: '1rem' }
 const small = { ...inputStyle, minHeight: 40, padding: '8px 10px', fontSize: '0.82rem' }
@@ -92,6 +106,11 @@ export default function AdminJobsPage() {
   const [qualificationDraft, setQualificationDraft] = useState({ post_name: '', posts: '', education: '' })
   const [editingRows, setEditingRows] = useState({ dates: null, fees: null, ages: null, qualifications: null })
   const availableExams = useMemo(() => exams.filter((e) => e.category_id === form.category_id), [exams, form.category_id])
+  const visibilityToggle = (label, key) => {
+    const enabled = form.section_visibility?.[key] !== false
+    return <label className="visibility-toggle"><span>{label}</span><span className={'visibility-switch' + (enabled ? ' is-on' : '')}><input type="checkbox" checked={enabled} onChange={(e) => setForm((p) => ({ ...p, section_visibility: { ...SECTION_VISIBILITY_DEFAULTS, ...p.section_visibility, [key]: e.target.checked } }))} aria-label={'Show ' + label + ' on public page'} /><span className="visibility-knob" /></span><small>{enabled ? 'ON' : 'OFF'}</small></label>
+  }
+  const sectionHeader = (title, key) => <div className="section-heading"><h3 style={{ margin: 0, color: '#172f68' }}>{title}</h3>{visibilityToggle('Show on public page', key)}</div>
 
   async function fetchData() {
     const supabase = createClient()
@@ -199,7 +218,10 @@ export default function AdminJobsPage() {
     if (safeUrl && !/^https:\/\//i.test(safeUrl)) throw new Error('Official Apply URL https:// se start hona chahiye.')
     const total = f.total_posts === '' ? null : Number(f.total_posts)
     if (total !== null && (!Number.isSafeInteger(total) || total < 0)) throw new Error('Total Posts valid non-negative number hona chahiye.')
+    const updateType = UPDATE_TYPES.includes(f.update_type) ? f.update_type : 'job'
+    const sectionVisibility = Object.fromEntries(Object.keys(SECTION_VISIBILITY_DEFAULTS).map((key) => [key, f.section_visibility?.[key] !== false]))
     return {
+      update_type: updateType, section_visibility: sectionVisibility,
       category_id: f.category_id, exam_slug: f.exam_slug || null, title: f.title.trim(),
       description: f.description || null, total_posts: total, apply_link: safeUrl || null,
       important_dates: f.important_dates.filter((r) => r.label?.trim() && r.date),
@@ -242,7 +264,9 @@ export default function AdminJobsPage() {
         .filter(([, date]) => date).map(([label, date]) => ({ label, date })),
     ]
     setForm({
-      ...blankForm(), category_id: job.category_id || '', exam_slug: job.exam_slug || '',
+      ...blankForm(), update_type: UPDATE_TYPES.includes(job.update_type) ? job.update_type : 'job',
+      section_visibility: { ...SECTION_VISIBILITY_DEFAULTS, ...(job.section_visibility || {}) },
+      category_id: job.category_id || '', exam_slug: job.exam_slug || '',
       title: job.title || '', description: job.description || '', total_posts: job.total_posts ?? '',
       apply_link: job.apply_link || '', important_dates: formatLocked
         ? form.important_dates.map((r, i) => ({ ...r, date: sourceDates[i]?.date || '' }))
@@ -282,7 +306,9 @@ export default function AdminJobsPage() {
         const exam = r.exam_name ? examByKey.get(category.id + '|' + r.exam_name.toLowerCase()) : null
         if (r.exam_name && !exam) throw new Error('CSV row ' + (i + 2) + ': Exam not found for selected Category.')
         const f = {
-          ...blankForm(), category_id: category.id, exam_slug: exam?.slug || '',
+          ...blankForm(), update_type: UPDATE_TYPES.includes(r.update_type) ? r.update_type : 'job',
+          section_visibility: { ...SECTION_VISIBILITY_DEFAULTS, ...parseJsonObject(r.section_visibility_json, {}) },
+          category_id: category.id, exam_slug: exam?.slug || '',
           title: r.title || '', description: r.description || '', total_posts: r.total_posts || '',
           apply_link: r.official_apply_url || '', important_dates: parseJson(r.important_dates_json, []),
           fee_criteria: parseJson(r.fee_criteria_json, []), fee_note: r.fee_note || '',
@@ -309,11 +335,11 @@ export default function AdminJobsPage() {
 
   return <div>
     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10, marginBottom: 16 }}>
-      <h1 style={pageTitle}>Jobs</h1>
+      <h1 style={pageTitle}>Latest Updates</h1>
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
         <a href={'data:text/csv;charset=utf-8,' + encodeURIComponent(sampleCsv)} download="job-update-sample.csv" style={{ ...btnSecondary, textDecoration: 'none' }}>Download CSV Template</a>
         <label style={{ ...btnEdit, cursor: uploading ? 'wait' : 'pointer', opacity: uploading ? .6 : 1 }}>{uploading ? 'Importing…' : 'Upload CSV'}<input type="file" accept=".csv" disabled={uploading} onChange={handleCsvUpload} style={{ display: 'none' }} /></label>
-        <button onClick={() => { resetForm(); setShowForm(true) }} style={btnPrimary}>+ New Job</button>
+        <button onClick={() => { resetForm(); setShowForm(true) }} style={btnPrimary}>+ New Update</button>
       </div>
     </div>
     {message && <p role="status" style={{ background: '#ecfdf5', color: '#166534', padding: 10, borderRadius: 8 }}>{message}</p>}
@@ -321,7 +347,7 @@ export default function AdminJobsPage() {
 
     {showForm && <div style={{ background: '#f8fafc', borderRadius: 14, padding: '1rem', marginBottom: 20 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10, marginBottom: 14 }}>
-        <h2 style={{ color: '#172f68', fontSize: '1.05rem', margin: 0 }}>{editId ? 'Edit Job' : 'New Job Update'}</h2>
+        <h2 style={{ color: '#172f68', fontSize: '1.05rem', margin: 0 }}>{editId ? 'Edit Latest Update' : 'New Latest Update'}</h2>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
           <button type="button" onClick={() => saveFormatLock(!formatLocked)} disabled={!formatReady} style={formatLocked ? btnEdit : btnSecondary}>{formatLocked ? 'Unlock Format' : 'Lock Format'}</button>
           <button type="button" onClick={resetValues} style={btnSecondary}>Reset</button>
@@ -330,17 +356,18 @@ export default function AdminJobsPage() {
       <section style={card}>
         <h3 style={{ marginTop: 0, color: '#172f68' }}>Basic Information</h3>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(220px,1fr))', gap: 12 }}>
+          <div><label style={labelStyle}>Update Type *</label><select value={form.update_type} onChange={(e) => setForm((p) => ({ ...p, update_type: e.target.value }))} style={inputStyle}>{UPDATE_TYPES.map((type) => <option key={type} value={type}>{type === 'admit_card' ? 'Admit Card' : type === 'answer_key' ? 'Answer Key' : type[0].toUpperCase() + type.slice(1)}</option>)}</select></div>
           <div><label style={labelStyle}>Category *</label><select value={form.category_id} onChange={(e) => setForm((p) => ({ ...p, category_id: e.target.value, exam_slug: '' }))} style={inputStyle}><option value="">Select Category</option>{categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></div>
           <div><label style={labelStyle}>Exam</label><select value={form.exam_slug} disabled={!form.category_id} onChange={(e) => setForm((p) => ({ ...p, exam_slug: e.target.value }))} style={inputStyle}><option value="">Select Exam</option>{availableExams.map((e) => <option key={e.id} value={e.slug}>{e.name}</option>)}</select></div>
-          {field('Job Title *','title','Enter job title')}
+          {field('Update Title *','title','Enter update title')}
         </div>
         <div style={{ marginTop: 12 }}>{textarea('Job Description','description')}</div>
         <div style={{ ...card, margin: '12px 0 0', padding: 12, maxWidth: 260 }}><label style={labelStyle}>Total Posts</label><input type="number" min="0" value={form.total_posts} onChange={(e) => setForm((p) => ({ ...p, total_posts: e.target.value }))} style={small} placeholder="e.g. 250" /></div>
-        <div style={{ marginTop: 12 }}>{field('Official Apply URL','apply_link','https://official-portal.gov.in/apply','url')}</div>
+        <div style={{ marginTop: 12 }}>{field(form.update_type === 'job' ? 'Official Apply URL' : 'Official View & Download URL','apply_link','https://official-portal.gov.in','url')}</div>
       </section>
 
       <section style={card}>
-        <h3 style={{ marginTop: 0, color: '#172f68' }}>Important Dates</h3>
+        {sectionHeader('Important Dates', 'important_dates')}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(150px,1fr)) auto', gap: 8, alignItems: 'end' }}>
           <div><label style={labelStyle}>Date Heading</label><input style={small} value={dateDraft.label} disabled={formatLocked} onChange={(e) => setDateDraft((p) => ({ ...p, label: e.target.value }))} placeholder="e.g. Last Date" /></div>
           <div><label style={labelStyle}>Date</label><input type="date" style={small} value={dateDraft.date} onChange={(e) => setDateDraft((p) => ({ ...p, date: e.target.value }))} /></div>
@@ -354,7 +381,7 @@ export default function AdminJobsPage() {
       </section>
 
       <section style={card}>
-        <h3 style={{ marginTop: 0, color: '#172f68' }}>Application Fee</h3>
+        {sectionHeader('Application Fee', 'application_fee')}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(150px,1fr)) auto', gap: 8, alignItems: 'end' }}>
           <div><label style={labelStyle}>Categories (select multiple)</label><select multiple value={feeDraft.categories} onChange={(e) => setFeeDraft((p) => ({ ...p, categories: Array.from(e.target.selectedOptions, o => o.value) }))} style={{ ...small, height: 76, minHeight: 76 }}>{['General','OBC','SC','ST','Women'].map(v => <option key={v} value={v}>{v}</option>)}</select></div>
           <div><label style={labelStyle}>Fee Amount (₹)</label><input type="number" min="0" style={small} value={feeDraft.fee} onChange={(e) => setFeeDraft((p) => ({ ...p, fee: e.target.value }))} placeholder="200" /></div>
@@ -369,7 +396,7 @@ export default function AdminJobsPage() {
       </section>
 
       <section style={card}>
-        <h3 style={{ marginTop: 0, color: '#172f68' }}>Age Limit</h3>
+        {sectionHeader('Age Limit', 'age_limit')}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(130px,1fr))', gap: 8, maxWidth: 280 }}>{field('Age Limit As On','age_as_on','','date')}</div>
         <div style={{ marginTop: 12, fontWeight: 600, fontSize: '0.9rem' }}>Post-wise Age Requirements</div>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(125px,1fr)) auto', gap: 8, alignItems: 'end', marginTop: 8 }}>
@@ -387,7 +414,7 @@ export default function AdminJobsPage() {
       </section>
 
       <section style={card}>
-        <h3 style={{ marginTop: 0, color: '#172f68' }}>Educational Qualification</h3>
+        {sectionHeader('Educational Qualification', 'educational_qualification')}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(130px,1fr))', gap: 8, alignItems: 'end' }}>
           <div><label style={labelStyle}>Post Name</label><input style={small} value={qualificationDraft.post_name} onChange={(e) => setQualificationDraft((p) => ({ ...p, post_name: e.target.value }))} placeholder="Post name" /></div>
           <div><label style={labelStyle}>Number of Posts</label><input type="number" min="0" style={small} value={qualificationDraft.posts} onChange={(e) => setQualificationDraft((p) => ({ ...p, posts: e.target.value }))} placeholder="e.g. 100" /></div>
@@ -403,12 +430,20 @@ export default function AdminJobsPage() {
 
       <section style={card}>
         <h3 style={{ marginTop: 0, color: '#172f68' }}>Other Details</h3>
+        {visibilityToggle('Mode of Selection', 'mode_of_selection')}
         {textarea('Mode of Selection','mode_of_selection')}
-        <div style={{ marginTop: 12 }}>{textarea('How to Fill Form','how_to_fill_form')}</div>
-        <div style={{ marginTop: 12 }}>{textarea('Required Documents','documents')}</div>
+        <div style={{ marginTop: 12 }}>{visibilityToggle('How to Fill Form', 'how_to_fill_form')}{textarea('How to Fill Form','how_to_fill_form')}</div>
+        <div style={{ marginTop: 12 }}>{visibilityToggle('Required Documents', 'documents')}{textarea('Required Documents','documents')}</div>
+        <div style={{ marginTop: 14, paddingTop: 12, borderTop: '1px solid #e2e8f0' }}><strong style={{ fontSize: '0.88rem', color: '#334155' }}>Legacy optional sections</strong>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(190px,1fr))', gap: 8, marginTop: 8 }}>
+            {visibilityToggle('Vacancy Details', 'vacancy_details')}
+            {visibilityToggle('Physical Requirements', 'physical_measurements')}
+            {visibilityToggle('Medical Criteria', 'medical_criteria')}
+          </div>
+        </div>
       </section>
       <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-        <button onClick={handleSave} disabled={saving} style={{ ...btnPrimary, flex: 1 }}>{saving ? 'Saving…' : editId ? 'Update Job' : 'Save Job'}</button>
+        <button onClick={handleSave} disabled={saving} style={{ ...btnPrimary, flex: 1 }}>{saving ? 'Saving…' : editId ? 'Update Latest Update' : 'Save Latest Update'}</button>
         <button onClick={resetForm} style={btnSecondary}>Cancel</button>
       </div>
     </div>}
@@ -418,6 +453,15 @@ export default function AdminJobsPage() {
       <div className="job-update-card-actions" style={{ display: 'flex', gap: 8 }}><button onClick={() => handleEdit(job)} style={btnEdit}>Edit</button><button onClick={() => handleDelete(job.id)} style={btnDelete}>Delete</button></div>
     </div>)}</div> : <div style={emptyState}>Koi job nahi</div>}
     <style jsx>{`
+      .section-heading { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+      .visibility-toggle { display: inline-flex; align-items: center; gap: 8px; color: #334155; font-size: 0.78rem; cursor: pointer; user-select: none; }
+      .visibility-toggle small { font-weight: 800; min-width: 24px; color: #64748b; }
+      .visibility-switch { position: relative; display: inline-flex; width: 40px; height: 22px; border-radius: 999px; background: #94a3b8; transition: background .15s ease; flex-shrink: 0; }
+      .visibility-switch.is-on { background: #2563eb; }
+      .visibility-switch input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; z-index: 1; }
+      .visibility-knob { position: absolute; width: 16px; height: 16px; left: 3px; top: 3px; border-radius: 50%; background: #fff; transition: transform .15s ease; pointer-events: none; }
+      .visibility-switch input:checked + .visibility-knob { transform: translateX(18px); }
+      .visibility-switch input:focus-visible + .visibility-knob { outline: 2px solid #0f172a; outline-offset: 2px; }
       @media (max-width: 640px) {
         .job-update-card {
           flex-direction: column;
