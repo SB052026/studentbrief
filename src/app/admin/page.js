@@ -6,7 +6,6 @@ import Link from 'next/link'
 
 export default function AdminDashboard() {
   const [stats, setStats] = useState({})
-  const [recentJobs, setRecentJobs] = useState([])
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState('')
   const [retryKey, setRetryKey] = useState(0)
@@ -27,11 +26,11 @@ export default function AdminDashboard() {
           supabase.from('mock_tests').select('*', { count: 'exact', head: true }).abortSignal(controller.signal),
           supabase.from('pyp').select('*', { count: 'exact', head: true }).abortSignal(controller.signal),
           supabase.from('guest_mock_questions').select('*', { count: 'exact', head: true }).abortSignal(controller.signal),
-          supabase.from('jobs').select('title, created_at, job_categories(name)').order('created_at', { ascending: false }).limit(5).abortSignal(controller.signal),
+          supabase.from('users').select('id', { count: 'exact', head: true }).eq('role', 'student').abortSignal(controller.signal),
         ])
         if (!active) return
 
-        const labels = ['Jobs', 'Results', 'Answer Keys', 'Admit Cards', 'Mock Tests', 'PYP Papers', 'Questions', 'Recent Jobs']
+        const labels = ['Jobs', 'Results', 'Answer Keys', 'Admit Cards', 'Mock Tests', 'PYP Papers', 'Questions', 'Students']
         const failures = queries.flatMap((result, index) => result.error ? [`${labels[index]}: ${result.error.message}`] : [])
         setStats({
           jobs: queries[0].count ?? 0,
@@ -41,8 +40,8 @@ export default function AdminDashboard() {
           mockTests: queries[4].count ?? 0,
           pyp: queries[5].count ?? 0,
           questions: queries[6].count ?? 0,
+          students: queries[7].count ?? 0,
         })
-        setRecentJobs(queries[7].data || [])
         setLoadError(failures.length ? failures.join(' | ') : '')
       } catch (error) {
         if (active) {
@@ -75,6 +74,7 @@ export default function AdminDashboard() {
     { label: 'Mock Tests', value: stats.mockTests, icon: '', color: '#ede9fe', text: '#5b21b6', href: '/admin/mock-test' },
     { label: 'PYP Papers', value: stats.pyp, icon: '', color: '#cffafe', text: '#0e7490', href: '/admin/pyp' },
     { label: 'Questions', value: stats.questions, icon: '', color: '#fce7f3', text: '#be185d', href: '/admin/mock-test' },
+    { label: 'Student', value: stats.students, icon: '', color: '#e0f2fe', text: '#075985' },
   ]
 
   return (
@@ -92,8 +92,8 @@ export default function AdminDashboard() {
       {loading && <p role="status" style={{ color: '#64748b', marginBottom: '1rem', fontSize: '0.82rem' }}>Dashboard data load ho raha hai…</p>}
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '0.75rem', marginBottom: '1.5rem' }}>
-        {cards.map(card => (
-          <Link key={card.label} href={card.href} style={{ textDecoration: 'none' }}>
+        {cards.map(card => {
+          const content = (
             <div style={{ background: 'white', borderRadius: '12px', padding: '1rem', boxShadow: '0 2px 8px rgba(0,0,0,0.06)', display: 'flex', alignItems: 'center', gap: '10px' }}>
               <div style={{ width: '42px', height: '42px', borderRadius: '10px', background: card.color, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.2rem', flexShrink: 0 }}>{card.label?.trim()?.slice(0, 1)?.toUpperCase() || 'S'}</div>
               <div style={{ flex: 1 }}>
@@ -101,29 +101,11 @@ export default function AdminDashboard() {
                 <p style={{ fontSize: '1.4rem', fontWeight: 900, color: card.text, lineHeight: 1 }}>{card.value ?? (loading ? '…' : 0)}</p>
               </div>
             </div>
-          </Link>
-        ))}
-      </div>
-
-      <div style={{ background: 'white', borderRadius: '12px', padding: '1.25rem', boxShadow: '0 2px 8px rgba(0,0,0,0.06)', marginBottom: '1.5rem' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
-          <h2 style={{ fontWeight: 800, color: '#1a3c8f', fontSize: '0.9rem' }}> Recent Jobs</h2>
-          <Link href="/admin/jobs" style={{ fontSize: '0.72rem', color: '#1a3c8f', textDecoration: 'none', fontWeight: 600 }}>Sab dekho </Link>
-        </div>
-        {recentJobs.length ? (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-            {recentJobs.map((job, i) => (
-              <div key={job.id || i} style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '8px', background: '#f8fafc', borderRadius: '8px' }}>
-                <span></span>
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <p style={{ fontSize: '0.78rem', fontWeight: 600, color: '#1e293b', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{job.title}</p>
-                  <p style={{ fontSize: '0.65rem', color: '#94a3b8' }}>{job.job_categories?.name}</p>
-                </div>
-                <span style={{ fontSize: '0.65rem', color: '#94a3b8', flexShrink: 0 }}>{job.created_at ? new Date(job.created_at).toLocaleDateString('en-IN') : ''}</span>
-              </div>
-            ))}
-          </div>
-        ) : <p style={{ color: '#94a3b8', fontSize: '0.8rem' }}>{loading ? 'Loading jobs…' : 'Abhi koi job available nahi hai.'}</p>}
+          )
+          return card.href
+            ? <Link key={card.label} href={card.href} style={{ textDecoration: 'none' }}>{content}</Link>
+            : <div key={card.label}>{content}</div>
+        })}
       </div>
 
       <div style={{ background: 'white', borderRadius: '12px', padding: '1.25rem', boxShadow: '0 2px 8px rgba(0,0,0,0.06)' }}>
