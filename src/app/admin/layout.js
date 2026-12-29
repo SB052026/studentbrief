@@ -13,7 +13,6 @@ const links = [
   { href: '/sb-control-7f3c9a2e/panel/admitcards', label: ' Admit Cards' },
   { href: '/sb-control-7f3c9a2e/panel/mock-test', label: ' Mock Test' },
   { href: '/sb-control-7f3c9a2e/panel/live-test', label: ' Live Test Schedule' },
-  { href: '/sb-control-7f3c9a2e/panel/mock-categories', label: ' Mock Categories' },
   { href: '/sb-control-7f3c9a2e/panel/pyp', label: ' PYP' },
   { href: '/sb-control-7f3c9a2e/panel/syllabus', label: ' Syllabus' },
   { href: '/sb-control-7f3c9a2e/panel/subjects', label: ' Subject Mock' },

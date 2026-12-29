@@ -2,130 +2,291 @@
 
 import { useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
-import { inputStyle, labelStyle, btnPrimary, btnSecondary, btnEdit, btnDelete, pageTitle, emptyState } from '@/lib/adminStyles'
+
+const inputStyle = {
+  width: '100%',
+  minHeight: '44px',
+  padding: '10px 12px',
+  border: '1px solid #cbd5e1',
+  borderRadius: '9px',
+  background: '#fff',
+  color: '#0f172a',
+  fontSize: '0.9rem',
+  outlineColor: '#1a3c8f',
+}
+const labelStyle = { display: 'block', margin: '0 0 7px', color: '#334155', fontSize: '0.8rem', fontWeight: 700 }
+const primaryButton = {
+  minHeight: '42px',
+  border: 0,
+  borderRadius: '9px',
+  padding: '9px 16px',
+  background: '#1a3c8f',
+  color: '#fff',
+  fontWeight: 700,
+  fontSize: '0.82rem',
+  cursor: 'pointer',
+}
+const secondaryButton = {
+  ...primaryButton,
+  background: '#f97316',
+}
+const cardStyle = {
+  background: '#fff',
+  border: '1px solid #e2e8f0',
+  borderRadius: '14px',
+  padding: '1.1rem',
+  boxShadow: '0 2px 8px rgba(15,23,42,0.04)',
+}
+const slugify = (value) => String(value || '')
+  .normalize('NFKD')
+  .replace(/[\u0300-\u036f]/g, '')
+  .toLowerCase()
+  .replace(/[^a-z0-9]+/g, '-')
+  .replace(/^-|-$/g, '')
+
+async function uniqueSlug(supabase, table, value) {
+  const base = slugify(value) || (table === 'job_categories' ? 'category' : 'exam')
+  let candidate = base
+  let suffix = 2
+  while (true) {
+    const { data, error } = await supabase.from(table).select('id').eq('slug', candidate).limit(1)
+    if (error) throw error
+    if (!data?.length) return candidate
+    candidate = `${base}-${suffix++}`
+  }
+}
 
 export default function AdminCategoriesPage() {
-  const [activeTab, setActiveTab] = useState('job')
-  const [data, setData] = useState({ job: [], result: [], answerkey: [], admitcard: [] })
+  const [categories, setCategories] = useState([])
+  const [exams, setExams] = useState([])
   const [loading, setLoading] = useState(true)
-  const [showForm, setShowForm] = useState(false)
-  const [saving, setSaving] = useState(false)
-  const [editId, setEditId] = useState(null)
-  const [form, setForm] = useState({ name: '', slug: '', icon: '', full_name: '', short_name: '', exam_info: '' })
+  const [categoryFormOpen, setCategoryFormOpen] = useState(false)
+  const [examFormOpen, setExamFormOpen] = useState(false)
+  const [categoryName, setCategoryName] = useState('')
+  const [examName, setExamName] = useState('')
+  const [selectedCategory, setSelectedCategory] = useState('')
+  const [savingCategory, setSavingCategory] = useState(false)
+  const [savingExam, setSavingExam] = useState(false)
+  const [message, setMessage] = useState('')
+  const [errorMessage, setErrorMessage] = useState('')
 
-  const tables = { job: 'job_categories', result: 'result_categories', answerkey: 'answerkey_categories', admitcard: 'admitcard_categories' }
-  const tabs = [
-    { key: 'job', label: ' Jobs' },
-    { key: 'result', label: ' Results' },
-    { key: 'answerkey', label: ' Answer Keys' },
-    { key: 'admitcard', label: ' Admit Cards' },
-  ]
-
-  async function fetchAll() {
+  async function loadData() {
     const supabase = createClient()
-    const [{ data: j }, { data: r }, { data: a }, { data: ac }] = await Promise.all([
-      supabase.from('job_categories').select('*').order('name'),
-      supabase.from('result_categories').select('*').order('name'),
-      supabase.from('answerkey_categories').select('*').order('name'),
-      supabase.from('admitcard_categories').select('*').order('name'),
+    const [categoryResult, examResult] = await Promise.all([
+      supabase.from('job_categories').select('id, name, slug').order('name'),
+      supabase.from('exam_catalog').select('id, name, slug, category_id').eq('is_active', true).order('name'),
     ])
-    setData({ job: j || [], result: r || [], answerkey: a || [], admitcard: ac || [] })
+    if (categoryResult.error || examResult.error) {
+      setErrorMessage('Categories load nahi ho paaye. Admin access aur database connection check karein.')
+      setLoading(false)
+      return
+    }
+    const nextCategories = categoryResult.data || []
+    const categoryNames = new Map(nextCategories.map((item) => [item.id, item.name]))
+    setCategories(nextCategories)
+    setExams((examResult.data || []).map((item) => ({
+      ...item,
+      categoryName: categoryNames.get(item.category_id) || 'Category unavailable',
+    })))
+    setSelectedCategory((current) => current || nextCategories[0]?.id || '')
     setLoading(false)
   }
 
-  useEffect(() => { fetchAll() }, [])
+  useEffect(() => { loadData() }, [])
 
-  function resetForm() {
-    setForm({ name: '', slug: '', icon: '', full_name: '', short_name: '', exam_info: '' })
-    setEditId(null)
-    setShowForm(false)
+  async function rollbackCategory(supabase, created) {
+    if (!created.jobId) return
+    await supabase.from('result_category_exam_category_map').delete().eq('job_category_id', created.jobId)
+    await supabase.from('admitcard_category_exam_category_map').delete().eq('job_category_id', created.jobId)
+    await supabase.from('answerkey_category_exam_category_map').delete().eq('job_category_id', created.jobId)
+    if (created.resultId) await supabase.from('result_categories').delete().eq('id', created.resultId)
+    if (created.admitcardId) await supabase.from('admitcard_categories').delete().eq('id', created.admitcardId)
+    if (created.answerkeyId) await supabase.from('answerkey_categories').delete().eq('id', created.answerkeyId)
+    if (created.mockId) await supabase.from('mock_categories').delete().eq('id', created.mockId)
+    await supabase.from('job_categories').delete().eq('id', created.jobId)
   }
 
-  async function handleSave() {
-    if (!form.name) return alert('Name zaroori hai!')
-    setSaving(true)
+  async function saveCategory(keepOpen) {
+    const name = categoryName.trim()
+    if (name.length < 2 || name.length > 100) {
+      setErrorMessage('Category Name 2 se 100 characters ke beech hona chahiye.')
+      return
+    }
+
+    setSavingCategory(true)
+    setErrorMessage('')
+    setMessage('')
     const supabase = createClient()
-    const slug = form.slug || form.name.toLowerCase().replace(/\s+/g, '-')
-    const d = { name: form.name, slug, icon: form.icon || '', ...(activeTab === 'job' ? { full_name: form.full_name.trim() || null, short_name: form.short_name.trim() || null, exam_info: form.exam_info.trim() || null } : {}) }
-    if (editId) await supabase.from(tables[activeTab]).update(d).eq('id', editId)
-    else await supabase.from(tables[activeTab]).insert(d)
-    await fetchAll()
-    resetForm()
-    setSaving(false)
+    const created = {}
+    try {
+      const slug = await uniqueSlug(supabase, 'job_categories', name)
+      const { data: jobCategory, error: jobError } = await supabase
+        .from('job_categories')
+        .insert({ name, slug })
+        .select('id')
+        .single()
+      if (jobError) throw jobError
+      created.jobId = jobCategory.id
+
+      const mirrorSpecs = [
+        { key: 'resultId', table: 'result_categories' },
+        { key: 'admitcardId', table: 'admitcard_categories' },
+        { key: 'answerkeyId', table: 'answerkey_categories' },
+      ]
+      for (const spec of mirrorSpecs) {
+        const { data, error } = await supabase
+          .from(spec.table)
+          .insert({ name, slug })
+          .select('id')
+          .single()
+        if (error) throw error
+        created[spec.key] = data.id
+      }
+
+      const mappingSpecs = [
+        { table: 'result_category_exam_category_map', id: created.resultId, column: 'result_category_id' },
+        { table: 'admitcard_category_exam_category_map', id: created.admitcardId, column: 'admitcard_category_id' },
+        { table: 'answerkey_category_exam_category_map', id: created.answerkeyId, column: 'answerkey_category_id' },
+      ]
+      for (const spec of mappingSpecs) {
+        const { error } = await supabase.from(spec.table).insert({
+          [spec.column]: spec.id,
+          job_category_id: created.jobId,
+        })
+        if (error) throw error
+      }
+
+      const { data: mockCategory, error: mockError } = await supabase
+        .from('mock_categories')
+        .insert({ name })
+        .select('id')
+        .single()
+      if (mockError) throw mockError
+      created.mockId = mockCategory.id
+
+      await loadData()
+      setCategoryName('')
+      setCategoryFormOpen(keepOpen)
+      setMessage(`Category "${name}" saved.`)
+    } catch (error) {
+      await rollbackCategory(supabase, created)
+      setErrorMessage(error?.code === '23505'
+        ? 'Yeh Category Name pehle se maujood hai.'
+        : 'Category save nahi hui. Admin permissions aur database constraints check karein.')
+    } finally {
+      setSavingCategory(false)
+    }
   }
 
-  async function handleDelete(id) {
-    if (!confirm('Delete karna chahte hain?')) return
-    await createClient().from(tables[activeTab]).delete().eq('id', id)
-    await fetchAll()
-  }
+  async function saveExam(keepOpen) {
+    const name = examName.trim()
+    if (!selectedCategory) {
+      setErrorMessage('Pehle Category select karein.')
+      return
+    }
+    if (name.length < 2 || name.length > 160) {
+      setErrorMessage('Exam Name 2 se 160 characters ke beech hona chahiye.')
+      return
+    }
 
-  function handleEdit(item) {
-    setForm({ name: item.name || '', slug: item.slug || '', icon: item.icon || '', full_name: item.full_name || '', short_name: item.short_name || '', exam_info: item.exam_info || '' })
-    setEditId(item.id)
-    setShowForm(true)
+    setSavingExam(true)
+    setErrorMessage('')
+    setMessage('')
+    const supabase = createClient()
+    try {
+      const { data: duplicate, error: duplicateError } = await supabase
+        .from('exam_catalog')
+        .select('id')
+        .eq('category_id', selectedCategory)
+        .ilike('name', name)
+        .limit(1)
+      if (duplicateError) throw duplicateError
+      if (duplicate?.length) {
+        setErrorMessage('Is Category mein yeh Exam Name pehle se maujood hai.')
+        return
+      }
+
+      const { error } = await supabase.from('exam_catalog').insert({
+        category_id: selectedCategory,
+        name,
+        slug: await uniqueSlug(supabase, 'exam_catalog', name),
+        is_active: true,
+      })
+      if (error) throw error
+      await loadData()
+      setExamName('')
+      setExamFormOpen(keepOpen)
+      if (!keepOpen) setSelectedCategory('')
+      setMessage(`Exam Name "${name}" saved.`)
+    } catch {
+      setErrorMessage('Exam Name save nahi hua. Admin permissions aur database constraints check karein.')
+    } finally {
+      setSavingExam(false)
+    }
   }
 
   return (
-    <div>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
-        <h1 style={pageTitle}> Categories</h1>
-        <button onClick={() => { resetForm(); setShowForm(true) }} style={{ background: '#f97316', color: 'white', border: 'none', padding: '8px 16px', borderRadius: '10px', cursor: 'pointer', fontSize: '0.8rem', fontWeight: 700, fontFamily: 'Poppins, sans-serif' }}>+ New</button>
-      </div>
+    <div style={{ maxWidth: '980px', margin: '0 auto' }}>
+      <h1 style={{ margin: '0 0 1.1rem', color: '#172f68', fontSize: '1.35rem', fontWeight: 900 }}>Categories</h1>
 
-      <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '1rem', flexWrap: 'wrap' }}>
-        {tabs.map(tab => (
-          <button key={tab.key} onClick={() => { setActiveTab(tab.key); resetForm() }} style={{ padding: '6px 14px', borderRadius: '9999px', border: 'none', cursor: 'pointer', fontWeight: 700, fontSize: '0.78rem', fontFamily: 'Poppins, sans-serif', background: activeTab === tab.key ? '#1a3c8f' : '#f1f5f9', color: activeTab === tab.key ? 'white' : '#64748b' }}>
-            {tab.label}
-          </button>
-        ))}
-      </div>
+      {errorMessage && <p role="alert" style={{ margin: '0 0 1rem', padding: '10px 12px', borderRadius: '9px', background: '#fff1f2', color: '#9f1239', fontSize: '0.82rem' }}>{errorMessage}</p>}
+      {message && <p role="status" style={{ margin: '0 0 1rem', padding: '10px 12px', borderRadius: '9px', background: '#f0fdf4', color: '#166534', fontSize: '0.82rem' }}>{message}</p>}
 
-      {showForm && (
-        <div style={{ background: 'white', borderRadius: '12px', padding: '1.25rem', boxShadow: '0 2px 8px rgba(0,0,0,0.06)', marginBottom: '1.5rem' }}>
-          <h2 style={{ fontWeight: 800, color: '#1a3c8f', marginBottom: '1rem', fontSize: '1rem' }}>{editId ? 'Edit' : 'Naya'} Category</h2>
-          <label style={labelStyle}>Name *</label>
-          <input style={inputStyle} value={form.name} onChange={e => setForm(p => ({ ...p, name: e.target.value }))} placeholder="Category name" />
-          {activeTab === 'job' && (
-            <>
-              <label style={labelStyle}>Full Name (department ka poora naam)</label>
-              <input style={inputStyle} value={form.full_name} onChange={e => setForm(p => ({ ...p, full_name: e.target.value }))} placeholder="e.g. Staff Selection Commission" />
-              <label style={labelStyle}>Short Name</label>
-              <input style={inputStyle} value={form.short_name} onChange={e => setForm(p => ({ ...p, short_name: e.target.value }))} placeholder="e.g. SSC" />
-              <label style={labelStyle}>Department / Exam Information</label>
-              <textarea style={{ ...inputStyle, minHeight: '90px', resize: 'vertical' }} value={form.exam_info} onChange={e => setForm(p => ({ ...p, exam_info: e.target.value }))} placeholder="Department exams, scope aur relevant details..." />
-            </>
-          )}
-          <label style={labelStyle}>Slug (auto-generate hoga)</label>
-          <input style={inputStyle} value={form.slug} onChange={e => setForm(p => ({ ...p, slug: e.target.value }))} placeholder="e.g. railway-jobs" />
-          <label style={labelStyle}>Icon (Emoji)</label>
-          <input style={inputStyle} value={form.icon?.replace(/[\p{Extended_Pictographic}\p{Regional_Indicator}\uFE0F\u200D]/gu, '') || ''} onChange={e => setForm(p => ({ ...p, icon: e.target.value.replace(/[\p{Extended_Pictographic}\p{Regional_Indicator}\uFE0F\u200D]/gu, '') }))} placeholder="Optional text label" />
-          <div style={{ display: 'flex', gap: '0.75rem' }}>
-            <button onClick={handleSave} disabled={saving} style={{ ...btnPrimary, flex: 1 }}>{saving ? 'Saving...' : editId ? 'Update' : 'Save'}</button>
-            <button onClick={resetForm} style={{ ...btnSecondary, flex: 1 }}>Cancel</button>
-          </div>
+      <section style={{ ...cardStyle, marginBottom: '1rem' }} aria-labelledby="category-section-title">
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1rem', marginBottom: categoryFormOpen || categories.length ? '1rem' : 0 }}>
+          <h2 id="category-section-title" style={{ margin: 0, color: '#172f68', fontSize: '1rem', fontWeight: 800 }}>Category</h2>
+          <button type="button" onClick={() => { setCategoryFormOpen(true); setErrorMessage(''); setMessage('') }} style={secondaryButton}>+ New</button>
         </div>
-      )}
 
-      {loading ? <div style={emptyState}>Loading...</div> : data[activeTab].length > 0 ? (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-          {data[activeTab].map(item => (
-            <div key={item.id} style={{ background: 'white', borderRadius: '12px', padding: '1rem', boxShadow: '0 2px 8px rgba(0,0,0,0.06)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '1rem' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                <span aria-hidden="true" style={{ fontSize: '1rem', fontWeight: 800 }}>{item.name?.trim()?.slice(0, 1)?.toUpperCase() || 'C'}</span>
-                <div>
-                  <p style={{ fontWeight: 700, color: '#1e293b', fontSize: '0.88rem' }}>{item.name}</p>
-                  <p style={{ fontSize: '0.7rem', color: '#94a3b8' }}>{item.slug}</p>
-                </div>
-              </div>
-              <div style={{ display: 'flex', gap: '0.5rem' }}>
-                <button onClick={() => handleEdit(item)} style={btnEdit}>Edit</button>
-                <button onClick={() => handleDelete(item.id)} style={btnDelete}>Delete</button>
-              </div>
+        {categoryFormOpen && (
+          <div style={{ maxWidth: '560px', marginBottom: '1rem' }}>
+            <label htmlFor="category-name" style={labelStyle}>Category Name</label>
+            <input id="category-name" type="text" autoComplete="off" maxLength={100} value={categoryName} onChange={(event) => setCategoryName(event.target.value)} placeholder="Enter Category Name" style={inputStyle} />
+            <div style={{ display: 'flex', gap: '0.65rem', marginTop: '1rem', flexWrap: 'wrap' }}>
+              <button type="button" disabled={savingCategory} onClick={() => saveCategory(true)} style={{ ...primaryButton, opacity: savingCategory ? 0.65 : 1 }}> {savingCategory ? 'Saving…' : 'Save & Next'} </button>
+              <button type="button" disabled={savingCategory} onClick={() => saveCategory(false)} style={{ ...primaryButton, background: '#0f766e', opacity: savingCategory ? 0.65 : 1 }}>Save</button>
             </div>
-          ))}
+          </div>
+        )}
+
+        {loading ? <p style={{ color: '#64748b', fontSize: '0.82rem' }}>Loading categories…</p> : categories.length ? (
+          <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '0.5rem' }}>
+            {categories.map((item) => <li key={item.id} style={{ padding: '9px 11px', borderRadius: '8px', background: '#f8fafc', color: '#334155', fontSize: '0.84rem', fontWeight: 650 }}>{item.name}</li>)}
+          </ul>
+        ) : <p style={{ margin: 0, color: '#94a3b8', fontSize: '0.82rem' }}>No categories added yet.</p>}
+      </section>
+
+      <section style={cardStyle} aria-labelledby="exam-section-title">
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1rem', marginBottom: examFormOpen || exams.length ? '1rem' : 0 }}>
+          <h2 id="exam-section-title" style={{ margin: 0, color: '#172f68', fontSize: '1rem', fontWeight: 800 }}>Exam Name</h2>
+          <button type="button" onClick={() => { setExamFormOpen(true); setErrorMessage(''); setMessage('') }} style={secondaryButton}>+ New</button>
         </div>
-      ) : <div style={emptyState}><p style={{ fontSize: '2rem' }}></p><p>Koi category nahi</p></div>}
+
+        {examFormOpen && (
+          <div style={{ maxWidth: '560px', marginBottom: '1rem' }}>
+            <label htmlFor="exam-category" style={labelStyle}>Select Category</label>
+            <select id="exam-category" value={selectedCategory} onChange={(event) => setSelectedCategory(event.target.value)} style={{ ...inputStyle, marginBottom: '1rem' }}>
+              <option value="">Select Category</option>
+              {categories.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+            </select>
+            <label htmlFor="exam-name" style={labelStyle}>Enter Exam Name</label>
+            <input id="exam-name" type="text" autoComplete="off" maxLength={160} value={examName} onChange={(event) => setExamName(event.target.value)} placeholder="e.g. CGL Combined Graduate Level" style={inputStyle} />
+            <div style={{ display: 'flex', gap: '0.65rem', marginTop: '1rem', flexWrap: 'wrap' }}>
+              <button type="button" disabled={savingExam || !categories.length} onClick={() => saveExam(true)} style={{ ...primaryButton, opacity: savingExam || !categories.length ? 0.65 : 1 }}>{savingExam ? 'Saving…' : 'Save & Next'}</button>
+              <button type="button" disabled={savingExam || !categories.length} onClick={() => saveExam(false)} style={{ ...primaryButton, background: '#0f766e', opacity: savingExam || !categories.length ? 0.65 : 1 }}>Save</button>
+            </div>
+          </div>
+        )}
+
+        {loading ? <p style={{ color: '#64748b', fontSize: '0.82rem' }}>Loading exam names…</p> : exams.length ? (
+          <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '0.5rem' }}>
+            {exams.map((item) => <li key={item.id} style={{ padding: '9px 11px', borderRadius: '8px', background: '#f8fafc' }}>
+              <p style={{ margin: 0, color: '#334155', fontSize: '0.84rem', fontWeight: 700 }}>{item.name}</p>
+              <p style={{ margin: '3px 0 0', color: '#94a3b8', fontSize: '0.72rem' }}>{item.categoryName}</p>
+            </li>)}
+          </ul>
+        ) : <p style={{ margin: 0, color: '#94a3b8', fontSize: '0.82rem' }}>No exam names added yet.</p>}
+      </section>
     </div>
   )
 }
