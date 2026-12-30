@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react'
 import DepartmentMultiSelect from '@/components/admin/DepartmentMultiSelect'
 
 const blankTest = { title: '', exam_name: '', exam_slug: '', mode: 'full', duration_minutes: '30', total_questions: '10', total_marks: '100', test_date: '', status: 'upcoming', languages: ['en'], subject_ids: [], topic_ids: [], department_ids: [], instructions: 'Read every question carefully. Select one answer for each question. You may change your answers before submitting. The test will submit automatically when the timer ends.', instructions_locked: true }
+const inviteMessage = 'StudentBrief Live Test: Your registration is confirmed. Please be ready at the scheduled start time.'
 const blankQuestion = { subject_id: '', topic_id: '', question: '', option_a: '', option_b: '', option_c: '', option_d: '', correct_option: 'A', explanation: '', hi: { question: '', option_a: '', option_b: '', option_c: '', option_d: '', explanation: '' } }
 const input = { width: '100%', padding: '10px 12px', border: '1px solid #cbd5e1', borderRadius: 8, fontSize: 14, boxSizing: 'border-box', color: '#172f68', background: '#fff' }
 const label = { display: 'block', fontSize: 12, fontWeight: 800, color: '#334155', margin: '12px 0 5px' }
@@ -25,7 +26,7 @@ async function postQuestion(payload) {
 
 export default function TestEngineManager({ kind }) {
   const isMock = kind === 'mock'
-  const [data, setData] = useState({ mockTests: [], liveTests: [], departments: [], subjects: [], topics: [] })
+  const [data, setData] = useState({ mockTests: [], liveTests: [], departments: [], subjects: [], topics: [], registrations: [] })
   const [form, setForm] = useState(blankTest)
   const [editingId, setEditingId] = useState(null)
   const [selectedTest, setSelectedTest] = useState(null)
@@ -83,6 +84,11 @@ export default function TestEngineManager({ kind }) {
       setShowForm(false); setEditingId(null); await load()
     } catch (error) { setMessage(error.message) } finally { setSaving(false) }
   }
+  async function copyText(value, success) {
+    try { await navigator.clipboard.writeText(value); setMessage(success) }
+    catch { setMessage('Clipboard access nahi mila. Browser permission check karein.') }
+  }
+
   async function publishLiveTest(test) {
     if (!window.confirm('Publish this Live Test schedule? Registration will open until its scheduled start.')) return
     setSaving(true); setMessage('')
@@ -187,6 +193,25 @@ export default function TestEngineManager({ kind }) {
         <div style={{ display: 'flex', gap: 8, marginTop: 14 }}><button style={button} disabled={saving} onClick={saveQuestion}>{saving ? 'Saving…' : 'Save Question'}</button><button style={secondary} onClick={() => setShowQuestionForm(false)}>Cancel</button></div>
       </div>}
       <div style={{ display: 'grid', gap: 8, marginTop: 14 }}>{questions.map((q, index) => <div key={q.id} style={{ border: '1px solid #e2e8f0', borderRadius: 8, padding: 11, display: 'flex', justifyContent: 'space-between', gap: 12, alignItems: 'center' }}><div><strong style={{ fontSize: 13 }}>{index + 1}. {q.question}</strong><p style={{ color: '#64748b', fontSize: 11, marginTop: 4 }}>Correct: {q.correct_option} · Hindi {q.translations?.hi?.question ? 'added' : 'not added'}</p></div><div style={{ display: 'flex', gap: 6 }}><button style={secondary} onClick={() => editQuestion(q)}>Edit</button><button style={{ ...secondary, color: '#991b1b' }} onClick={() => deleteQuestion(q.id)}>Delete</button></div></div>)}{!questions.length && <p style={{ color: '#64748b', fontSize: 13 }}>No questions yet.</p>}</div>
+    </section>}
+    {!isMock && <section style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 14, padding: 18, marginTop: 20 }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap', marginBottom: 14 }}>
+        <div><h2 style={{ fontSize: 17, fontWeight: 900 }}>Registered Live Test Students</h2><p style={{ color: '#64748b', fontSize: 12, marginTop: 3 }}>Total registrations: {data.registrations.length}</p></div>
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+          <button style={secondary} disabled={!data.registrations.length} onClick={() => copyText(data.registrations.map(student => student.mobile).join('\\n'), 'All mobile numbers copied.')}>Copy All Numbers</button>
+          <button style={secondary} onClick={() => copyText(inviteMessage, 'Invite message copied.')}>Copy Invite Message</button>
+          <button style={secondary} onClick={load}>Refresh</button>
+        </div>
+      </div>
+      {data.registrations.length ? <div style={{ display: 'grid', gap: 8 }}>{data.registrations.map(student => {
+        const digits = String(student.mobile || '').replace(/\\D/g, '').replace(/^91/, '')
+        const message = encodeURIComponent(inviteMessage)
+        return <article key={student.id} style={{ border: '1px solid #e2e8f0', borderRadius: 9, padding: 11, display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+          <div><strong>{student.name}</strong><p style={{ color: '#64748b', fontSize: 12, marginTop: 3 }}>{student.mobile} · Age {student.age ?? '—'} · {student.is_blocked ? 'Blocked' : 'Registered'}</p><p style={{ color: '#94a3b8', fontSize: 11, marginTop: 2 }}>{new Date(student.registered_at).toLocaleString()}</p></div>
+          <div style={{ display: 'flex', gap: 7, flexWrap: 'wrap' }}><a href={`https://wa.me/91${digits}?text=${message}`} target="_blank" rel="noreferrer" style={{ ...secondary, textDecoration: 'none' }}>WhatsApp</a><a href={`sms:${student.mobile}?body=${message}`} style={{ ...secondary, textDecoration: 'none' }}>SMS</a><button style={secondary} onClick={() => copyText(student.mobile, 'Mobile number copied.')}>Copy Number</button></div>
+        </article>
+      })}</div> : <p style={{ color: '#64748b', fontSize: 13 }}>No Live Test registrations yet.</p>}
+      <p style={{ color: '#64748b', fontSize: 11, marginTop: 12 }}>WhatsApp/SMS links open one student at a time. Bulk messages are not sent automatically.</p>
     </section>}
   </div>
 }
