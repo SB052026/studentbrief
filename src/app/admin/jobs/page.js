@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { inputStyle, labelStyle, btnPrimary, btnSecondary, btnEdit, btnDelete, pageTitle, emptyState } from '@/lib/adminStyles'
+import { fetchLatestUpdates } from '@/lib/latestUpdates'
 
 const FORMAT_STORAGE_KEY = 'studentbrief:admin-jobs:format:v1'
 
@@ -23,28 +24,6 @@ const blankForm = () => ({
   mode_of_selection: '', how_to_fill_form: '', documents: '',
 })
 
-function parseCsv(source) {
-  const rows = []; let row = []; let cell = ''; let quoted = false
-  for (let i = 0; i < source.length; i += 1) {
-    const ch = source[i]
-    if (quoted) {
-      if (ch === '"' && source[i + 1] === '"') { cell += '"'; i += 1 }
-      else if (ch === '"') quoted = false
-      else cell += ch
-    } else if (ch === '"' && !cell) quoted = true
-    else if (ch === ',') { row.push(cell); cell = '' }
-    else if (ch === '\n' || ch === '\r') {
-      if (ch === '\r' && source[i + 1] === '\n') i += 1
-      row.push(cell); rows.push(row); row = []; cell = ''
-    } else cell += ch
-  }
-  if (quoted) throw new Error('CSV closing quote missing.')
-  if (cell || row.length) { row.push(cell); rows.push(row) }
-  if (!rows.length) return []
-  const headers = rows.shift().map((v) => v.replace(/^\uFEFF/, '').trim())
-  return rows.filter((r) => r.some((v) => v.trim())).map((r) =>
-    Object.fromEntries(headers.map((h, i) => [h, (r[i] || '').trim()])))
-}
 const parseJson = (value, fallback) => {
   if (!value) return fallback
   const parsed = JSON.parse(value)
@@ -57,20 +36,7 @@ const parseJsonObject = (value, fallback) => {
   if (!parsed || Array.isArray(parsed) || typeof parsed !== 'object') throw new Error('Visibility JSON must be an object.')
   return parsed
 }
-const csvHeaders = [
-  'category_name','exam_name','update_type','title','description','total_posts','official_apply_url',
-  'important_dates_json','fee_criteria_json','fee_note','age_as_on','age_criteria_json',
-  'age_note','education_qualifications_json','mode_of_selection','how_to_fill_form','documents','section_visibility_json'
-]
-const sampleCsv = csvHeaders.join(',') + '\n' +
-  '"SSC","CGL Combined Graduate Level","job","Sample Update","Full job description",100,"https://example.gov.in/apply",' +
-  '"[{""label"":""First Date"",""date"":""2026-01-10""},{""label"":""Last Date"",""date"":""2026-02-10""}]",' +
-  '"[{""categories"":[""General"",""OBC""],""fee"":""200""}]",' +
-  '"Fee exemptions as per official notice","2026-01-01",' +
-  '"[{""post_name"":""All Posts"",""min_age"":""18 years"",""age_range"":""18-30 years""}]",' +
-  '"Age relaxation as per rules",' +
-  '"[{""post_name"":""Assistant"",""posts"":""100"",""education"":""Bachelor degree from a recognised university""}]",' +
-  '"Written exam and interview","Apply online through the official portal","Photo, signature and ID proof","{}"'
+
 
 const card = { background: '#fff', border: '1px solid #dfe6ef', borderRadius: 14, padding: '1.1rem', marginBottom: '1rem', boxShadow: '0 2px 8px rgba(15, 23, 42, 0.035)' }
 const small = { ...inputStyle, minHeight: 40, padding: '8px 10px', fontSize: '0.82rem' }
@@ -94,7 +60,6 @@ export default function AdminJobsPage() {
   const [loading, setLoading] = useState(true)
   const [showForm, setShowForm] = useState(false)
   const [saving, setSaving] = useState(false)
-  const [uploading, setUploading] = useState(false)
   const [message, setMessage] = useState('')
   const [errorMessage, setErrorMessage] = useState('')
   const [editId, setEditId] = useState(null)
@@ -133,12 +98,12 @@ export default function AdminJobsPage() {
   async function fetchData() {
     const supabase = createClient()
     const [j, c, e] = await Promise.all([
-      supabase.from('jobs').select('*, job_categories(name)').order('created_at', { ascending: false }),
+      fetchLatestUpdates(supabase, { select: '*, job_categories(name)' }),
       supabase.from('job_categories').select('id,name,slug').order('name'),
       supabase.from('exam_catalog').select('id,name,slug,category_id').eq('is_active', true).order('name'),
     ])
-    if (j.error || c.error || e.error) throw j.error || c.error || e.error
-    setJobs(j.data || []); setCategories(c.data || []); setExams(e.data || []); setLoading(false)
+    if (c.error || e.error) throw c.error || e.error
+    setJobs(j); setCategories(c.data || []); setExams(e.data || []); setLoading(false)
   }
   useEffect(() => {
     const requestedType = new URLSearchParams(window.location.search).get('type')
@@ -308,44 +273,6 @@ export default function AdminJobsPage() {
     setEditId(job.id); setShowForm(true); setErrorMessage(''); setMessage('')
   }
 
-  async function handleCsvUpload(event) {
-    const file = event.target.files?.[0]; event.target.value = ''
-    if (!file) return
-    if (!file.name.toLowerCase().endsWith('.csv')) return setErrorMessage('Only .csv files are allowed.')
-    if (file.size > 2 * 1024 * 1024) return setErrorMessage('CSV must be 2 MB or smaller.')
-    setUploading(true); setErrorMessage(''); setMessage('')
-    try {
-      const rows = parseCsv(await file.text())
-      if (!rows.length) throw new Error('CSV contains no data rows.')
-      const supabase = createClient()
-      const categoryByName = new Map(categories.map((c) => [c.name.trim().toLowerCase(), c]))
-      const examByKey = new Map(exams.map((e) => [e.category_id + '|' + e.name.trim().toLowerCase(), e]))
-      const payloads = rows.map((r, i) => {
-        const category = categoryByName.get((r.category_name || '').toLowerCase())
-        if (!category) throw new Error('CSV row ' + (i + 2) + ': Category not found.')
-        const exam = r.exam_name ? examByKey.get(category.id + '|' + r.exam_name.toLowerCase()) : null
-        if (r.exam_name && !exam) throw new Error('CSV row ' + (i + 2) + ': Exam not found for selected Category.')
-        const f = {
-          ...blankForm(), update_type: UPDATE_TYPES.includes(r.update_type) ? r.update_type : 'job',
-          section_visibility: { ...SECTION_VISIBILITY_DEFAULTS, ...parseJsonObject(r.section_visibility_json, {}) },
-          category_id: category.id, exam_slug: exam?.slug || '',
-          title: r.title || '', description: r.description || '', total_posts: r.total_posts || '',
-          apply_link: r.official_apply_url || '', important_dates: parseJson(r.important_dates_json, []),
-          fee_criteria: parseJson(r.fee_criteria_json, []), fee_note: r.fee_note || '',
-          age_as_on: r.age_as_on || '', age_criteria: parseJson(r.age_criteria_json, []),
-          age_note: r.age_note || '', education_qualifications: parseJson(r.education_qualifications_json, []),
-          mode_of_selection: r.mode_of_selection || '', how_to_fill_form: r.how_to_fill_form || '', documents: r.documents || '',
-        }
-        return toPayload(f)
-      })
-      const { error } = await supabase.from('jobs').insert(payloads)
-      if (error) throw error
-      await fetchData()
-      setMessage('CSV import complete: ' + payloads.length + ' update(s) added.')
-    } catch (e) { setErrorMessage(e.message || 'CSV import failed.') }
-    finally { setUploading(false) }
-  }
-
   const field = (label, key, placeholder = '', type = 'text') => (
     <div><label style={labelStyle}>{label}</label><input type={type} value={form[key]} placeholder={placeholder} onChange={(e) => setForm((p) => ({ ...p, [key]: e.target.value }))} style={inputStyle} /></div>
   )
@@ -357,8 +284,6 @@ export default function AdminJobsPage() {
     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10, marginBottom: 16 }}>
       <h1 style={pageTitle}>Latest Updates</h1>
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-        <a href={'data:text/csv;charset=utf-8,' + encodeURIComponent(sampleCsv)} download="latest-updates-template.csv" style={{ ...btnSecondary, textDecoration: 'none' }}>Download CSV Template</a>
-        <label style={{ ...btnEdit, cursor: uploading ? 'wait' : 'pointer', opacity: uploading ? .6 : 1 }}>{uploading ? 'Importing…' : 'Upload CSV'}<input type="file" accept=".csv" disabled={uploading} onChange={handleCsvUpload} style={{ display: 'none' }} /></label>
         <button onClick={() => { resetForm(); setShowForm(true) }} style={btnPrimary}>+ New Update</button>
       </div>
     </div>
