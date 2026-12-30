@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 import { createClient as createSupabaseClient } from '@supabase/supabase-js'
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
-const MAX_FILE = 5 * 1024 * 1024
+const MAX_FILE = 4 * 1024 * 1024
 const reply = (data, status = 200) => NextResponse.json(data, { status, headers: { 'Cache-Control': 'no-store' } })
 function sameOrigin(request) {
   const origin = request.headers.get('origin'), host = request.headers.get('x-forwarded-host') || request.headers.get('host')
