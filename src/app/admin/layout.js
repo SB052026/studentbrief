@@ -12,7 +12,7 @@ const links = [
   { href: '/sb-control-7f3c9a2e/panel/live-test', label: ' Live Test Schedule' },
   { href: '/sb-control-7f3c9a2e/panel/pyp', label: ' PYP' },
   { href: '/sb-control-7f3c9a2e/panel/syllabus', label: ' Syllabus' },
-  { href: '/sb-control-7f3c9a2e/panel/subjects', label: ' Subject Mock' },
+  { href: '/sb-control-7f3c9a2e/panel/subjects', label: ' Subjects' },
   { href: '/sb-control-7f3c9a2e/panel/analytics', label: ' Analytics' },
   { href: '/sb-control-7f3c9a2e/panel/contacts', label: ' Contacts' },
   { href: '/sb-control-7f3c9a2e/panel/faqs', label: ' FAQs' },
