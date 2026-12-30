@@ -84,16 +84,17 @@ export async function POST(request) {
       return reply({ ok: true })
     }
 
-    const { data: existing } = await db.from('site_settings').select('value').eq('key', key).maybeSingle()
-    const { error } = await db.from('site_settings').delete().eq('key', key)
-    if (error) return reply({ error: 'Could not permanently delete setting.' }, 500)
+    const { data: existing, error: lookupError } = await db.from('site_settings').select('value').eq('key', key).maybeSingle()
+    if (lookupError) return reply({ error: 'Could not verify the setting before deletion.' }, 500)
     if (key === 'logo_url' && existing?.value) {
       const path = safeLogoPath(existing.value)
       if (path) {
         const { error: storageError } = await db.storage.from('site-assets').remove([path])
-        if (storageError) return reply({ error: 'Database row deleted, but logo storage deletion failed.' }, 500)
+        if (storageError) return reply({ error: 'Logo storage deletion failed; the setting was kept unchanged.' }, 500)
       }
     }
+    const { error } = await db.from('site_settings').delete().eq('key', key)
+    if (error) return reply({ error: 'Could not permanently delete setting.' }, 500)
     return reply({ ok: true, deleted: true })
   }
 
