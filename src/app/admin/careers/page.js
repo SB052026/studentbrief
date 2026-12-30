@@ -12,14 +12,15 @@ async function api(action,payload={},method='POST'){const r=await fetch('/api/ad
 function Field({title,children}){return <div><label style={label}>{title}</label>{children}</div>}
 function Multi({title,options,selected,onChange,onAdd}) {
  const available=[...new Set([...(options||[]),...(selected||[])])];
- return <div style={{marginBottom:14}}>
-  <label style={{...label,fontSize:13}}>{title}</label>
-  <select multiple value={selected||[]} onChange={e=>onChange(Array.from(e.target.selectedOptions,o=>o.value))} size={Math.min(Math.max(available.length,4),8)} style={{...field,minHeight:Math.max(96,Math.min(available.length,8)*30),marginBottom:7}}>
-   {available.map(x=><option key={x} value={x}>{x}</option>)}
-  </select>
-  <button type="button" style={secondary} onClick={onAdd}>+ Add Item</button>
-  <span style={{fontSize:11,color:'#64748b',marginLeft:9}}>{(selected||[]).length} selected</span>
- </div>
+ return <details style={{marginBottom:14,border:'1px solid #cbd5e1',borderRadius:10,padding:11,background:'#fff'}}>
+  <summary style={{cursor:'pointer',fontSize:13,fontWeight:800,color:'#334155',listStyle:'none'}}>{title} · {(selected||[]).length} selected <span style={{float:'right',color:'#1d3b78'}}>▼</span></summary>
+  <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(160px,1fr))',gap:8,marginTop:12,maxHeight:220,overflowY:'auto'}}>
+   {available.map(x=><label key={x} style={{display:'flex',alignItems:'center',gap:7,fontSize:12,color:'#334155',padding:'7px 5px',borderRadius:7,background:'#f8fafc'}}>
+    <input type="checkbox" checked={(selected||[]).includes(x)} onChange={e=>onChange(e.target.checked?[...(selected||[]),x]:(selected||[]).filter(v=>v!==x))}/>{x}
+   </label>)}
+  </div>
+  <button type="button" style={{...secondary,marginTop:10}} onClick={onAdd}>+ Add Item</button>
+ </details>
 }
 export default function AdminCareersPage(){
  const [careers,setCareers]=useState([]),[settings,setSettings]=useState(null),[form,setForm]=useState(initial),[editing,setEditing]=useState(''),[showForm,setShowForm]=useState(false),[applicants,setApplicants]=useState({}),[expanded,setExpanded]=useState(''),[busy,setBusy]=useState(false),[loading,setLoading]=useState(true),[message,setMessage]=useState(''),[companyDraft,setCompanyDraft]=useState(''),[visible,setVisible]=useState(true)
