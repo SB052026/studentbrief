@@ -88,6 +88,7 @@ function clearValuesKeepStructure(current) {
 
 export default function AdminJobsPage() {
   const [jobs, setJobs] = useState([])
+  const [activeType, setActiveType] = useState('all')
   const [categories, setCategories] = useState([])
   const [exams, setExams] = useState([])
   const [loading, setLoading] = useState(true)
@@ -106,6 +107,7 @@ export default function AdminJobsPage() {
   const [qualificationDraft, setQualificationDraft] = useState({ post_name: '', posts: '', education: '' })
   const [editingRows, setEditingRows] = useState({ dates: null, fees: null, ages: null, qualifications: null })
   const availableExams = useMemo(() => exams.filter((e) => e.category_id === form.category_id), [exams, form.category_id])
+  const visibleJobs = useMemo(() => activeType === 'all' ? jobs : jobs.filter((job) => (job.update_type || 'job') === activeType), [jobs, activeType])
   const switchControl = (label, checked, onChange, stateLabel, ariaLabel) => (
     <div style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'flex-end', gap: 9, marginLeft: 'auto', minHeight: 30, flexShrink: 0, color: '#475569', fontSize: '.78rem', whiteSpace: 'nowrap' }}>
       <span style={{ fontWeight: 600 }}>{label}</span>
@@ -139,6 +141,8 @@ export default function AdminJobsPage() {
     setJobs(j.data || []); setCategories(c.data || []); setExams(e.data || []); setLoading(false)
   }
   useEffect(() => {
+    const requestedType = new URLSearchParams(window.location.search).get('type')
+    setActiveType(UPDATE_TYPES.includes(requestedType) ? requestedType : 'all')
     try {
       const saved = JSON.parse(window.localStorage.getItem(FORMAT_STORAGE_KEY) || 'null')
       if (saved?.version === 1 && saved?.structure) {
@@ -361,6 +365,18 @@ export default function AdminJobsPage() {
     {message && <p role="status" style={{ background: '#ecfdf5', color: '#166534', padding: 10, borderRadius: 8 }}>{message}</p>}
     {errorMessage && <p role="alert" style={{ background: '#fff1f2', color: '#9f1239', padding: 10, borderRadius: 8 }}>{errorMessage}</p>}
 
+    <nav aria-label="Filter updates by type" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 14 }}>
+      {[['all', 'All'], ['job', 'Job'], ['admit_card', 'Admit Card'], ['result', 'Result'], ['answer_key', 'Answer Key']].map(([type, label]) => (
+        <button key={type} type="button" aria-pressed={activeType === type} onClick={() => {
+          setActiveType(type)
+          const url = new URL(window.location.href)
+          if (type === 'all') url.searchParams.delete('type')
+          else url.searchParams.set('type', type)
+          window.history.replaceState({}, '', url.pathname + url.search)
+        }} style={{ border: activeType === type ? '1px solid #1a3c8f' : '1px solid #dbe3ef', borderRadius: 999, padding: '7px 12px', background: activeType === type ? '#eaf1ff' : '#fff', color: activeType === type ? '#1a3c8f' : '#475569', fontWeight: 700, fontSize: 12, cursor: 'pointer' }}>{label}</button>
+      ))}
+    </nav>
+
     {showForm && <div style={{ background: '#f8fafc', borderRadius: 14, padding: '1rem', marginBottom: 20 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10, marginBottom: 14 }}>
         <h2 style={{ color: '#172f68', fontSize: '1.05rem', margin: 0 }}>{editId ? 'Edit Latest Update' : 'New Latest Update'}</h2>
@@ -474,10 +490,10 @@ export default function AdminJobsPage() {
       </div>
     </div>}
 
-    {loading ? <div style={emptyState}>Loading...</div> : jobs.length ? <div style={{ display: 'grid', gap: 10 }}>{jobs.map((job) => <div key={job.id} className="job-update-card" style={{ background: '#fff', padding: 14, borderRadius: 12, display: 'flex', justifyContent: 'space-between', gap: 12, alignItems: 'center' }}>
+    {loading ? <div style={emptyState}>Loading...</div> : visibleJobs.length ? <div style={{ display: 'grid', gap: 10 }}>{visibleJobs.map((job) => <div key={job.id} className="job-update-card" style={{ background: '#fff', padding: 14, borderRadius: 12, display: 'flex', justifyContent: 'space-between', gap: 12, alignItems: 'center' }}>
       <div><strong>{job.title}</strong><div style={{ fontSize: 12, color: '#64748b' }}>{job.update_type === 'admit_card' ? 'Admit Card' : job.update_type === 'answer_key' ? 'Answer Key' : (job.update_type || 'job').replace(/^./, (v) => v.toUpperCase())} · {job.job_categories?.name} {job.exam_slug ? ' · ' + job.exam_slug : ''}</div></div>
       <div className="job-update-card-actions" style={{ display: 'flex', gap: 8 }}><button onClick={() => handleEdit(job)} style={btnEdit}>Edit</button><button onClick={() => handleDelete(job.id)} style={btnDelete}>Delete</button></div>
-    </div>)}</div> : <div style={emptyState}>No updates yet</div>}
+    </div>)}</div> : <div style={emptyState}>{jobs.length ? 'No updates in this category yet.' : 'No updates yet'}</div>}
     <style jsx>{`
       .latest-update-card { transition: border-color .18s ease, box-shadow .18s ease; }
       .latest-update-card:hover { border-color: #cbd5e1 !important; box-shadow: 0 5px 16px rgba(15, 23, 42, .055) !important; }
