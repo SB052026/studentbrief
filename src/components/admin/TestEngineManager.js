@@ -142,6 +142,7 @@ export default function TestEngineManager({ kind }) {
       <div><h1 style={{ fontSize: 24, fontWeight: 900 }}>{heading}</h1><p style={{ color: '#64748b', fontSize: 13, marginTop: 4 }}>{isMock ? 'Full Test, Subject Test aur Topic-Wise Test ek hi builder se manage karein.' : 'Subjects, departments, schedule aur Live Test questions manage karein.'}</p></div>
       <button style={button} onClick={startNew}>+ Create {isMock ? 'Mock Test' : 'Live Test'}</button>
     </div>
+    {!data.subjects.length && <p role="status" style={{ background: '#fff7ed', border: '1px solid #fed7aa', color: '#9a3412', borderRadius: 8, padding: 12, marginBottom: 14, fontSize: 13 }}>Subject catalogue is empty. Add subjects from the Admin Subjects page before creating a Mock or Live Test.</p>}
     {message && <p role="status" style={{ padding: 12, marginBottom: 14, borderRadius: 8, background: message.toLowerCase().includes('failed') || message.toLowerCase().includes('required') || message.toLowerCase().includes('could not') ? '#fef2f2' : '#eff6ff', color: message.toLowerCase().includes('failed') || message.toLowerCase().includes('required') || message.toLowerCase().includes('could not') ? '#991b1b' : '#1e40af', fontSize: 13 }}>{message}</p>}
     {showForm && <section style={{ background: '#fff', border: '1px solid #cbd5e1', borderRadius: 14, padding: 18, marginBottom: 18 }}>
       <h2 style={{ fontSize: 17, fontWeight: 900, marginBottom: 12 }}>{editingId ? 'Edit' : 'Create'} {isMock ? 'Mock Test' : 'Live Test'}</h2>
