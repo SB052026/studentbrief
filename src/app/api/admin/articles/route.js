@@ -64,6 +64,7 @@ export async function POST(request) {
   } catch {
     return reply({ ok: false, error: 'Invalid request.' }, 400)
   }
+  if (!body || typeof body !== 'object' || Array.isArray(body)) return reply({ ok: false, error: 'Invalid request.' }, 400)
 
   if (body.action === 'save') {
     const title = cleanText(body.title, 250)
