@@ -38,13 +38,56 @@ function sameOrigin(request) {
 }
 
 const cleanText = (value, max) => typeof value === 'string' ? value.trim().slice(0, max) : ''
+const ARTICLE_COLUMNS = 'id,title,description,image_url,video_url,link,order_no,is_active,created_at'
+const IMAGE_BUCKET = 'question-images'
+
+function getManagedImagePath(value) {
+  if (typeof value !== 'string' || !value) return null
+  try {
+    const fileUrl = new URL(value)
+    const projectUrl = new URL(process.env.NEXT_PUBLIC_SUPABASE_URL)
+    const prefix = `/storage/v1/object/public/${IMAGE_BUCKET}/`
+    if (fileUrl.origin !== projectUrl.origin || !fileUrl.pathname.startsWith(prefix)) return null
+    const path = decodeURIComponent(fileUrl.pathname.slice(prefix.length))
+    if (!path || path.startsWith('/') || path.split('/').some(part => !part || part === '.' || part === '..')) return null
+    return path
+  } catch {
+    return null
+  }
+}
+
+async function removeUnusedArticleImage(db, articleId, imagePath) {
+  if (!imagePath) return true
+  for (let offset = 0; ; offset += 1000) {
+    const { data, error } = await db.from('articles').select('id,image_url,video_url')
+      .neq('id', articleId).range(offset, offset + 999)
+    if (error) return false
+    if ((data || []).some(row =>
+      getManagedImagePath(row.image_url) === imagePath ||
+      getManagedImagePath(row.video_url) === imagePath
+    )) return true
+    if (!data || data.length < 1000) break
+  }
+
+  const { error: removeError } = await db.storage.from(IMAGE_BUCKET).remove([imagePath])
+  if (removeError) return false
+
+  const slash = imagePath.lastIndexOf('/')
+  const folder = slash >= 0 ? imagePath.slice(0, slash) : ''
+  const filename = slash >= 0 ? imagePath.slice(slash + 1) : imagePath
+  const { data: remaining, error: verifyError } = await db.storage.from(IMAGE_BUCKET)
+    .list(folder, { search: filename, limit: 100 })
+  return !verifyError && !(remaining || []).some(file => file.name === filename)
+}
 
 export async function GET() {
   if (!(await authorize())) return reply({ ok: false, error: 'Admin access required.' }, 403)
-  const db = serviceClient()
-  if (!db) return reply({ ok: false, error: 'Articles service unavailable.' }, 503)
 
-  const { data, error } = await db.from('articles').select('*').order('order_no').order('created_at', { ascending: false })
+  // The articles table intentionally grants public SELECT through RLS.
+  // Read with the authenticated session client; reserve service-role access for mutations.
+  const session = await createClient()
+  const { data, error } = await session.from('articles').select(ARTICLE_COLUMNS)
+    .order('order_no', { ascending: true }).order('created_at', { ascending: false })
   if (error) return reply({ ok: false, error: 'Articles could not be loaded.' }, 500)
   return reply({ ok: true, articles: data || [] })
 }
@@ -93,11 +136,23 @@ export async function POST(request) {
 
   if (body.action === 'delete') {
     if (!UUID.test(body.id || '')) return reply({ ok: false, error: 'Invalid article.' }, 400)
-    const { data: deleted, error } = await db.from('articles').delete().eq('id', body.id).select('id').maybeSingle()
+    const { data: existing, error: lookupError } = await db.from('articles')
+      .select('id,image_url,video_url').eq('id', body.id).maybeSingle()
+    if (lookupError) return reply({ ok: false, error: 'Article could not be verified.' }, 500)
+    if (!existing) return reply({ ok: false, error: 'Article not found.' }, 404)
+
+    const imagePath = getManagedImagePath(existing.image_url) || getManagedImagePath(existing.video_url)
+    if (imagePath && !(await removeUnusedArticleImage(db, existing.id, imagePath))) {
+      return reply({ ok: false, error: 'Associated uploaded file could not be permanently removed; article was retained.' }, 500)
+    }
+
+    const { data: deleted, error } = await db.from('articles').delete()
+      .eq('id', body.id).select('id').maybeSingle()
     if (error) return reply({ ok: false, error: 'Article could not be deleted.' }, 500)
     if (!deleted) return reply({ ok: false, error: 'Article not found.' }, 404)
 
-    const { count, error: verifyError } = await db.from('articles').select('id', { count: 'exact', head: true }).eq('id', body.id)
+    const { count, error: verifyError } = await db.from('articles')
+      .select('id', { count: 'exact', head: true }).eq('id', body.id)
     if (verifyError || count !== 0) return reply({ ok: false, error: 'Article deletion could not be verified.' }, 500)
     return reply({ ok: true, id: deleted.id })
   }
