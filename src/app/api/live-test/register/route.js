@@ -76,6 +76,9 @@ export async function POST(request){
   .select('start_at,duration_minutes,is_enabled').eq('id',1).maybeSingle()
  const startAt=schedule?.start_at,startMs=startAt?new Date(startAt).getTime():NaN
  const duration=Number(schedule?.duration_minutes),now=Date.now()
+ const {data:scheduledTest,error:scheduledTestError}=await serviceClient.from('live_tests').select('id')
+  .eq('test_date',startAt).eq('status','upcoming').maybeSingle()
+ if(scheduledTestError||!scheduledTest)return NextResponse.json({ok:false,error:'No published Live Test is linked to this schedule.'},{status:409})
  if(scheduleError||!schedule?.is_enabled||!Number.isFinite(startMs)||now>=startMs||!Number.isInteger(duration)||duration<1||duration>600)
   return NextResponse.json({ok:false,error:'Registration closed. Test start hone se pehle hi registration ho sakta hai.'},{status:409})
 
