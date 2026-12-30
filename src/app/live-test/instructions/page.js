@@ -32,6 +32,7 @@ export default async function LiveTestInstructionsPage() {
   const now = Date.now()
   let content
   if (!schedule || !schedule.is_enabled || !Number.isFinite(startAt) || !test) content = <section style={{ background: '#fff', border: '1px solid #dbe3ef', borderRadius: 14, padding: 22 }}><h1 style={{ color: '#172f68', fontWeight: 900 }}>Live Test is not scheduled yet.</h1></section>
+  else if (now >= startAt && now < startAt + Number(schedule.duration_minutes) * 60000) redirect('/live-test/attempt')
   else if (now >= startAt) content = <BlockedLiveTestNotice />
   else content = <LiveTestInstructionsClient schedule={schedule} test={test} />
   return <div className="page-wrapper"><Navbar /><main style={{ flex: 1, maxWidth: 620, width: '100%', margin: '0 auto', padding: '32px 16px' }}>{content}</main><Footer /></div>
