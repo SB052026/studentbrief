@@ -28,7 +28,7 @@ export default function PDFDownload({ url, title, type = 'pdf', category = '', b
       navigator.geolocation.getCurrentPosition(
         position => {
           const lat = position.coords.latitude, lng = position.coords.longitude
-          resolve({ lat, lng, name: lat.toFixed(4) + ', ' + lng.toFixed(4) })
+          resolve({ lat, lng, name: lat.toFixed(5) + ', ' + lng.toFixed(5) })
         },
         () => resolve({ lat: null, lng: null, name: null }),
         { timeout: 3000, maximumAge: 60000 }

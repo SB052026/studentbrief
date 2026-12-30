@@ -47,7 +47,7 @@ function InstructionsContent() {
       navigator.geolocation.getCurrentPosition(
         (pos) => {
           const lat = pos.coords.latitude, lng = pos.coords.longitude
-          resolve({ lat, lng, name: lat.toFixed(4) + ', ' + lng.toFixed(4) })
+          resolve({ lat, lng, name: lat.toFixed(5) + ', ' + lng.toFixed(5) })
         },
         () => resolve({ lat: null, lng: null, name: null }),
         { timeout: 3000, maximumAge: 60000 }

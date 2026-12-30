@@ -56,7 +56,7 @@ export default function PypPracticePage({ params, searchParams }) {
   }, [])
 
   useEffect(() => {
-    if (!paper || !pypId || !questions.length || analyticsStartedRef.current) return
+    if (!paper || !pypId || !questions.length || !isGuest || analyticsStartedRef.current) return
     analyticsStartedRef.current = true
     const ua = navigator.userAgent
     const device = /Android/i.test(ua) ? 'Android' : /iPhone|iPad/i.test(ua) ? 'iOS' : /Windows/i.test(ua) ? 'Windows' : /Mac/i.test(ua) ? 'macOS' : /Linux/i.test(ua) ? 'Linux' : 'Unknown'
@@ -64,7 +64,7 @@ export default function PypPracticePage({ params, searchParams }) {
       service: 'PYQ', item_title: paper.exam_name || 'Previous Year Paper',
       action: 'test_start', page: window.location.pathname, device,
     }).catch(() => {})
-  }, [paper, pypId, questions.length])
+  }, [paper, pypId, questions.length, isGuest])
 
   useEffect(() => {
     let active = true

@@ -260,10 +260,15 @@ function buildDashboard(events, feedback, attempts, userActivity, filters) {
       && (filters.device === 'All Devices' || normalizeDevice(source?.device) === filters.device)
   }) : []
   const pypRows = canShowPyp && canShowTests ? events.filter(row => row.service === 'PYQ' && (row.action === 'Start' || row.action === 'Complete') && matchesFilters(row, filters)) : []
+  const pypActivityStarts = canShowPyp && canShowTests ? userActivity.filter(row => {
+    if (row.test_type !== 'pyp') return false
+    return (filters.location === 'All Locations' || normalizeLocation(row.location_name) === filters.location)
+      && (filters.device === 'All Devices' || normalizeDevice(row.device) === filters.device)
+  }) : []
   const liveRows = canShowLive && canShowTests ? events.filter(row => row.service === 'Live Test' && (row.action === 'Start' || row.action === 'Complete') && matchesFilters(row, filters)) : []
   const funnel = [
     { service: 'Mock Test', started: mockRows.length, completed: mockRows.filter(row => row.status === 'submitted').length },
-    { service: 'PYQ', started: pypRows.filter(row => row.action === 'Start').length, completed: pypRows.filter(row => row.action === 'Complete').length },
+    { service: 'PYQ', started: pypActivityStarts.length + pypRows.filter(row => row.action === 'Start').length, completed: pypRows.filter(row => row.action === 'Complete').length },
     { service: 'Live Test', started: liveRows.filter(row => row.action === 'Start').length, completed: liveRows.filter(row => row.action === 'Complete').length },
   ].map(row => ({ ...row, completionRate: row.started ? Math.round(row.completed / row.started * 100) : 0 }))
 
