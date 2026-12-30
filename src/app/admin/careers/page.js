@@ -10,7 +10,17 @@ const danger={...secondary,color:'#b91c1c',borderColor:'#fecaca'}
 const initial={title:'',company_name:'Student Brief',department:'',location:'',job_type:'Full Time',experience:'',salary:'',description:'',requirements:'',work_items:[],eligibility:[],education:[],last_date:'',is_active:true,order_no:'0'}
 async function api(action,payload={},method='POST'){const r=await fetch('/api/admin/careers',{method,headers:method==='POST'?{'Content-Type':'application/json'}:undefined,body:method==='POST'?JSON.stringify({action,...payload}):undefined,cache:'no-store'});const d=await r.json().catch(()=>({}));if(!r.ok||!d.ok)throw new Error(d.error||'Request failed');return d}
 function Field({title,children}){return <div><label style={label}>{title}</label>{children}</div>}
-function Multi({title,options,selected,onChange,onAdd}){return <div style={{marginBottom:12}}><label style={label}>{title}</label><div style={{display:'flex',flexWrap:'wrap',gap:8,marginBottom:8}}>{(options||[]).map(x=><label key={x} style={{display:'inline-flex',alignItems:'center',gap:6,border:'1px solid #e2e8f0',borderRadius:20,padding:'6px 9px',fontSize:12}}><input type="checkbox" checked={selected.includes(x)} onChange={e=>onChange(e.target.checked?[...selected,x]:selected.filter(v=>v!==x))}/>{x}</label>)}</div><button type="button" style={secondary} onClick={onAdd}>+ Add custom option</button></div>}
+function Multi({title,options,selected,onChange,onAdd}) {
+ return <details style={{marginBottom:14,border:'1px solid #e2e8f0',borderRadius:10,padding:11}}>
+  <summary style={{cursor:'pointer',fontSize:13,fontWeight:800,color:'#334155'}}>{title} · {selected.length} selected</summary>
+  <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(160px,1fr))',gap:8,marginTop:12}}>
+   {(options||[]).map(x=><label key={x} style={{display:'flex',alignItems:'center',gap:7,fontSize:12,color:'#334155',padding:'6px 2px'}}>
+    <input type="checkbox" checked={selected.includes(x)} onChange={e=>onChange(e.target.checked?[...selected,x]:selected.filter(v=>v!==x))}/>{x}
+   </label>)}
+  </div>
+  <button type="button" style={{...secondary,marginTop:10}} onClick={onAdd}>+ Add custom option</button>
+ </details>
+}
 export default function AdminCareersPage(){
  const [careers,setCareers]=useState([]),[settings,setSettings]=useState(null),[form,setForm]=useState(initial),[editing,setEditing]=useState(''),[showForm,setShowForm]=useState(false),[applicants,setApplicants]=useState({}),[expanded,setExpanded]=useState(''),[busy,setBusy]=useState(false),[loading,setLoading]=useState(true),[message,setMessage]=useState(''),[companyDraft,setCompanyDraft]=useState(''),[visible,setVisible]=useState(true),[locked,setLocked]=useState(false)
  const load=useCallback(async()=>{setLoading(true);setMessage('');try{const d=await api('',{},'GET');setCareers(d.careers||[]);setSettings(d.settings);setCompanyDraft(d.settings?.company_info||'');setVisible(d.settings?.company_info_visible!==false);setLocked(d.settings?.company_info_locked===true)}catch(e){setMessage(e.message)}finally{setLoading(false)}},[])
