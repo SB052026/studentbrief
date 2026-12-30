@@ -111,8 +111,15 @@ export default function MockTestExamPage({ params, searchParams }) {
         }
 
         loadStage = 'question bank view read'
-        const { data: questionsData, error: questionsError } = await supabase
-          .from('guest_mock_questions').select('*').eq('mock_test_id', testId)
+        let questionsQuery = supabase.from('guest_mock_questions').select('*').eq('mock_test_id', testId)
+        if (testInfo.mode === 'subject' && testInfo.subject_ids?.length === 1) {
+          questionsQuery = questionsQuery.eq('subject_id', testInfo.subject_ids[0])
+        } else if (testInfo.mode === 'topic' && testInfo.topic_ids?.length) {
+          questionsQuery = questionsQuery.in('topic_id', testInfo.topic_ids)
+        } else if (testInfo.mode === 'full' && testInfo.subject_ids?.length) {
+          questionsQuery = questionsQuery.in('subject_id', testInfo.subject_ids)
+        }
+        const { data: questionsData, error: questionsError } = await questionsQuery
         if (!active) return
         if (questionsError) throw questionsError
 
