@@ -27,7 +27,7 @@ function indiaDate() {
   const values = Object.fromEntries(parts.map(part => [part.type, part.value]))
   return `${values.year}-${values.month}-${values.day}`
 }
-const isExpiredDate = value => /^\\d{4}-\\d{2}-\\d{2}$/.test(value || '') && value < indiaDate()
+const isExpiredDate = value => /^\d{4}-\d{2}-\d{2}$/.test(value || '') && value < indiaDate()
 async function removeResumeFiles(db, paths) {
   const uniquePaths = [...new Set(paths.filter(path => typeof path === 'string' && path.trim()))]
   for (let i = 0; i < uniquePaths.length; i += 1000) {
