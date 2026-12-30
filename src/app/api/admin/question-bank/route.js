@@ -39,6 +39,23 @@ function sanitizeQuestion(row, parentField, parentId, includePypMetadata = false
     if (field.endsWith('_image') && !/^https:\/\//i.test(value)) return null
     clean[field] = field === 'correct_option' ? value.toUpperCase() : value
   }
+  if (row.translations !== undefined && row.translations !== null) {
+    if (typeof row.translations !== 'object' || Array.isArray(row.translations) || JSON.stringify(row.translations).length > 50000) return null
+    const translations = {}
+    for (const language of ['en', 'hi']) {
+      const translated = row.translations[language]
+      if (translated === undefined) continue
+      if (!translated || typeof translated !== 'object' || Array.isArray(translated)) return null
+      translations[language] = {}
+      for (const field of ['question', 'option_a', 'option_b', 'option_c', 'option_d', 'explanation']) {
+        const value = translated[field]
+        if (value === undefined || value === null || value === '') continue
+        if (typeof value !== 'string' || value.length > MAX_TEXT) return null
+        translations[language][field] = value
+      }
+    }
+    clean.translations = translations
+  }
   if (includePypMetadata) {
     for (const field of PYP_METADATA_FIELDS) {
       const value = row[field]
@@ -92,7 +109,9 @@ export async function POST(request) {
   const kind = body?.kind
   const config = kind === 'mock'
     ? { table: 'mock_questions', parentField: 'mock_test_id' }
-    : kind === 'pyp'
+    : kind === 'live'
+      ? { table: 'live_questions', parentField: 'live_test_id' }
+      : kind === 'pyp'
       ? { table: 'pyp_questions', parentField: 'pyp_id' }
       : null
   if (!config) return fail('Invalid question type.')
@@ -122,6 +141,16 @@ export async function POST(request) {
       return fail('Questions could not be saved.', 500)
     }
     return NextResponse.json({ ok: true, inserted: data?.length || cleanRows.length }, { headers: { 'Cache-Control': 'no-store' } })
+  }
+
+  if (action === 'update') {
+    if (typeof body.id !== 'string' || !UUID_RE.test(body.id) || typeof body.parentId !== 'string' || !UUID_RE.test(body.parentId)) return fail('Invalid question reference.')
+    const clean = sanitizeQuestion(body.question, parentField, body.parentId, kind === 'pyp')
+    if (!clean) return fail('Question data is invalid or exceeds the allowed size.')
+    delete clean[parentField]
+    const { error } = await admin.from(table).update(clean).eq('id', body.id).eq(parentField, body.parentId)
+    if (error) { console.error('Admin question update failed:', error.message); return fail('Question could not be updated.', 500) }
+    return NextResponse.json({ ok: true }, { headers: { 'Cache-Control': 'no-store' } })
   }
 
   if (action === 'delete') {
