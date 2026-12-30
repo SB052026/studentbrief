@@ -103,6 +103,7 @@ export default function AdminSettingsPage() {
     try {
       await sendAction({ action: 'setting.save', key: 'logo_url', value: data.publicUrl, previousLogoUrl: settings.logo_url })
       setSettings(current => ({ ...current, logo_url: data.publicUrl }))
+      setSavedSettings(current => ({ ...current, logo_url: data.publicUrl }))
       setMessage('Logo updated.')
       window.dispatchEvent(new Event('studentbrief:settings-updated'))
     } catch (err) {
@@ -156,9 +157,9 @@ export default function AdminSettingsPage() {
     {error && <p role="alert" style={{ background: '#fee2e2', color: '#991b1b', padding: 10, borderRadius: 8 }}>{error}</p>}
 
     <section style={card}>
-      <div style={sectionHead}><h2 style={sectionTitle}>Branding</h2><button type="button" style={action}>Edit</button></div>
+      <div style={sectionHead}><h2 style={sectionTitle}>Branding</h2><button type="button" style={action} onClick={() => document.getElementById('slogan-setting')?.focus()}>Edit</button></div>
       <label style={labelStyle}>Slogan / Tagline</label>
-      <input style={inputStyle} value={settings.slogan || ''} onChange={e => setSettings(p => ({ ...p, slogan: e.target.value }))} placeholder="Enter site slogan" />
+      <input id="slogan-setting" style={inputStyle} value={settings.slogan || ''} onChange={e => setSettings(p => ({ ...p, slogan: e.target.value }))} placeholder="Enter site slogan" />
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', margin: '8px 0 18px' }}><button style={danger} disabled={busy} onClick={() => deleteSetting('slogan')}>Delete slogan</button></div>
       <label style={labelStyle}>Logo image</label>
       <input type="file" accept={PUBLIC_IMAGE_ACCEPT} onChange={uploadLogo} disabled={busy} style={{ ...inputStyle, padding: 8 }} />
@@ -170,23 +171,23 @@ export default function AdminSettingsPage() {
     </section>
 
     <section style={card}>
-      <div style={sectionHead}><h2 style={sectionTitle}>App download link</h2><button type="button" style={action}>Edit</button></div>
+      <div style={sectionHead}><h2 style={sectionTitle}>App download link</h2><button type="button" style={action} onClick={() => document.getElementById('app-link-setting')?.focus()}>Edit</button></div>
       <label style={labelStyle}>Existing App Link</label>
-      <input style={inputStyle} type="url" value={settings.app_download_link || ''} onChange={e => setSettings(p => ({ ...p, app_download_link: e.target.value }))} placeholder="https://…" />
+      <input id="app-link-setting" style={inputStyle} type="url" value={settings.app_download_link || ''} onChange={e => setSettings(p => ({ ...p, app_download_link: e.target.value }))} placeholder="https://…" />
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}><button style={danger} disabled={busy} onClick={() => deleteSetting('app_download_link')}>Delete app link</button></div>
     </section>
 
     <section style={card}>
-      <div style={sectionHead}><h2 style={sectionTitle}>Contact details</h2><button type="button" style={action}>Edit</button></div>
+      <div style={sectionHead}><h2 style={sectionTitle}>Contact details</h2><button type="button" style={action} onClick={() => document.getElementById('contact-email-setting')?.focus()}>Edit</button></div>
       {['contact_email', 'contact_phone', 'contact_address'].map(key => <div key={key}>
         <label style={labelStyle}>{key.replace('contact_', '').replace('_', ' ')}</label>
-        <input style={inputStyle} value={settings[key] || ''} onChange={e => setSettings(p => ({ ...p, [key]: e.target.value }))} />
+        <input id={key === 'contact_email' ? 'contact-email-setting' : undefined} style={inputStyle} value={settings[key] || ''} onChange={e => setSettings(p => ({ ...p, [key]: e.target.value }))} />
 
       </div>)}
     </section>
 
     <section style={card}>
-      <div style={sectionHead}><h2 style={sectionTitle}>Info & Policy Pages</h2><button type="button" style={action}>Edit</button></div>
+      <div style={sectionHead}><h2 style={sectionTitle}>Info & Policy Pages</h2><button type="button" style={action} onClick={() => { setActiveEditor('privacy_policy'); setEditorValue(settings.privacy_policy || '') }}>Edit</button></div>
       <div style={{ display: 'grid', gap: 9 }}>
         {PAGE_EDITORS.map(page => <div key={page.key} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', padding: 10, border: '1px solid #e2e8f0', borderRadius: 10 }}>
           <div><strong>{page.label}</strong><div style={{ color: '#64748b', fontSize: 12 }}>{page.path}</div></div>
@@ -204,10 +205,10 @@ export default function AdminSettingsPage() {
     </section>
 
     <section style={card}>
-      <div style={sectionHead}><h2 style={sectionTitle}>Social media links</h2><button type="button" style={action}>Edit</button></div>
+      <div style={sectionHead}><h2 style={sectionTitle}>Social media links</h2><button type="button" style={action} onClick={() => document.getElementById('social-platform-setting')?.focus()}>Edit</button></div>
       <form onSubmit={saveSocial}>
         <label style={labelStyle}>Platform name</label>
-        <input style={inputStyle} required maxLength={60} value={socialForm.platformName} onChange={e => setSocialForm(p => ({ ...p, platformName: e.target.value }))} placeholder="Instagram, YouTube, LinkedIn…" />
+        <input id="social-platform-setting" style={inputStyle} required maxLength={60} value={socialForm.platformName} onChange={e => setSocialForm(p => ({ ...p, platformName: e.target.value }))} placeholder="Instagram, YouTube, LinkedIn…" />
         <label style={labelStyle}>HTTPS URL</label>
         <input style={inputStyle} type="url" required pattern="https://.+" value={socialForm.url} onChange={e => setSocialForm(p => ({ ...p, url: e.target.value }))} placeholder="https://…" />
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
