@@ -18,6 +18,10 @@ function InstructionsContent() {
   const [loading, setLoading] = useState(true)
   const [locStatus, setLocStatus] = useState('')
   const [shareLocation, setShareLocation] = useState(false)
+
+  useEffect(() => {
+    try { setShareLocation(Boolean(sessionStorage.getItem('sb_analytics_location'))) } catch {}
+  }, [])
   const [locationDone, setLocationDone] = useState(false)
 
   useEffect(() => {
@@ -66,6 +70,7 @@ function InstructionsContent() {
     setLocStatus(shareLocation ? 'Location sharing is optional. You can deny the browser prompt and continue.' : '')
     const location = shareLocation ? await getLocation() : { lat: null, lng: null, name: null }
     const locationConsent = location.lat !== null && location.lng !== null
+    if (shareLocation && !locationConsent) setShareLocation(false)
     try {
       if (locationConsent) sessionStorage.setItem('sb_analytics_location', location.name)
       else sessionStorage.removeItem('sb_analytics_location')
@@ -113,7 +118,10 @@ function InstructionsContent() {
 
 
       <label style={{ display: 'flex', alignItems: 'flex-start', gap: '8px', color: '#475569', fontSize: '.76rem', marginBottom: '12px' }}>
-        <input type="checkbox" checked={shareLocation} onChange={event => setShareLocation(event.target.checked)} style={{ marginTop: '2px' }} />
+        <input type="checkbox" checked={shareLocation} onChange={event => {
+          setShareLocation(event.target.checked)
+          if (!event.target.checked) { try { sessionStorage.removeItem('sb_analytics_location') } catch {} }
+        }} style={{ marginTop: '2px' }} />
         <span>Share my approximate location for analytics (optional). Leave unchecked to start normally.</span>
       </label>
 

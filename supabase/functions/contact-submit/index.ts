@@ -142,7 +142,7 @@ Deno.serve(async (req: Request) => {
     const page = text(payload.page, 200);
     const device = text(payload.device, 40);
     const likedService = text(payload.liked_service, 80);
-    const allowedServices = ["Jobs", "Results", "Admit Cards", "Answer Keys", "Mock Test", "PYQ", "Live Test", "Syllabus", "Exam Pattern", "Articles", "Careers"];
+    const allowedServices = ["Jobs", "Results", "Admit Cards", "Answer Keys", "Mock Test", "Subject Mock", "PYQ", "Live Test", "Syllabus", "Exam Pattern", "Articles", "Careers"];
     if (!Number.isInteger(rating) || rating < 1 || rating > 5) return json(400, { error: "Invalid rating." }, origin);
     if (page && !page.startsWith("/")) return json(400, { error: "Invalid page." }, origin);
     if (likedService && !allowedServices.includes(likedService)) return json(400, { error: "Invalid service selection." }, origin);
@@ -155,7 +155,7 @@ Deno.serve(async (req: Request) => {
     const eventAction = text(payload.action, 30).toLowerCase();
     const page = text(payload.page, 200);
     const device = text(payload.device, 40);
-    const allowedServices = ["Jobs", "Results", "Admit Cards", "Answer Keys", "Mock Test", "PYQ", "Live Test", "Syllabus", "Exam Pattern", "Articles", "Careers"];
+    const allowedServices = ["Jobs", "Results", "Admit Cards", "Answer Keys", "Mock Test", "Subject Mock", "PYQ", "Live Test", "Syllabus", "Exam Pattern", "Articles", "Careers"];
     if (!allowedServices.includes(service)) return json(400, { error: "Invalid service." }, origin);
     if (!["click", "view", "download", "test_start", "test_complete"].includes(eventAction)) return json(400, { error: "Invalid analytics action." }, origin);
     if (page && !page.startsWith("/")) return json(400, { error: "Invalid page." }, origin);

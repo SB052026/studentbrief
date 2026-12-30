@@ -1,11 +1,15 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { submitPublicEvent } from '@/lib/submitPublicEvent'
 
 export default function PDFDownload({ url, title, type = 'pdf', category = '', btnStyle = {} }) {
   const [downloading, setDownloading] = useState(false)
   const [shareLocation, setShareLocation] = useState(false)
+
+  useEffect(() => {
+    try { setShareLocation(Boolean(sessionStorage.getItem('sb_analytics_location'))) } catch {}
+  }, [])
 
   function getDevice() {
     const ua = navigator.userAgent
@@ -41,6 +45,7 @@ export default function PDFDownload({ url, title, type = 'pdf', category = '', b
     try {
       const location = shareLocation ? await getLocation() : { lat: null, lng: null, name: null }
       const locationConsent = shareLocation && location.lat !== null && location.lng !== null
+      if (shareLocation && !locationConsent) setShareLocation(false)
       try {
         if (locationConsent) sessionStorage.setItem('sb_analytics_location', location.name)
         else if (shareLocation) sessionStorage.removeItem('sb_analytics_location')
