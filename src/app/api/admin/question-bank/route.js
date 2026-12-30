@@ -39,6 +39,14 @@ function sanitizeQuestion(row, parentField, parentId, includePypMetadata = false
     if (field.endsWith('_image') && !/^https:\/\//i.test(value)) return null
     clean[field] = field === 'correct_option' ? value.toUpperCase() : value
   }
+  if (parentField === 'mock_test_id') {
+    if (typeof row.subject_id !== 'string' || !UUID_RE.test(row.subject_id)) return null
+    clean.subject_id = row.subject_id
+    if (row.topic_id !== undefined && row.topic_id !== null && row.topic_id !== '') {
+      if (typeof row.topic_id !== 'string' || !UUID_RE.test(row.topic_id)) return null
+      clean.topic_id = row.topic_id
+    } else clean.topic_id = null
+  }
   if (row.translations !== undefined && row.translations !== null) {
     if (typeof row.translations !== 'object' || Array.isArray(row.translations) || JSON.stringify(row.translations).length > 50000) return null
     const translations = {}
@@ -65,6 +73,22 @@ function sanitizeQuestion(row, parentField, parentId, includePypMetadata = false
     }
   }
   return clean
+}
+
+async function validateMockQuestionTags(admin, testId, rows) {
+  const { data: test, error } = await admin.from('mock_tests').select('mode,subject_ids,topic_ids').eq('id', testId).maybeSingle()
+  if (error || !test) return 'Mock Test not found.'
+  const subjectIds = new Set(test.subject_ids || [])
+  const topicIds = [...new Set(rows.map(row => row.topic_id).filter(Boolean))]
+  if (rows.some(row => !subjectIds.has(row.subject_id))) return 'Each question must belong to a subject selected for this Mock Test.'
+  if (test.mode === 'topic' && rows.some(row => !row.topic_id || !(test.topic_ids || []).includes(row.topic_id))) return 'Each Topic-Wise question must use one of the topics selected for this test.'
+  if (topicIds.length) {
+    const { data: topics, error: topicError } = await admin.from('mock_topics').select('id,subject_id').in('id', topicIds)
+    if (topicError || (topics || []).length !== topicIds.length) return 'One or more question topics are invalid.'
+    const topicSubjects = new Map(topics.map(topic => [topic.id, topic.subject_id]))
+    if (rows.some(row => row.topic_id && topicSubjects.get(row.topic_id) !== row.subject_id)) return 'Question topic must belong to the selected question subject.'
+  }
+  return null
 }
 
 export async function POST(request) {
@@ -135,6 +159,7 @@ export async function POST(request) {
     if (!Array.isArray(rows) || rows.length < 1 || rows.length > MAX_ROWS) return fail('Invalid question batch size.')
     const cleanRows = rows.map(row => sanitizeQuestion(row, parentField, body.parentId, kind === 'pyp'))
     if (cleanRows.some(row => !row)) return fail('Question data is invalid or exceeds the allowed size.')
+    if (kind === 'mock') { const tagError = await validateMockQuestionTags(admin, body.parentId, cleanRows); if (tagError) return fail(tagError) }
     const { error, data } = await admin.from(table).insert(cleanRows).select('id')
     if (error) {
       console.error('Admin question insert failed:', error.message)
@@ -147,6 +172,7 @@ export async function POST(request) {
     if (typeof body.id !== 'string' || !UUID_RE.test(body.id) || typeof body.parentId !== 'string' || !UUID_RE.test(body.parentId)) return fail('Invalid question reference.')
     const clean = sanitizeQuestion(body.question, parentField, body.parentId, kind === 'pyp')
     if (!clean) return fail('Question data is invalid or exceeds the allowed size.')
+    if (kind === 'mock') { const tagError = await validateMockQuestionTags(admin, body.parentId, [clean]); if (tagError) return fail(tagError) }
     delete clean[parentField]
     const { error } = await admin.from(table).update(clean).eq('id', body.id).eq(parentField, body.parentId)
     if (error) { console.error('Admin question update failed:', error.message); return fail('Question could not be updated.', 500) }
