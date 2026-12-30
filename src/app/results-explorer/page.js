@@ -3,7 +3,9 @@ import Footer from '@/components/layout/Footer'
 import { createClient } from '@/lib/supabase/server'
 import { formatDate } from '@/lib/utils'
 import { ExplorerHeading, ResourceList } from '@/components/public/ExplorerShell'
+import { fetchLatestUpdates } from '@/lib/latestUpdates'
 
+export const dynamic = 'force-dynamic'
 export const metadata = {
   title: 'Latest Exam Results 2026 - SSC, Railway, Bank | StudentBrief',
   description: 'Check Latest Exam Results 2026 - SSC, Railway, Bank, Army, Police & more. Get direct result links and merit list on StudentBrief.',
@@ -19,17 +21,23 @@ export const metadata = {
 
 export default async function ResultsExplorerPage() {
   const supabase = await createClient()
-  const { data: items } = await supabase
-    .from('results')
-    .select('id, title, exam_date, result_date, result_categories(name)')
-    .order('created_at', { ascending: false })
+  const items = await fetchLatestUpdates(supabase, {
+    updateType: 'result',
+    select: 'id, title, published_date, last_date, exam_date, download_last_date, result_date, objection_last_date, update_type, job_categories(name)',
+  })
 
   return (
     <div className="page-wrapper">
       <Navbar />
       <main className="sb-page-container">
         <ExplorerHeading title=" Latest Results" subtitle="Select an update to view full details" />
-        <ResourceList items={items || []} getHref={(item) => "/results-explorer/" + item.id} getMeta={(item) => item.result_categories?.name || 'Result'} getDates={(item) => ({ startDate: formatDate(item.exam_date), lastDate: formatDate(item.result_date) })} emptyLabel="No updates found" />
+        <ResourceList
+          items={items}
+          getHref={(item) => "/jobs-explorer/" + item.id}
+          getMeta={(item) => item.job_categories?.name || 'Result'}
+          getDates={(item) => ({ startDate: formatDate(item.exam_date), lastDate: formatDate(item.result_date) })}
+          emptyLabel="No updates found"
+        />
       </main>
       <Footer />
     </div>
