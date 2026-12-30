@@ -29,6 +29,6 @@ export async function POST(){
  const {error:insertError}=await supabase.from('live_test_admissions').insert({token_hash:tokenHash,expires_at:new Date(endAt).toISOString()})
  if(insertError)return NextResponse.json({ok:false,error:'Secure waiting-room entry could not be created.'},{status:503})
  const response=NextResponse.json({ok:true,startAt,endAt,serverNow:now})
- response.cookies.set(COOKIE_NAME,token,{httpOnly:true,secure:process.env.NODE_ENV==='production',sameSite:'lax',path:'/',expires:new Date(endAt),maxAge:Math.max(1,Math.ceil((endAt-now)/1000))})
+ response.cookies.set(COOKIE_NAME,token,{httpOnly:true,secure:process.env.NODE_ENV==='production',sameSite:'lax',path:'/',expires:new Date(endAt + 7 * 86400000),maxAge:7 * 86400})
  return response
 }
