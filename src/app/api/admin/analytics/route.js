@@ -288,7 +288,9 @@ function buildDashboard(events, feedback, attempts, userActivity, filters) {
 }
 
 function csvCell(value) {
-  return '"' + String(value ?? '').replace(/"/g, '""').replace(/\r?\n/g, ' ') + '"'
+  const raw = String(value ?? '').replace(/\r?\n/g, ' ')
+  const safe = /^[\s]*[=+\-@]/.test(raw) ? "'" + raw : raw
+  return '"' + safe.replace(/"/g, '""') + '"'
 }
 
 function makeCsv(dashboard) {
