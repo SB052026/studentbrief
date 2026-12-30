@@ -3,6 +3,7 @@ import { cookies } from 'next/headers'
 import { NextResponse } from 'next/server'
 import { createClient as createSupabaseClient } from '@supabase/supabase-js'
 import { createClient } from '@/lib/supabase/server'
+import { isAdminIdentity } from '@/lib/auth/admin'
 
 export const runtime='nodejs'
 export const dynamic='force-dynamic'
@@ -24,6 +25,8 @@ export async function GET(){
  const supabase=await createClient()
  const {data:schedule,error}=await supabase.from('live_test_schedule').select('start_at,duration_minutes,is_enabled').eq('id',1).maybeSingle()
  if(error)return NextResponse.json({ok:false,error:'Live Test schedule load nahi hua.'},{status:503})
+ const {data:{user},error:authError}=await supabase.auth.getUser()
+ if(!authError&&isAdminIdentity(user))return NextResponse.json({ok:true,adminBlocked:true,registered:false,startAt:schedule?.start_at||null,durationMinutes:null,isOpen:false,isScheduled:Boolean(schedule?.is_enabled),serverNow:Date.now()},{headers:{'Cache-Control':'no-store'}})
  const startAt=schedule?.start_at||null,startMs=startAt?new Date(startAt).getTime():NaN,now=Date.now()
  const rawDuration=Number(schedule?.duration_minutes)
  const durationMinutes=Number.isInteger(rawDuration)&&rawDuration>=1&&rawDuration<=600?rawDuration:null
@@ -49,6 +52,9 @@ export async function POST(request){
 
  const origin=request.headers.get('origin')
  if(!origin||origin!==new URL(request.url).origin)return NextResponse.json({ok:false,error:'Invalid request origin.'},{status:403})
+ const sessionClient=await createClient()
+ const {data:{user},error:authError}=await sessionClient.auth.getUser()
+ if(!authError&&isAdminIdentity(user))return NextResponse.json({ok:false,error:'Admin accounts cannot register for Live Test.'},{status:403})
 
  const supabaseUrl=process.env.NEXT_PUBLIC_SUPABASE_URL
  const serviceRoleKey=process.env.SUPABASE_SERVICE_ROLE_KEY
