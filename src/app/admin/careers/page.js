@@ -11,25 +11,38 @@ const initial={title:'',company_name:'Student Brief',department:'',location:'',j
 async function api(action,payload={},method='POST'){const r=await fetch('/api/admin/careers',{method,headers:method==='POST'?{'Content-Type':'application/json'}:undefined,body:method==='POST'?JSON.stringify({action,...payload}):undefined,cache:'no-store'});const d=await r.json().catch(()=>({}));if(!r.ok||!d.ok)throw new Error(d.error||'Request failed');return d}
 function Field({title,children}){return <div><label style={label}>{title}</label>{children}</div>}
 function Multi({title,options,selected,onChange,onAdd}) {
- return <details style={{marginBottom:14,border:'1px solid #e2e8f0',borderRadius:10,padding:11}}>
-  <summary style={{cursor:'pointer',fontSize:13,fontWeight:800,color:'#334155'}}>{title} · {selected.length} selected</summary>
-  <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(160px,1fr))',gap:8,marginTop:12}}>
-   {(options||[]).map(x=><label key={x} style={{display:'flex',alignItems:'center',gap:7,fontSize:12,color:'#334155',padding:'6px 2px'}}>
-    <input type="checkbox" checked={selected.includes(x)} onChange={e=>onChange(e.target.checked?[...selected,x]:selected.filter(v=>v!==x))}/>{x}
-   </label>)}
-  </div>
-  <button type="button" style={{...secondary,marginTop:10}} onClick={onAdd}>+ Add custom option</button>
- </details>
+ const available=[...new Set([...(options||[]),...(selected||[])])];
+ return <div style={{marginBottom:14}}>
+  <label style={{...label,fontSize:13}}>{title}</label>
+  <select multiple value={selected||[]} onChange={e=>onChange(Array.from(e.target.selectedOptions,o=>o.value))} size={Math.min(Math.max(available.length,4),8)} style={{...field,minHeight:Math.max(96,Math.min(available.length,8)*30),marginBottom:7}}>
+   {available.map(x=><option key={x} value={x}>{x}</option>)}
+  </select>
+  <button type="button" style={secondary} onClick={onAdd}>+ Add Item</button>
+  <span style={{fontSize:11,color:'#64748b',marginLeft:9}}>{(selected||[]).length} selected</span>
+ </div>
 }
 export default function AdminCareersPage(){
- const [careers,setCareers]=useState([]),[settings,setSettings]=useState(null),[form,setForm]=useState(initial),[editing,setEditing]=useState(''),[showForm,setShowForm]=useState(false),[applicants,setApplicants]=useState({}),[expanded,setExpanded]=useState(''),[busy,setBusy]=useState(false),[loading,setLoading]=useState(true),[message,setMessage]=useState(''),[companyDraft,setCompanyDraft]=useState(''),[visible,setVisible]=useState(true),[locked,setLocked]=useState(false)
- const load=useCallback(async()=>{setLoading(true);setMessage('');try{const d=await api('',{},'GET');setCareers(d.careers||[]);setSettings(d.settings);setCompanyDraft(d.settings?.company_info||'');setVisible(d.settings?.company_info_visible!==false);setLocked(d.settings?.company_info_locked===true)}catch(e){setMessage(e.message)}finally{setLoading(false)}},[])
+ const [careers,setCareers]=useState([]),[settings,setSettings]=useState(null),[form,setForm]=useState(initial),[editing,setEditing]=useState(''),[showForm,setShowForm]=useState(false),[applicants,setApplicants]=useState({}),[expanded,setExpanded]=useState(''),[busy,setBusy]=useState(false),[loading,setLoading]=useState(true),[message,setMessage]=useState(''),[companyDraft,setCompanyDraft]=useState(''),[visible,setVisible]=useState(true)
+ const load=useCallback(async()=>{setLoading(true);setMessage('');try{const d=await api('',{},'GET');setCareers(d.careers||[]);setSettings(d.settings);setCompanyDraft(d.settings?.company_info||'');setVisible(d.settings?.company_info_visible!==false);}catch(e){setMessage(e.message)}finally{setLoading(false)}},[])
  useEffect(()=>{load()},[load])
  async function loadApplicants(id){try{const r=await fetch('/api/admin/careers?careerId='+encodeURIComponent(id),{cache:'no-store'});const d=await r.json();if(!r.ok||!d.ok)throw Error(d.error);setApplicants(p=>({...p,[id]:d.applicants||[]}))}catch(e){setMessage(e.message)}}
  function edit(item){setEditing(item.id);setForm({...initial,...item,work_items:item.work_items||[],eligibility:item.eligibility||[],education:item.education||[],order_no:String(item.order_no||0)});setShowForm(true);window.scrollTo({top:0,behavior:'smooth'})}
  function reset(){setForm(initial);setEditing('');setShowForm(false)}
  async function save(e){e.preventDefault();setBusy(true);try{await api('save',{...form,id:editing||undefined,is_active:form.is_active===true});reset();await load();setMessage('Vacancy saved.')}catch(e){setMessage(e.message)}finally{setBusy(false)}}
- async function saveSettings(next={}){const d=await api('settings',{company_info:companyDraft,company_info_locked:(next.company_info_locked ?? (companyDraft !== settings?.company_info ? true : locked)),company_info_visible:visible,work_options:settings?.work_options||[],eligibility_options:settings?.eligibility_options||[],education_options:settings?.education_options||[],...next});setSettings(d.settings);setCompanyDraft(d.settings.company_info);setLocked(d.settings.company_info_locked);setVisible(d.settings.company_info_visible)}
+ async function saveSettings(next={}) {
+  const payload={
+   company_info:next.company_info ?? companyDraft,
+   company_info_visible:next.company_info_visible ?? visible,
+   work_options:next.work_options ?? settings?.work_options ?? [],
+   eligibility_options:next.eligibility_options ?? settings?.eligibility_options ?? [],
+   education_options:next.education_options ?? settings?.education_options ?? [],
+  };
+  const d=await api('settings',payload);
+  setSettings(d.settings);
+  setCompanyDraft(d.settings.company_info||'');
+  setVisible(d.settings.company_info_visible!==false);
+  return d;
+ }
  async function addOption(key,title){const value=window.prompt('Add '+title);if(!value?.trim()||(settings?.[key]||[]).includes(value.trim()))return;try{setBusy(true);await saveSettings({[key]:[...(settings?.[key]||[]),value.trim()]});setMessage('Option added.')}catch(e){setMessage(e.message)}finally{setBusy(false)}}
  async function removeCareer(id){if(!window.confirm('Permanently delete this vacancy? Its applications and resumes will also be deleted.'))return;try{setBusy(true);await api('delete',{id});await load();setMessage('Vacancy deleted.')}catch(e){setMessage(e.message)}finally{setBusy(false)}}
  async function applicantAction(action,id,extra={}){try{setBusy(true);const d=await api(action,{id,...extra});if(action==='resume'){window.open(d.url,'_blank','noopener,noreferrer');return}await loadApplicants(expanded);setMessage(action==='delete-applicant'?'Applicant permanently deleted.':'Applicant status updated.')}catch(e){setMessage(e.message)}finally{setBusy(false)}}
@@ -37,18 +50,21 @@ export default function AdminCareersPage(){
  return <div style={{maxWidth:1100,margin:'0 auto'}}>
  <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:12,flexWrap:'wrap',marginBottom:16}}><h1 style={pageTitle}>Career Management</h1><button style={primary} onClick={()=>{reset();setShowForm(true)}}>+ New Vacancy</button></div>
  {message&&<p role="status" style={{background:'#eff6ff',color:'#1e40af',padding:10,borderRadius:9,fontSize:13}}>{message}</p>}
- <section style={{...card,marginBottom:16}}><h2 style={{fontSize:16,fontWeight:900,color:'#172f68',margin:'0 0 12px'}}>Reusable Company Information</h2><Field title="Company information"><textarea style={{...field,minHeight:100,resize:'vertical',opacity:locked ? 0.65 : 1}} value={companyDraft} disabled={locked} onChange={e=>setCompanyDraft(e.target.value)} placeholder="Company overview, culture and benefits..."/></Field>
+ <section style={{...card,marginBottom:16}}><h2 style={{fontSize:16,fontWeight:900,color:'#172f68',margin:'0 0 12px'}}>Reusable Company Information</h2><Field title="Company information"><textarea style={{...field,minHeight:100,resize:'vertical'}} value={companyDraft} onChange={e=>setCompanyDraft(e.target.value)} placeholder="Company overview, culture and benefits..."/></Field>
  <div style={{display:'flex',gap:16,flexWrap:'wrap',alignItems:'center',marginBottom:12}}>
-  <button type="button" role="switch" aria-checked={locked} onClick={async()=>{try{setBusy(true);await saveSettings({company_info_locked:!locked});setMessage(!locked?"Company information locked.":"Company information unlocked for editing.")}catch(e){setMessage(e.message)}finally{setBusy(false)}}} style={{display:"inline-flex",alignItems:"center",gap:9,border:0,background:"transparent",padding:0,color:"#334155",fontSize:13,fontWeight:800,cursor:"pointer"}}><span style={{width:42,height:24,borderRadius:20,background:locked?"#1d3b78":"#cbd5e1",display:"inline-flex",alignItems:"center",padding:3,boxSizing:"border-box",transition:"background .15s"}}><span style={{width:18,height:18,borderRadius:"50%",background:"#fff",transform:locked?"translateX(18px)":"translateX(0)",transition:"transform .15s"}}/></span>{locked?"Locked":"Unlocked"} (edit lock)</button>
-  <label style={{display:'flex',gap:8,alignItems:'center',fontSize:13,fontWeight:700}}><input type="checkbox" checked={visible} onChange={e=>setVisible(e.target.checked)}/>{visible?'ON: visible publicly':'OFF: hidden publicly'}</label>
-  <button style={primary} disabled={busy} onClick={async()=>{try{setBusy(true);await saveSettings({company_info_locked:true});setMessage('Company information saved and locked.')}catch(e){setMessage(e.message)}finally{setBusy(false)}}}>Save & Lock</button>
-  <button style={secondary} disabled={busy} onClick={async()=>{try{setBusy(true);await saveSettings({company_info_locked:true});setMessage('Company information saved and locked.')}catch(e){setMessage(e.message)}finally{setBusy(false)}}}>Save Settings</button>
+  <button type="button" role="switch" aria-checked={visible} disabled={busy} onClick={async()=>{const next=!visible;try{setBusy(true);await saveSettings({company_info_visible:next});setMessage(next?'Company information is visible publicly.':'Company information is hidden publicly.')}catch(e){setMessage(e.message)}finally{setBusy(false)}}} style={{display:'inline-flex',alignItems:'center',gap:10,border:0,background:'transparent',padding:0,color:'#334155',fontSize:13,fontWeight:800,cursor:busy?'wait':'pointer'}}>
+   <span style={{width:48,height:28,borderRadius:999,background:visible?'#1d3b78':'#94a3b8',display:'inline-flex',alignItems:'center',padding:3,boxSizing:'border-box',transition:'background .18s',flexShrink:0}}>
+    <span style={{display:'block',width:22,height:22,borderRadius:'50%',background:'#fff',boxShadow:'0 1px 3px rgba(15,23,42,.3)',transform:visible?'translateX(20px)':'translateX(0)',transition:'transform .18s'}}/>
+   </span>
+   {visible?'Company information: ON':'Company information: OFF'}
+  </button>
+  <button style={primary} disabled={busy} onClick={async()=>{try{setBusy(true);await saveSettings();setMessage('Company information saved.')}catch(e){setMessage(e.message)}finally{setBusy(false)}}}>Save Company Information</button>
  </div>
- <p style={{fontSize:11,color:'#64748b',margin:'0 0 12px'}}>Locked content remains reusable across vacancies. Unlock to edit. Visibility is independent.</p>
+ <p style={{fontSize:11,color:'#64748b',margin:'0 0 12px'}}>Company information is reusable across vacancies. The switch controls its public visibility.</p>
  </section>
  {showForm&&<form onSubmit={save} style={{...card,marginBottom:16}}><h2 style={{fontSize:16,fontWeight:900,color:'#172f68',margin:'0 0 14px'}}>{editing?'Edit vacancy':'Create vacancy'}</h2>
  <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(220px,1fr))',gap:'0 12px'}}>
- <Field title="Company Name *"><input style={field} required maxLength={120} value={form.company_name||''} onChange={e=>setForm(p=>({...p,company_name:e.target.value}))}/></Field>
+ <Field title="Company Name"><input style={field} value="Student Brief" readOnly aria-readonly="true"/></Field>
  <Field title="Job Title *"><input style={field} required maxLength={160} value={form.title} onChange={e=>setForm(p=>({...p,title:e.target.value}))} placeholder="e.g. Content Writer"/></Field>
  <Field title="Company Location"><input style={field} value={form.location||''} onChange={e=>setForm(p=>({...p,location:e.target.value}))} placeholder="City / Remote"/></Field>
  <Field title="Department"><input style={field} value={form.department||''} onChange={e=>setForm(p=>({...p,department:e.target.value}))}/></Field>
