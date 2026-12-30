@@ -29,7 +29,7 @@ export default function AdminDashboard() {
           supabase.from('mock_tests').select('*', { count: 'exact', head: true }).abortSignal(controller.signal),
           supabase.from('pyp').select('*', { count: 'exact', head: true }).abortSignal(controller.signal),
           supabase.from('guest_mock_questions').select('*', { count: 'exact', head: true }).abortSignal(controller.signal),
-          supabase.from('contact_submissions').select('*', { count: 'exact', head: true }).abortSignal(controller.signal),
+          supabase.from('admin_student_counter').select('student_count').single().abortSignal(controller.signal),
         ])
         if (!active) return
 
@@ -43,7 +43,7 @@ export default function AdminDashboard() {
           mockTests: queries[4].count ?? 0,
           pyp: queries[5].count ?? 0,
           questions: queries[6].count ?? 0,
-          students: queries[7].count ?? 0,
+          students: queries[7].data?.student_count ?? 0,
         })
         setLoadError(failures.length ? failures.join(' | ') : '')
       } catch (error) {
