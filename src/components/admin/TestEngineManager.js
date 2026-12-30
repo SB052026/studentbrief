@@ -56,7 +56,7 @@ export default function TestEngineManager({ kind }) {
 
   function startNew() {
     setEditingId(null)
-    setForm({ ...blankTest, subject_ids: isMock ? data.subjects.map(s => s.id) : [], department_ids: [] })
+    setForm({ ...blankTest, subject_ids: data.subjects.map(s => s.id), department_ids: [] })
     setShowForm(true)
     setMessage('')
   }
@@ -64,7 +64,7 @@ export default function TestEngineManager({ kind }) {
     setEditingId(test.id)
     setForm({
       ...blankTest, ...test, test_date: localDate(test.test_date), duration_minutes: String(test.duration_minutes || 30),
-      total_questions: String(test.total_questions || 10), subject_ids: isMock ? (test.subject_ids || []) : (test.subject_map_ids || test.subject_ids || []),
+      total_questions: String(test.total_questions || 10), subject_ids: (!isMock || test.mode === 'full') ? data.subjects.map(s => s.id) : (test.subject_ids || []),
       topic_ids: test.topic_ids || [], department_ids: test.department_ids || [], languages: test.languages || ['en'],
       instructions_locked: test.instructions_locked !== false,
     })
@@ -149,8 +149,8 @@ export default function TestEngineManager({ kind }) {
       <label style={label}>Exam Name</label><input style={input} value={form.exam_name || ''} onChange={e => patch('exam_name', e.target.value)} placeholder="e.g. SSC GD"/>
       {isMock && <><label style={label}>Test Mode *</label><select style={input} value={form.mode} onChange={e => patch('mode', e.target.value)}><option value="full">Full Test (All Subjects)</option><option value="subject">Subject Test (All Topics)</option><option value="topic">Topic-Wise Test (Multiple Topics)</option></select></>}
       <label style={label}>Departments * (multiple allowed)</label><DepartmentMultiSelect value={form.department_ids} onChange={value => patch('department_ids', value)} />
-      <label style={label}>Subjects * (multiple allowed for Live Test)</label>
-      {isMock && form.mode !== 'full' ? <select style={input} value={form.subject_ids[0] || ''} onChange={e => { patch('subject_ids', e.target.value ? [e.target.value] : []); patch('topic_ids', []) }}><option value="">Select one subject</option>{data.subjects.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}</select> : <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(180px,1fr))', gap: 8, border: '1px solid #e2e8f0', borderRadius: 8, padding: 10 }}>{data.subjects.map(s => <label key={s.id} style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 13 }}><input type="checkbox" checked={form.subject_ids.includes(s.id)} onChange={() => toggleArray('subject_ids', s.id)} />{s.name}</label>)}</div>}
+      <label style={label}>Subjects * {isMock && form.mode !== 'full' ? '(select one)' : '(all subjects included)'}</label>
+      {isMock && form.mode !== 'full' ? <select style={input} value={form.subject_ids[0] || ''} onChange={e => { patch('subject_ids', e.target.value ? [e.target.value] : []); patch('topic_ids', []) }}><option value="">Select one subject</option>{data.subjects.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}</select> : <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(180px,1fr))', gap: 8, border: '1px solid #e2e8f0', borderRadius: 8, padding: 10 }}>{data.subjects.map(s => <label key={s.id} style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 13 }}><input type="checkbox" checked={form.subject_ids.includes(s.id)} disabled={!isMock || form.mode === 'full'} onChange={() => toggleArray('subject_ids', s.id)} />{s.name}</label>)}</div>}
       {isMock && form.mode === 'topic' && <><label style={label}>Topics * (select multiple)</label><div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(180px,1fr))', gap: 8, border: '1px solid #e2e8f0', borderRadius: 8, padding: 10 }}>{availableTopics.map(t => <label key={t.id} style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 13 }}><input type="checkbox" checked={form.topic_ids.includes(t.id)} onChange={() => toggleArray('topic_ids', t.id)} />{t.name}</label>)}{!availableTopics.length && <span style={{ color: '#64748b', fontSize: 12 }}>Is subject ke topics pehle Subjects page mein add karein.</span>}</div></>}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(160px,1fr))', gap: 10 }}>
         <div><label style={label}>Duration (minutes) *</label><input style={input} type="number" min="1" max="600" value={form.duration_minutes} onChange={e => patch('duration_minutes', e.target.value)}/></div>
