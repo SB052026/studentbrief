@@ -3,7 +3,7 @@ import { createClient } from '@/lib/supabase/server'
 import { isAdminUser } from '@/lib/auth/admin'
 
 const ADMIN_LOGIN_PATH = '/sb-control-7f3c9a2e'
-const ADMIN_PANEL_PATH = `${ADMIN_LOGIN_PATH}/panel'
+const ADMIN_PANEL_PATH = ADMIN_LOGIN_PATH + '/panel'
 
 export async function GET(request) {
   const requestUrl = new URL(request.url)
