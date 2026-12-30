@@ -91,12 +91,12 @@ export async function POST(request) {
   const id = typeof body.id === 'string' && UUID.test(body.id) ? body.id : null
   const common = {
     title, exam_name: examName || null, duration_minutes: duration, total_questions: totalQuestions,
-    subject_ids: subjectIds, languages, total_marks: Math.max(1, Number(body.total_marks) || 100), instructions: String(body.instructions || '').trim().slice(0, 10000),
+    subject_ids: subjectIds, languages, instructions: String(body.instructions || '').trim().slice(0, 10000),
     instructions_locked: body.instructions_locked !== false,
   }
   let saved
   if (kind === 'mock') {
-    const row = { ...common, mode: body.mode, topic_ids: topicIds, test_type: 'category', exam_slug: String(body.exam_slug || '').trim().toLowerCase().replace(/[^a-z0-9_]+/g, '_') || null }
+    const row = { ...common, total_marks: Math.max(1, Number(body.total_marks) || 100), mode: body.mode, topic_ids: topicIds, test_type: 'category', exam_slug: String(body.exam_slug || '').trim().toLowerCase().replace(/[^a-z0-9_]+/g, '_') || null }
     const result = id ? await admin.from('mock_tests').update(row).eq('id', id).select('id').single() : await admin.from('mock_tests').insert(row).select('id').single()
     if (result.error) return fail('Mock Test could not be saved.', 500)
     saved = result.data
