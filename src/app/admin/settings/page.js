@@ -35,6 +35,7 @@ export default function AdminSettingsPage() {
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
+  const [savedSettings, setSavedSettings] = useState({})
 
   async function load() {
     setLoading(true)
@@ -47,20 +48,28 @@ export default function AdminSettingsPage() {
     const values = {}
     for (const row of data || []) values[row.key] = row.value
     setSettings(values)
+    setSavedSettings(values)
     setSocials(socialRows || [])
     setLoading(false)
   }
 
   useEffect(() => { load() }, [])
 
-  async function saveSetting(key, value) {
-    setBusy(true); setError(''); setMessage('')
+  async function saveAllSettings() {
+    const pending = Object.entries(settings).filter(([key, value]) => value !== (savedSettings[key] ?? ''))
+    if (!pending.length) { setMessage('All changes are saved.'); return }
+    setBusy(true); setError(''); setMessage('Saving…')
     try {
-      await sendAction({ action: 'setting.save', key, value, previousLogoUrl: key === 'logo_url' ? settings.logo_url : undefined })
-      setSettings(current => ({ ...current, [key]: value }))
-      setMessage('Saved.')
-      window.dispatchEvent(new Event('studentbrief:settings-updated'))
-    } catch (err) { setError(err.message) }
+      const results = await Promise.allSettled(pending.map(([key, value]) => sendAction({ action: 'setting.save', key, value })))
+      const failed = results.map((result, index) => result.status === 'rejected' ? pending[index][0] : null).filter(Boolean)
+      const succeeded = pending.filter((_, index) => results[index].status === 'fulfilled')
+      if (succeeded.length) {
+        setSavedSettings(current => ({ ...current, ...Object.fromEntries(succeeded) }))
+        window.dispatchEvent(new Event('studentbrief:settings-updated'))
+      }
+      if (failed.length) throw new Error(`Could not save: ${failed.join(', ')}. Other changes were saved; retry the remaining edits.`)
+      setMessage('All changes saved.')
+    } catch (err) { setError(err.message); setMessage('') }
     finally { setBusy(false) }
   }
 
@@ -128,25 +137,29 @@ export default function AdminSettingsPage() {
   if (loading) return <div style={{ padding: '3rem', textAlign: 'center' }}>Loading settings…</div>
 
   const card = { background: 'white', borderRadius: 14, padding: '1.25rem', marginBottom: '1rem', boxShadow: '0 2px 8px rgba(0,0,0,.05)' }
-  const action = { border: 0, borderRadius: 8, padding: '8px 13px', fontWeight: 700, cursor: 'pointer', background: '#1a3c8f', color: 'white' }
+  const action = { border: 0, borderRadius: 7, padding: '5px 9px', fontSize: 12, lineHeight: 1.25, fontWeight: 700, cursor: 'pointer', background: '#1a3c8f', color: 'white', width: 'auto' }
   const danger = { ...action, background: '#b91c1c' }
+  const header = { position: 'sticky', top: 0, zIndex: 20, display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap', padding: '10px 12px', margin: '0 0 16px', background: 'rgba(248,250,252,.96)', borderBottom: '1px solid #e2e8f0', backdropFilter: 'blur(8px)' }
+  const sectionTitle = { color: '#172f68', fontWeight: 800, margin: 0 }
+  const sectionHead = { display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, marginBottom: 12 }
 
   return <div>
-    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap', marginBottom: 18 }}>
+    <div style={header}>
       <h1 style={pageTitle}>Site Settings</h1>
-      <Link href="/sb-control-7f3c9a2e/panel/settings/seo" style={{ ...action, textDecoration: 'none' }}>Manage Per-Page SEO</Link>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 9, flexWrap: 'wrap' }}>
+        <span role="status" style={{ color: error ? '#b91c1c' : '#64748b', fontSize: 11 }}>{busy ? 'Saving…' : Object.entries(settings).some(([key, value]) => value !== (savedSettings[key] ?? '')) ? 'Unsaved changes' : message || 'Saved'}</span>
+        <button style={action} disabled={busy} onClick={saveAllSettings}>Save</button>
+        <Link href="/sb-control-7f3c9a2e/panel/settings/seo" style={{ ...action, textDecoration: 'none' }}>Per-Page SEO</Link>
+      </div>
     </div>
     {message && <p role="status" style={{ background: '#dcfce7', color: '#166534', padding: 10, borderRadius: 8 }}>{message}</p>}
     {error && <p role="alert" style={{ background: '#fee2e2', color: '#991b1b', padding: 10, borderRadius: 8 }}>{error}</p>}
 
     <section style={card}>
-      <h2 style={{ color: '#172f68', fontWeight: 800, marginBottom: 12 }}>Branding</h2>
+      <div style={sectionHead}><h2 style={sectionTitle}>Branding</h2><button type="button" style={action}>Edit</button></div>
       <label style={labelStyle}>Slogan / Tagline</label>
       <input style={inputStyle} value={settings.slogan || ''} onChange={e => setSettings(p => ({ ...p, slogan: e.target.value }))} placeholder="Enter site slogan" />
-      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', margin: '8px 0 18px' }}>
-        <button style={action} disabled={busy} onClick={() => saveSetting('slogan', settings.slogan || '')}>Save slogan</button>
-        <button style={danger} disabled={busy} onClick={() => deleteSetting('slogan')}>Delete slogan</button>
-      </div>
+      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', margin: '8px 0 18px' }}><button style={danger} disabled={busy} onClick={() => deleteSetting('slogan')}>Delete slogan</button></div>
       <label style={labelStyle}>Logo image</label>
       <input type="file" accept={PUBLIC_IMAGE_ACCEPT} onChange={uploadLogo} disabled={busy} style={{ ...inputStyle, padding: 8 }} />
       {settings.logo_url && <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', marginTop: 12 }}>
@@ -157,26 +170,23 @@ export default function AdminSettingsPage() {
     </section>
 
     <section style={card}>
-      <h2 style={{ color: '#172f68', fontWeight: 800, marginBottom: 12 }}>App download link</h2>
+      <div style={sectionHead}><h2 style={sectionTitle}>App download link</h2><button type="button" style={action}>Edit</button></div>
       <label style={labelStyle}>Existing App Link</label>
       <input style={inputStyle} type="url" value={settings.app_download_link || ''} onChange={e => setSettings(p => ({ ...p, app_download_link: e.target.value }))} placeholder="https://…" />
-      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-        <button style={action} disabled={busy} onClick={() => saveSetting('app_download_link', settings.app_download_link || '')}>Save app link</button>
-        <button style={danger} disabled={busy} onClick={() => deleteSetting('app_download_link')}>Delete app link</button>
-      </div>
+      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}><button style={danger} disabled={busy} onClick={() => deleteSetting('app_download_link')}>Delete app link</button></div>
     </section>
 
     <section style={card}>
-      <h2 style={{ color: '#172f68', fontWeight: 800, marginBottom: 12 }}>Contact details</h2>
+      <div style={sectionHead}><h2 style={sectionTitle}>Contact details</h2><button type="button" style={action}>Edit</button></div>
       {['contact_email', 'contact_phone', 'contact_address'].map(key => <div key={key}>
         <label style={labelStyle}>{key.replace('contact_', '').replace('_', ' ')}</label>
         <input style={inputStyle} value={settings[key] || ''} onChange={e => setSettings(p => ({ ...p, [key]: e.target.value }))} />
-        <button style={{ ...action, marginBottom: 14 }} disabled={busy} onClick={() => saveSetting(key, settings[key] || '')}>Save</button>
+
       </div>)}
     </section>
 
     <section style={card}>
-      <h2 style={{ color: '#172f68', fontWeight: 800, marginBottom: 12 }}>Info & Policy Pages</h2>
+      <div style={sectionHead}><h2 style={sectionTitle}>Info & Policy Pages</h2><button type="button" style={action}>Edit</button></div>
       <div style={{ display: 'grid', gap: 9 }}>
         {PAGE_EDITORS.map(page => <div key={page.key} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', padding: 10, border: '1px solid #e2e8f0', borderRadius: 10 }}>
           <div><strong>{page.label}</strong><div style={{ color: '#64748b', fontSize: 12 }}>{page.path}</div></div>
@@ -185,9 +195,8 @@ export default function AdminSettingsPage() {
       </div>
       {activeEditor && <div style={{ marginTop: 16, paddingTop: 14, borderTop: '1px solid #e2e8f0' }}>
         <h3 style={{ fontWeight: 800, color: '#172f68' }}>{PAGE_EDITORS.find(page => page.key === activeEditor)?.label} editor</h3>
-        <textarea style={{ ...inputStyle, minHeight: 240, resize: 'vertical' }} value={editorValue} onChange={e => setEditorValue(e.target.value)} />
+        <textarea style={{ ...inputStyle, minHeight: 240, resize: 'vertical' }} value={editorValue} onChange={e => { setEditorValue(e.target.value); setSettings(p => ({ ...p, [activeEditor]: e.target.value })) }} />
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-          <button style={action} disabled={busy} onClick={async () => { await saveSetting(activeEditor, editorValue); setSettings(p => ({ ...p, [activeEditor]: editorValue })) }}>Save page</button>
           <button style={danger} disabled={busy} onClick={async () => { await deleteSetting(activeEditor); setEditorValue(''); setActiveEditor('') }}>Permanently delete page content</button>
           <button style={{ ...action, background: '#64748b' }} onClick={() => setActiveEditor('')}>Close editor</button>
         </div>
@@ -195,7 +204,7 @@ export default function AdminSettingsPage() {
     </section>
 
     <section style={card}>
-      <h2 style={{ color: '#172f68', fontWeight: 800, marginBottom: 12 }}>Social media links</h2>
+      <div style={sectionHead}><h2 style={sectionTitle}>Social media links</h2><button type="button" style={action}>Edit</button></div>
       <form onSubmit={saveSocial}>
         <label style={labelStyle}>Platform name</label>
         <input style={inputStyle} required maxLength={60} value={socialForm.platformName} onChange={e => setSocialForm(p => ({ ...p, platformName: e.target.value }))} placeholder="Instagram, YouTube, LinkedIn…" />
