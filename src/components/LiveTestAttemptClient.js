@@ -33,6 +33,7 @@ export default function LiveTestAttemptClient() {
         if (!active) return
         setSession(payload)
         setQuestions(payload.questions || [])
+        setAnswers(payload.answers || {})
         offsetRef.current = Number(payload.serverNow) - Date.now()
         setRemaining(Math.max(0, (payload.endAt - (Date.now() + offsetRef.current)) / 1000))
         if (payload.submitted) {
@@ -55,7 +56,7 @@ export default function LiveTestAttemptClient() {
     try {
       const response = await fetch('/api/live-test/session', {
         method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ answers }),
+        body: JSON.stringify({ action: 'submit', answers }),
       })
       const payload = await response.json().catch(() => ({}))
       if (!response.ok || !payload.ok) throw new Error(payload.error || 'Submission failed.')
@@ -65,6 +66,23 @@ export default function LiveTestAttemptClient() {
       setError(e.message || 'Submission failed. Retry immediately.')
     } finally { setSubmitting(false) }
   }, [answers, submitting])
+
+  useEffect(() => {
+    if (!session || result || loading || !Object.keys(answers).length) return
+    const timer = setTimeout(async () => {
+      try {
+        const response = await fetch('/api/live-test/session', {
+          method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'save', answers }),
+        })
+        const payload = await response.json().catch(() => ({}))
+        if (!response.ok || !payload.ok) throw new Error(payload.error || 'Answer autosave failed.')
+      } catch (saveError) {
+        setError(saveError.message || 'Answer autosave failed. Check your connection.')
+      }
+    }, 350)
+    return () => clearTimeout(timer)
+  }, [answers, session, result, loading])
 
   useEffect(() => {
     if (!session || result) return
