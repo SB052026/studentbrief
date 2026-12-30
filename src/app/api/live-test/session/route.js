@@ -46,27 +46,31 @@ export async function GET() {
   const context = await getContext()
   if (context.error) return context.error
   const { admin, registration, test, startMs, endMs, now } = context
-  const [questionsResult, submissionResult] = await Promise.all([
+  const { error: attemptCreateError } = await admin.from('live_test_attempts').insert({ registration_id: registration.id, live_test_id: test.id })
+  if (attemptCreateError && attemptCreateError.code !== '23505') return fail('Live Test attempt could not be initialized.', 503)
+  const [questionsResult, submissionResult, attemptResult] = await Promise.all([
     admin.from('live_questions').select('id,question,option_a,option_b,option_c,option_d,question_image,option_a_image,option_b_image,option_c_image,option_d_image,translations')
       .eq('live_test_id', test.id).order('created_at', { ascending: true }),
     admin.from('live_test_submissions').select('id,total_questions,correct_count,wrong_count,skipped_count,submitted_at,duration_seconds')
       .eq('registration_id', registration.id).eq('live_test_id', test.id).maybeSingle(),
+    admin.from('live_test_attempts').select('answers').eq('registration_id', registration.id).eq('live_test_id', test.id).maybeSingle(),
   ])
-  if (questionsResult.error || submissionResult.error) return fail('Live Test could not be loaded.', 503)
+  if (questionsResult.error || submissionResult.error || attemptResult.error) return fail('Live Test could not be loaded.', 503)
   const questions = questionsResult.data || []
   if (!questions.length) return fail('This Live Test has no questions yet.', 409)
   return NextResponse.json({
     ok: true, test: { id: test.id, title: test.title, exam_name: test.exam_name, duration_minutes: test.duration_minutes, languages: test.languages || ['en'], instructions: test.instructions, instructions_locked: test.instructions_locked },
-    questions, startAt: startMs, endAt: endMs, serverNow: now, submitted: submissionResult.data || null,
+    questions, answers: attemptResult.data?.answers || {}, startAt: startMs, endAt: endMs, serverNow: now, submitted: submissionResult.data || null,
   }, { headers: { 'Cache-Control': 'no-store' } })
 }
 
 export async function POST(request) {
-  const context = await getContext(true)
-  if (context.error) return context.error
-  const { admin, registration, test, startMs, now } = context
   let body
   try { const raw = await request.text(); if (raw.length > 65536) return fail('Submission is too large.', 413); body = JSON.parse(raw) } catch { return fail('Invalid submission.', 400) }
+  const action = body?.action === 'save' ? 'save' : 'submit'
+  const context = await getContext(action === 'submit')
+  if (context.error) return context.error
+  const { admin, registration, test, startMs, now } = context
   const answers = body?.answers
   if (!answers || typeof answers !== 'object' || Array.isArray(answers) || Object.keys(answers).length > 500) return fail('Invalid answer data.', 400)
   const { data: questions, error: questionError } = await admin.from('live_questions').select('id,correct_option,explanation,translations')
@@ -74,6 +78,11 @@ export async function POST(request) {
   if (questionError || !questions?.length) return fail('Live Test answer key unavailable.', 503)
   const validIds = new Set(questions.map(q => q.id))
   if (Object.entries(answers).some(([id, value]) => !UUID.test(id) || !validIds.has(id) || !['A', 'B', 'C', 'D'].includes(value))) return fail('One or more submitted answers are invalid.', 400)
+  if (action === 'save') {
+    const { error: saveError } = await admin.from('live_test_attempts').upsert({ registration_id: registration.id, live_test_id: test.id, answers, updated_at: new Date(now).toISOString() }, { onConflict: 'registration_id,live_test_id' })
+    if (saveError) return fail('Answers could not be saved. Check your connection and retry.', 503)
+    return NextResponse.json({ ok: true, saved: true }, { headers: { 'Cache-Control': 'no-store' } })
+  }
   const existing = await admin.from('live_test_submissions').select('id').eq('registration_id', registration.id).eq('live_test_id', test.id).maybeSingle()
   if (existing.error) return fail('Submission status could not be checked.', 503)
   if (existing.data) return fail('This Live Test has already been submitted.', 409)
@@ -87,6 +96,7 @@ export async function POST(request) {
     correct_count: correct, wrong_count: wrong, skipped_count: skipped, duration_seconds: durationSeconds,
   })
   if (insertError) return fail(insertError.code === '23505' ? 'This Live Test has already been submitted.' : 'Result could not be saved.', insertError.code === '23505' ? 409 : 503)
+  await admin.from('live_test_attempts').update({ answers, updated_at: new Date(now).toISOString() }).eq('registration_id', registration.id).eq('live_test_id', test.id)
   const review = questions.map(q => ({ id: q.id, correct_option: q.correct_option, explanation: q.explanation, translations: q.translations || {} }))
   return NextResponse.json({ ok: true, result: { total_questions: questions.length, correct_count: correct, wrong_count: wrong, skipped_count: skipped, duration_seconds: durationSeconds }, review }, { headers: { 'Cache-Control': 'no-store' } })
 }
