@@ -10,15 +10,16 @@ export default function LiveTestPage() {
  const [name,setName]=useState('')
  const [mobile,setMobile]=useState('')
  const [age,setAge]=useState('')
- const [status,setStatus]=useState({loading:true,isOpen:false,startAt:null,serverNow:null,isScheduled:false,blocked:false})
+ const [status,setStatus]=useState({loading:true,isOpen:false,startAt:null,serverNow:null,isScheduled:false,blocked:false,adminBlocked:false})
  const [submitting,setSubmitting]=useState(false)
  const [error,setError]=useState('')
  useEffect(()=>{let active=true
   fetch('/api/live-test/register',{cache:'no-store'}).then(r=>r.json()).then(data=>{
    if(!active)return
-   if(data.blocked){setStatus({loading:false,isOpen:false,startAt:data.startAt,serverNow:data.serverNow,isScheduled:Boolean(data.isScheduled),blocked:true});return}
+   if(data.adminBlocked){setStatus({loading:false,isOpen:false,startAt:data.startAt,serverNow:data.serverNow,isScheduled:Boolean(data.isScheduled),blocked:false,adminBlocked:true});return}
+   if(data.blocked){setStatus({loading:false,isOpen:false,startAt:data.startAt,serverNow:data.serverNow,isScheduled:Boolean(data.isScheduled),blocked:true,adminBlocked:false});return}
    if(data.registered){router.replace('/live-test/instructions');return}
-   setStatus({loading:false,isOpen:Boolean(data.isOpen),startAt:data.startAt,serverNow:data.serverNow,isScheduled:Boolean(data.isScheduled),blocked:false})
+   setStatus({loading:false,isOpen:Boolean(data.isOpen),startAt:data.startAt,serverNow:data.serverNow,isScheduled:Boolean(data.isScheduled),blocked:false,adminBlocked:false})
   }).catch(()=>{if(active){setStatus({loading:false,isOpen:false,startAt:null});setError('Registration status load nahi hua. Page reload karein.')}})
   return()=>{active=false}
  },[router])
@@ -38,7 +39,8 @@ export default function LiveTestPage() {
    <h1 style={{color:'#172f68',fontSize:'1.5rem',fontWeight:900,marginBottom:8}}>Live Test Registration</h1>
    <p style={{color:'#64748b',fontSize:13,marginBottom:18}}>Live Test join karne ke liye pehle registration karein.</p>
    {status.isScheduled&&status.startAt&&<LiveTestCountdown startAt={status.startAt} serverNow={status.serverNow}/>}
-   {status.loading?<p role="status">Checking registration...</p>:status.blocked?
+   {status.loading?<p role="status">Checking registration...</p>:status.adminBlocked?
+    <div role="alert" style={{background:'#fef2f2',border:'1px solid #fecaca',color:'#991b1b',borderRadius:10,padding:14}}><strong>Admin Registration Not Allowed</strong><p style={{marginTop:6,fontSize:13}}>Admin accounts cannot register for or enter the Live Test. Use a separate student account.</p></div>:status.blocked?
     <div role="alert" style={{background:'#fef2f2',border:'1px solid #fecaca',color:'#991b1b',borderRadius:10,padding:14}}><strong>Registration Blocked</strong><p style={{marginTop:6,fontSize:13}}>This registration has been blocked. Please contact the administrator.</p></div>:!status.isOpen?
     <div role="status" style={{background:'#fff7ed',border:'1px solid #fed7aa',color:'#9a3412',borderRadius:10,padding:14}}><strong>Registration Closed</strong><p style={{marginTop:6,fontSize:13}}>Registration test start hone se pehle hi band ho jata hai.</p></div>:
     <form onSubmit={submit} style={{display:'grid',gap:14}}>
