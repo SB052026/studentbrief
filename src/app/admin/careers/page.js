@@ -134,7 +134,7 @@ export default function AdminCareersPage(){
              <option>Pending</option><option>Shortlisted</option><option>Rejected</option>
             </select>
             {app.resume_path ? <button style={secondary} disabled={busy} onClick={()=>applicantAction('resume',app.id)}>View PDF</button> : null}
-            <button style={danger} disabled={busy} onClick={()=>{if(window.confirm('Permanently delete this applicant and their uploaded resume?'))applicantAction('delete-applicant',app.id)}}>Delete Applicant</button>
+            {expired(item)&&<button style={danger} disabled={busy} onClick={()=>{if(window.confirm('Permanently delete this applicant and their uploaded resume? This cannot be undone.'))applicantAction('delete-applicant',app.id)}}>Delete Applicant</button>}
            </div>
           </div>
          ))
