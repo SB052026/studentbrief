@@ -17,9 +17,9 @@ export async function POST(request) {
   if (String(form.get('website') || '').trim()) return reply({ ok: true })
   const careerId = String(form.get('career_id') || ''), name = String(form.get('name') || '').trim()
   const mobile = String(form.get('mobile') || '').replace(/[\s()-]/g, ''), email = String(form.get('email') || '').trim().toLowerCase()
-  const skills = String(form.get('skills') || '').trim(), city = String(form.get('city') || '').trim(), experience = String(form.get('experience') || '').trim()
+  const skills = String(form.get('skills') || '').trim(), city = String(form.get('city') || '').trim(), experience = String(form.get('experience') || '').trim(), gender = String(form.get('gender') || '')
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(careerId)) return reply({ ok: false, error: 'Invalid vacancy.' }, 400)
-  if (name.length < 2 || name.length > 100 || !/^\+?[0-9]{10,15}$/.test(mobile) || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254 || !city || city.length > 120 || skills.length > 2000 || experience.length > 200) return reply({ ok: false, error: 'Please check the application details.' }, 400)
+  if (name.length < 2 || name.length > 100 || !/^\+?[0-9]{10,15}$/.test(mobile) || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254 || !['Male','Female','Other'].includes(gender) || !city || city.length > 120 || skills.length > 2000 || experience.length > 200) return reply({ ok: false, error: 'Please check the application details.' }, 400)
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL, key = process.env.SUPABASE_SERVICE_ROLE_KEY
   if (!url || !key) return reply({ ok: false, error: 'Application service unavailable.' }, 503)
   const db = createSupabaseClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } })
@@ -35,7 +35,7 @@ export async function POST(request) {
     const { error } = await db.storage.from('career-resumes').upload(resumePath, bytes, { contentType: 'application/pdf', upsert: false })
     if (error) return reply({ ok: false, error: 'Resume upload failed.' }, 500)
   }
-  const { error } = await db.from('career_applications').insert({ career_id: careerId, applicant_name: name, mobile, email, skills, city, experience, resume_path: resumePath })
+  const { error } = await db.from('career_applications').insert({ career_id: careerId, applicant_name: name, mobile, email, gender, skills, city, experience, resume_path: resumePath })
   if (error) {
     if (resumePath) await db.storage.from('career-resumes').remove([resumePath])
     return reply({ ok: false, error: 'Application could not be submitted.' }, 500)

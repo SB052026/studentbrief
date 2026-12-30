@@ -87,13 +87,13 @@ export async function POST(request) {
     const { data: current, error: readError } = await db.from('career_settings').select('*').eq('id', true).maybeSingle()
     if (readError) return reply({ ok: false, error: 'Company settings could not be loaded.' }, 500)
     const existing = current || { company_info: '', company_info_visible: true, work_options: [], eligibility_options: [], education_options: [] }
-    const mergeOptions = (defaults, incoming, previous) => [...new Set([...defaults, ...cleanList(Array.isArray(incoming) ? incoming : previous, 60)])].slice(0, 60)
+    const mergeOptions = (defaults, incoming, previous, excluded = []) => [...new Set([...defaults, ...cleanList(Array.isArray(incoming) ? incoming : previous, 60).filter(value => !excluded.includes(value))])].slice(0, 60)
     const patch = {
       company_info: cleanText(body.company_info ?? existing.company_info, 4000),
       company_info_locked: false,
       company_info_visible: body.company_info_visible === undefined ? existing.company_info_visible !== false : body.company_info_visible === true,
       work_options: mergeOptions(['Content writing','Research','Social media management','Teaching','Sales','Customer support'], body.work_options, existing.work_options),
-      eligibility_options: mergeOptions(['Age','Men','Women','Age 18+'], body.eligibility_options, existing.eligibility_options),
+      eligibility_options: mergeOptions(['Male & Female Both','Male Only','Female Only','18+'], body.eligibility_options, existing.eligibility_options, ['Age']),
       education_options: mergeOptions(['8th Pass','10th Pass','12th Pass','Graduation','Diploma'], body.education_options, existing.education_options),
       updated_at: new Date().toISOString(),
     }

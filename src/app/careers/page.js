@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react'
 import Navbar from '@/components/layout/Navbar'
 import Footer from '@/components/layout/Footer'
-const card={background:'#fff',border:'1px solid #e2e8f0',borderRadius:15,padding:18,boxShadow:'0 3px 14px rgba(15,23,42,.05)'}
+const card={background:'#fff',border:'1px solid #dbe3ee',borderRadius:14,padding:20,boxShadow:'0 4px 16px rgba(15,23,42,.06)'}
 const input={width:'100%',boxSizing:'border-box',border:'1px solid #cbd5e1',borderRadius:9,padding:'11px 12px',fontSize:14,color:'#0f172a',background:'#fff',marginBottom:12}
 function ApplicationForm({career,onDone}) {
  const [busy,setBusy]=useState(false),[error,setError]=useState(''),[done,setDone]=useState(false)
@@ -17,6 +17,7 @@ function ApplicationForm({career,onDone}) {
    <input name="name" required minLength="2" maxLength="100" style={input} placeholder="Applicant Name"/>
    <input name="mobile" required inputMode="tel" pattern="\+?[0-9 ()-]{10,20}" style={input} placeholder="Mobile Number"/>
    <input name="email" required type="email" maxLength="254" style={input} placeholder="Email ID"/>
+   <select name="gender" required defaultValue="" style={input} aria-label="Gender"><option value="" disabled>Select Gender *</option><option value="Male">Male</option><option value="Female">Female</option><option value="Other">Other</option></select>
    <input name="city" required maxLength="120" style={input} placeholder="City"/>
    <input name="experience" maxLength="200" style={input} placeholder="Experience (e.g. Fresher / 2 years)"/>
    <input name="resume" type="file" accept=".pdf,application/pdf" style={input}/>
