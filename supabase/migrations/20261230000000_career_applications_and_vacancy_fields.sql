@@ -19,7 +19,7 @@ create table if not exists public.career_applications (
   id uuid primary key default gen_random_uuid(),
   career_id uuid not null references public.careers(id) on delete cascade,
   applicant_name text not null check (char_length(btrim(applicant_name)) between 2 and 100),
-  mobile text not null check (mobile ~ '^\\+?[0-9]{10,15}$'),
+  mobile text not null check (mobile ~ '^[+]?[0-9]{10,15}$'),
   email text not null check (char_length(email) <= 254),
   skills text not null default '' check (char_length(skills) <= 2000),
   city text not null check (char_length(city) between 1 and 120),
