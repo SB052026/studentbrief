@@ -187,12 +187,21 @@ export default function AdminSettingsPage() {
     </section>
 
     <section style={card}>
-      <div style={sectionHead}><h2 style={sectionTitle}>Info & Policy Pages</h2><button type="button" style={action} onClick={() => { setActiveEditor('privacy_policy'); setEditorValue(settings.privacy_policy || '') }}>Edit</button></div>
+      <h2 style={{ ...sectionTitle, marginBottom: 12 }}>Info & Policy Pages</h2>
       <div style={{ display: 'grid', gap: 9 }}>
-        {PAGE_EDITORS.map(page => <div key={page.key} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', padding: 10, border: '1px solid #e2e8f0', borderRadius: 10 }}>
-          <div><strong>{page.label}</strong><div style={{ color: '#64748b', fontSize: 12 }}>{page.path}</div></div>
-          <button style={action} onClick={() => { setActiveEditor(page.key); setEditorValue(settings[page.key] || '') }}>Edit {page.label}</button>
-        </div>)}
+        {PAGE_EDITORS.map(page => <button
+          key={page.key}
+          type="button"
+          aria-label={`Open ${page.label} editor`}
+          aria-pressed={activeEditor === page.key}
+          onClick={() => { setActiveEditor(page.key); setEditorValue(settings[page.key] || '') }}
+          onMouseEnter={event => { event.currentTarget.style.background = '#f8fafc'; event.currentTarget.style.borderColor = '#94a3b8'; event.currentTarget.style.boxShadow = '0 3px 10px rgba(15,23,42,.08)' }}
+          onMouseLeave={event => { event.currentTarget.style.background = activeEditor === page.key ? '#eff6ff' : 'white'; event.currentTarget.style.borderColor = activeEditor === page.key ? '#93c5fd' : '#e2e8f0'; event.currentTarget.style.boxShadow = 'none' }}
+          style={{ display: 'block', width: '100%', textAlign: 'left', cursor: 'pointer', transition: 'background .15s ease, border-color .15s ease, box-shadow .15s ease', background: activeEditor === page.key ? '#eff6ff' : 'white', color: '#172f68', padding: 12, border: `1px solid ${activeEditor === page.key ? '#93c5fd' : '#e2e8f0'}`, borderRadius: 10, font: 'inherit' }}
+        >
+          <strong>{page.label}</strong>
+          <span style={{ display: 'block', color: '#64748b', fontSize: 12, marginTop: 3 }}>{page.path}</span>
+        </button>)}
       </div>
       {activeEditor && <div style={{ marginTop: 16, paddingTop: 14, borderTop: '1px solid #e2e8f0' }}>
         <h3 style={{ fontWeight: 800, color: '#172f68' }}>{PAGE_EDITORS.find(page => page.key === activeEditor)?.label} editor</h3>
