@@ -23,7 +23,7 @@ export default async function AdmitCardExplorerPage() {
   const supabase = await createClient()
   const items = await fetchLatestUpdates(supabase, {
     updateType: 'admit_card',
-    select: 'id, title, published_date, last_date, exam_date, download_last_date, result_date, objection_last_date, update_type, job_categories(name)',
+    select: 'id, title, published_date, last_date, exam_date, update_type, job_categories(name)',
   })
 
   return (
@@ -35,7 +35,7 @@ export default async function AdmitCardExplorerPage() {
           items={items}
           getHref={(item) => "/jobs-explorer/" + item.id}
           getMeta={(item) => item.job_categories?.name || 'Admit Card'}
-          getDates={(item) => ({ startDate: formatDate(item.published_date), lastDate: formatDate(item.download_last_date) })}
+          getDates={(item) => ({ startDate: formatDate(item.published_date), lastDate: formatDate(item.last_date) })}
           emptyLabel="No updates found"
         />
       </main>
