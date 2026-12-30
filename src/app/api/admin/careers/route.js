@@ -30,7 +30,7 @@ export async function GET(request) {
   const careerId = new URL(request.url).searchParams.get('careerId')
   if (careerId) {
     if (!UUID.test(careerId)) return reply({ ok: false, error: 'Invalid vacancy.' }, 400)
-    const { data, error } = await db.from('career_applications').select('id,career_id,applicant_name,mobile,email,skills,city,experience,status,created_at,resume_path').eq('career_id', careerId).order('created_at', { ascending: false }).limit(500)
+    const { data, error } = await db.from('career_applications').select('id,career_id,applicant_name,mobile,email,gender,skills,city,experience,status,created_at,resume_path').eq('career_id', careerId).order('created_at', { ascending: false }).limit(500)
     if (error) return reply({ ok: false, error: 'Applicants could not be loaded.' }, 500)
     return reply({ ok: true, applicants: data || [] })
   }
@@ -93,7 +93,7 @@ export async function POST(request) {
       company_info_locked: false,
       company_info_visible: body.company_info_visible === undefined ? existing.company_info_visible !== false : body.company_info_visible === true,
       work_options: mergeOptions(['Content writing','Research','Social media management','Teaching','Sales','Customer support'], body.work_options, existing.work_options),
-      eligibility_options: mergeOptions(['Male & Female Both','Male Only','Female Only','18+'], body.eligibility_options, existing.eligibility_options, ['Age']),
+      eligibility_options: mergeOptions(['Male & Female Both','Male Only','Female Only','18+'], body.eligibility_options, existing.eligibility_options, ['Age','Men','Women','Age 18+']),
       education_options: mergeOptions(['8th Pass','10th Pass','12th Pass','Graduation','Diploma'], body.education_options, existing.education_options),
       updated_at: new Date().toISOString(),
     }

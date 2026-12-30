@@ -126,7 +126,7 @@ export default function AdminCareersPage(){
             <strong style={{fontSize:13,color:'#172f68'}}>{app.applicant_name}</strong>
             <span style={{fontSize:11,color:'#64748b'}}>{new Date(app.created_at).toLocaleString('en-IN')}</span>
            </div>
-           <p style={{fontSize:12,color:'#334155',margin:'6px 0',overflowWrap:'anywhere'}}>{app.mobile} · {app.email} · {app.city}</p>
+           <p style={{fontSize:12,color:'#334155',margin:'6px 0',overflowWrap:'anywhere'}}>{app.mobile} · {app.email} · {app.city} · {app.gender||'Other'}</p>
            <p style={{fontSize:12,color:'#475569',margin:'4px 0'}}>Skills: {app.skills||'—'} · Experience: {app.experience||'—'}</p>
            <div style={{display:'flex',gap:8,flexWrap:'wrap',alignItems:'center',marginTop:8}}>
             <select style={{...field,width:'auto',margin:0}} value={app.status} onChange={e=>applicantAction('status',app.id,{status:e.target.value})}>

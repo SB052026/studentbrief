@@ -20,6 +20,6 @@ set eligibility_options =
   || coalesce((
     select jsonb_agg(value)
     from jsonb_array_elements_text(coalesce(eligibility_options, '[]'::jsonb)) as options(value)
-    where value not in ('Age', 'Male & Female Both', 'Male Only', 'Female Only', '18+')
+    where value not in ('Age', 'Men', 'Women', 'Age 18+', 'Male & Female Both', 'Male Only', 'Female Only', '18+')
   ), '[]'::jsonb)
 where id = true;
