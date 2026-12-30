@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
+import { createClient } from '@/lib/supabase/client'
 
 const questionBank = {
   en: [
@@ -59,10 +60,11 @@ export default function PracticeDemoClient({ initialLanguage = 'en', endAt }) {
           setSiteSettings(previous => ({ ...previous, ...JSON.parse(cached) }))
           return
         }
-        const response = await fetch('/api/site-settings', { cache: 'no-store' })
-        if (!response.ok) return
-        const settings = await response.json()
-        if (settings && typeof settings === 'object') setSiteSettings(previous => ({ ...previous, ...settings }))
+        const supabase = createClient()
+        const { data } = await supabase.from('site_settings').select('*')
+        const settings = {}
+        data?.forEach(item => { settings[item.key] = item.value })
+        setSiteSettings(previous => ({ ...previous, ...settings }))
       } catch {}
     }
     fetchSettings()
