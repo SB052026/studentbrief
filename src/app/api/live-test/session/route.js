@@ -10,7 +10,7 @@ const ADMISSION_COOKIE = 'sb_live_test_admission'
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 const fail = (error, status = 400) => NextResponse.json({ ok: false, error }, { status, headers: { 'Cache-Control': 'no-store' } })
 
-async function getContext(allowSubmitGrace = false) {
+async function getContext(allowSubmitGrace = false, allowResultReadAfterEnd = false) {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY
   if (!url || !key) return { error: fail('Live Test service unavailable.', 503) }
@@ -32,7 +32,7 @@ async function getContext(allowSubmitGrace = false) {
   const duration = Number(schedule.duration_minutes)
   const endMs = startMs + duration * 60000
   if (!Number.isFinite(startMs) || !Number.isInteger(duration) || duration < 1 || now < startMs) return { error: fail('The Live Test has not started yet.', 409) }
-  if (now >= endMs + (allowSubmitGrace ? 15000 : 0)) return { error: fail('The Live Test time window has ended.', 410) }
+  if (now >= endMs + (allowSubmitGrace ? 15000 : 0) && !allowResultReadAfterEnd) return { error: fail('The Live Test time window has ended.', 410) }
   const { data: registration, error: registrationError } = await admin.from('live_test_registrations')
     .select('id,name,is_blocked').eq('device_token_hash', registrationHash).eq('test_start_at', schedule.start_at).maybeSingle()
   if (registrationError || !registration || registration.is_blocked) return { error: fail('Your Live Test registration is invalid or blocked.', 403) }
@@ -43,7 +43,7 @@ async function getContext(allowSubmitGrace = false) {
 }
 
 export async function GET() {
-  const context = await getContext()
+  const context = await getContext(false, true)
   if (context.error) return context.error
   const { admin, registration, test, startMs, endMs, now } = context
   const { error: attemptCreateError } = await admin.from('live_test_attempts').insert({ registration_id: registration.id, live_test_id: test.id })
@@ -57,6 +57,7 @@ export async function GET() {
   ])
   if (questionsResult.error || submissionResult.error || attemptResult.error) return fail('Live Test could not be loaded.', 503)
   const questions = questionsResult.data || []
+  if (now >= endMs && !submissionResult.data) return fail('The Live Test time window has ended and no submission was recorded.', 410)
   if (!questions.length) return fail('This Live Test has no questions yet.', 409)
   return NextResponse.json({
     ok: true, test: { id: test.id, title: test.title, exam_name: test.exam_name, duration_minutes: test.duration_minutes, languages: test.languages || ['en'], instructions: test.instructions, instructions_locked: test.instructions_locked },
