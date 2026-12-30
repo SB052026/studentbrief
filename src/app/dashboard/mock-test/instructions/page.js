@@ -28,7 +28,7 @@ function InstructionsContent() {
     async function fetchData() {
       const supabase = createClient()
       const [{ data: testData }, { data: instrData }] = await Promise.all([
-        supabase.from('mock_tests').select('*').eq('id', testId).single(),
+        supabase.from('mock_tests').select('*').eq('id', testId).eq('is_published', true).single(),
         supabase.from('site_settings').select('value').eq('key', 'mock_instructions').single(),
       ])
       setTest(testData)
