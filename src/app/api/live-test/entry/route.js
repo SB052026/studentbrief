@@ -3,12 +3,15 @@ import { cookies } from 'next/headers'
 import { NextResponse } from 'next/server'
 import { createClient as createSupabaseClient } from '@supabase/supabase-js'
 import { createClient } from '@/lib/supabase/server'
+import { isAdminIdentity } from '@/lib/auth/admin'
 
 export const runtime='nodejs'
 export const dynamic='force-dynamic'
 const COOKIE_NAME='sb_live_test_admission'
 export async function POST(){
  const supabase=await createClient()
+ const {data:{user},error:authError}=await supabase.auth.getUser()
+ if(!authError&&isAdminIdentity(user))return NextResponse.json({ok:false,error:'Admin accounts cannot enter the Live Test waiting room.'},{status:403})
  const {data:schedule,error}=await supabase.from('live_test_schedule').select('id,start_at,duration_minutes,is_enabled').eq('id',1).maybeSingle()
  if(error||!schedule||!schedule.is_enabled)return NextResponse.json({ok:false,error:'Live Test is not scheduled yet.'},{status:503})
  const startAt=new Date(schedule.start_at).getTime(),durationMinutes=Number(schedule.duration_minutes),endAt=startAt+durationMinutes*60000,now=Date.now()
