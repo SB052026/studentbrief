@@ -31,5 +31,5 @@ create table if not exists public.career_applications (
 create index if not exists career_applications_career_created_idx on public.career_applications (career_id, created_at desc);
 alter table public.career_applications enable row level security;
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
-values ('career-resumes', 'career-resumes', false, 5242880, array['application/pdf'])
-on conflict (id) do update set public = false, file_size_limit = 5242880, allowed_mime_types = array['application/pdf'];
+values ('career-resumes', 'career-resumes', false, 4194304, array['application/pdf'])
+on conflict (id) do update set public = false, file_size_limit = 4194304, allowed_mime_types = array['application/pdf'];
