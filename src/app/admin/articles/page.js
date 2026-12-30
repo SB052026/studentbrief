@@ -60,15 +60,16 @@ export default function AdminArticlesPage() {
       })
       const result = await response.json().catch(() => ({}))
       if (!response.ok || !result.ok || !result.article) throw new Error(result.error || 'Article could not be saved.')
+      const wasEditing = Boolean(editId)
       const saved = result.article
       setArticles(current => {
-        const next = editId
+        const next = wasEditing
           ? current.map(item => item.id === saved.id ? saved : item)
-          : [...current, saved]
+          : [...current.filter(item => item.id !== saved.id), saved]
         return next.sort((a, b) => (a.order_no ?? 0) - (b.order_no ?? 0))
       })
       resetForm()
-      setMessage(editId ? 'Article updated.' : 'Article saved.')
+      setMessage(wasEditing ? 'Article updated.' : 'Article saved.')
     } catch (error) {
       setMessage(error.message || 'Article could not be saved.')
     } finally {
