@@ -10,16 +10,16 @@ export default function LiveTestPage() {
  const [name,setName]=useState('')
  const [mobile,setMobile]=useState('')
  const [age,setAge]=useState('')
- const [status,setStatus]=useState({loading:true,isOpen:false,startAt:null,serverNow:null,isScheduled:false,blocked:false,adminBlocked:false})
+ const [status,setStatus]=useState({loading:true,isOpen:false,startAt:null,serverNow:null,isScheduled:false,blocked:false,adminBlocked:false,test:null})
  const [submitting,setSubmitting]=useState(false)
  const [error,setError]=useState('')
  useEffect(()=>{let active=true
   fetch('/api/live-test/register',{cache:'no-store'}).then(r=>r.json()).then(data=>{
    if(!active)return
-   if(data.adminBlocked){setStatus({loading:false,isOpen:false,startAt:data.startAt,serverNow:data.serverNow,isScheduled:Boolean(data.isScheduled),blocked:false,adminBlocked:true});return}
-   if(data.blocked){setStatus({loading:false,isOpen:false,startAt:data.startAt,serverNow:data.serverNow,isScheduled:Boolean(data.isScheduled),blocked:true,adminBlocked:false});return}
+   if(data.adminBlocked){setStatus({loading:false,isOpen:false,startAt:data.startAt,serverNow:data.serverNow,isScheduled:Boolean(data.isScheduled),blocked:false,adminBlocked:true,test:data.test});return}
+   if(data.blocked){setStatus({loading:false,isOpen:false,startAt:data.startAt,serverNow:data.serverNow,isScheduled:Boolean(data.isScheduled),blocked:true,adminBlocked:false,test:data.test});return}
    if(data.registered){router.replace('/live-test/instructions');return}
-   setStatus({loading:false,isOpen:Boolean(data.isOpen),startAt:data.startAt,serverNow:data.serverNow,isScheduled:Boolean(data.isScheduled),blocked:false,adminBlocked:false})
+   setStatus({loading:false,isOpen:Boolean(data.isOpen),startAt:data.startAt,serverNow:data.serverNow,isScheduled:Boolean(data.isScheduled),blocked:false,adminBlocked:false,test:data.test})
   }).catch(()=>{if(active){setStatus({loading:false,isOpen:false,startAt:null});setError('Registration status load nahi hua. Page reload karein.')}})
   return()=>{active=false}
  },[router])
@@ -37,7 +37,7 @@ export default function LiveTestPage() {
  return <div className="page-wrapper"><Navbar/><main style={{flex:1,maxWidth:560,width:'100%',margin:'0 auto',padding:'32px 16px'}}>
   <section style={{background:'#fff',border:'1px solid #dbe3ef',borderRadius:14,padding:22}}>
    <h1 style={{color:'#172f68',fontSize:'1.5rem',fontWeight:900,marginBottom:8}}>Live Test Registration</h1>
-   <p style={{color:'#64748b',fontSize:13,marginBottom:18}}>Live Test join karne ke liye pehle registration karein.</p>
+   <p style={{color:'#64748b',fontSize:13,marginBottom:18}}>Live Test join karne ke liye pehle registration karein.</p>{status.test&&<div style={{background:'#f8fafc',border:'1px solid #e2e8f0',borderRadius:10,padding:12,marginBottom:14}}><strong style={{color:'#172f68'}}>{status.test.title}</strong>{status.test.exam_name&&<p style={{fontSize:12,color:'#64748b',marginTop:3}}>{status.test.exam_name}</p>}<p style={{fontSize:12,color:'#64748b',marginTop:3}}>{status.test.total_questions} questions · {status.durationMinutes||'—'} minutes · {(status.test.languages||['en']).join(' + ')}</p></div>}
    {status.isScheduled&&status.startAt&&<LiveTestCountdown startAt={status.startAt} serverNow={status.serverNow}/>}
    {status.loading?<p role="status">Checking registration...</p>:status.adminBlocked?
     <div role="alert" style={{background:'#fef2f2',border:'1px solid #fecaca',color:'#991b1b',borderRadius:10,padding:14}}><strong>Admin Registration Not Allowed</strong><p style={{marginTop:6,fontSize:13}}>Admin accounts cannot register for or enter the Live Test. Use a separate student account.</p></div>:status.blocked?
