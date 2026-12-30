@@ -76,7 +76,7 @@ export default function MockTestExamPage({ params, searchParams }) {
       try {
         const supabase = createClient()
         loadStage = 'mock test lookup'
-        let testQuery = supabase.from('mock_tests').select('*').eq('id', testId)
+        let testQuery = supabase.from('mock_tests').select('*').eq('id', testId).eq('is_published', true)
         if (examSlug) testQuery = testQuery.eq('exam_slug', examSlug)
         const { data: testInfo, error: testError } = await testQuery.single()
         if (!active) return
