@@ -268,7 +268,7 @@ function buildDashboard(events, feedback, attempts, userActivity, filters) {
     status: null, started_at: row.created_at, created_at: row.created_at,
   })) : []
   const mockRows = [...mockAttemptRows, ...mockActivityStarts]
-  const pypRows = canShowPyp && canShowTests ? events.filter(row => row.service === 'PYQ' && (row.action === 'Start' || row.action === 'Complete') && matchesFilters(row, filters)) : []
+  const pypRows = canShowPyp && canShowTests ? events.filter(row => row.id.startsWith('event-') && row.service === 'PYQ' && (row.action === 'Start' || row.action === 'Complete') && matchesFilters(row, filters)) : []
   const pypActivityStarts = canShowPyp && canShowTests ? userActivity.filter(row => {
     if (row.test_type !== 'pyp') return false
     return (filters.location === 'All Locations' || normalizeLocation(row.location_name) === filters.location)
