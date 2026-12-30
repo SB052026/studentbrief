@@ -5,6 +5,7 @@ import { createClient } from '@/lib/supabase/server'
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
 
+const ADMIN_EMAIL = 'v07kum@gmail.com'
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 
 function json(data, status = 200) {
@@ -29,8 +30,7 @@ export async function POST(request) {
 
   const sessionClient = await createClient()
   const { data: { user }, error: authError } = await sessionClient.auth.getUser()
-  const adminEmail = process.env.ADMIN_EMAIL?.trim().toLowerCase()
-  if (authError || !user?.email || !adminEmail || user.email.toLowerCase() !== adminEmail) {
+  if (authError || !user || user.email?.toLowerCase() !== ADMIN_EMAIL || !user.email_confirmed_at) {
     return json({ ok: false, error: 'Admin access required.' }, 403)
   }
 
