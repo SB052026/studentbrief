@@ -69,9 +69,18 @@ export async function POST(request) {
   }
   if (body.action === 'delete') {
     if (!UUID.test(body.id || '')) return reply({ ok: false, error: 'Invalid vacancy.' }, 400)
+    const { data: existing, error: lookupError } = await db.from('careers').select('id').eq('id', body.id).maybeSingle()
+    if (lookupError) return reply({ ok: false, error: 'Vacancy could not be verified.' }, 500)
+    if (!existing) return reply({ ok: false, error: 'Vacancy not found.' }, 404)
+    const { data: rows, error: applicantsError } = await db.from('career_applications').select('resume_path').eq('career_id', body.id)
+    if (applicantsError) return reply({ ok: false, error: 'Associated applications could not be verified.' }, 500)
+    const paths = (rows || []).map(row => row.resume_path).filter(Boolean)
+    for (let i = 0; i < paths.length; i += 100) {
+      const { error: storageError } = await db.storage.from(BUCKET).remove(paths.slice(i, i + 100))
+      if (storageError) return reply({ ok: false, error: 'Associated resumes could not be deleted; vacancy was retained.' }, 500)
+    }
     const { data, error } = await db.from('careers').delete().eq('id', body.id).select('id').maybeSingle()
-    if (error) return reply({ ok: false, error: 'Vacancy could not be deleted.' }, 500)
-    if (!data) return reply({ ok: false, error: 'Vacancy not found.' }, 404)
+    if (error || !data) return reply({ ok: false, error: 'Vacancy could not be deleted.' }, 500)
     return reply({ ok: true })
   }
   if (body.action === 'settings') {
