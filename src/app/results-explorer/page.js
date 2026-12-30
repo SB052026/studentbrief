@@ -23,7 +23,7 @@ export default async function ResultsExplorerPage() {
   const supabase = await createClient()
   const items = await fetchLatestUpdates(supabase, {
     updateType: 'result',
-    select: 'id, title, published_date, last_date, exam_date, download_last_date, result_date, objection_last_date, update_type, job_categories(name)',
+    select: 'id, title, published_date, last_date, exam_date, update_type, job_categories(name)',
   })
 
   return (
@@ -35,7 +35,7 @@ export default async function ResultsExplorerPage() {
           items={items}
           getHref={(item) => "/jobs-explorer/" + item.id}
           getMeta={(item) => item.job_categories?.name || 'Result'}
-          getDates={(item) => ({ startDate: formatDate(item.exam_date), lastDate: formatDate(item.result_date) })}
+          getDates={(item) => ({ startDate: formatDate(item.exam_date), lastDate: formatDate(item.last_date) })}
           emptyLabel="No updates found"
         />
       </main>
