@@ -9,6 +9,7 @@ export default function MockTestExamPage({ params, searchParams }) {
   const [testId, setTestId] = useState(null)
   const [examSlug, setExamSlug] = useState(null)
   const [test, setTest] = useState(null)
+  const [language, setLanguage] = useState('en')
   const [questions, setQuestions] = useState([])
   const [currentIndex, setCurrentIndex] = useState(0)
   const [answers, setAnswers] = useState({})
@@ -146,6 +147,7 @@ export default function MockTestExamPage({ params, searchParams }) {
         }))
         setTestData(td)
         setTest(testInfo)
+        setLanguage(testInfo.languages?.includes('en') ? 'en' : 'hi')
         setTimeLeft(testInfo.duration_minutes * 60)
         startedAtRef.current = Date.now()
         questionStartedAtRef.current = Date.now()
@@ -338,11 +340,13 @@ export default function MockTestExamPage({ params, searchParams }) {
     const cutOffValue = testData?.cut_off?.[selectedCategory]
     function getAnswerText(q, key) {
       if (!key) return 'Not Answered'
-      const map = { A: q.option_a, B: q.option_b, C: q.option_c, D: q.option_d }
+      const translated = q.translations?.[language] || {}
+      const map = { A: translated.option_a || q.option_a, B: translated.option_b || q.option_b, C: translated.option_c || q.option_c, D: translated.option_d || q.option_d }
       return map[key] || key
     }
     function getCorrectText(q) {
-      const map = { A: q.option_a, B: q.option_b, C: q.option_c, D: q.option_d }
+      const translated = q.translations?.[language] || {}
+      const map = { A: translated.option_a || q.option_a, B: translated.option_b || q.option_b, C: translated.option_c || q.option_c, D: translated.option_d || q.option_d }
       return map[q.correct_option] || q.correct_option || 'Unavailable'
     }
     const metrics = [
@@ -382,7 +386,7 @@ export default function MockTestExamPage({ params, searchParams }) {
               
               return <article key={q.id} style={{ background: 'white', borderRadius: '12px', padding: '1rem', boxShadow: '0 2px 10px rgba(15,23,42,.05)' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '1rem' }}>
-                  <p style={{ fontSize: '0.88rem', fontWeight: 800, color: '#1e293b', margin: 0, flex: 1 }}>{i + 1}. {q.question}</p>
+                  <p style={{ fontSize: '0.88rem', fontWeight: 800, color: '#1e293b', margin: 0, flex: 1 }}>{i + 1}. {q.translations?.[language]?.question || q.question}</p>
                   <span style={{ flexShrink: 0, fontSize: '0.68rem', fontWeight: 800, color: '#64748b', whiteSpace: 'nowrap' }}>Time Taken: {questionTimes[q.id] || 0}s</span>
                 </div>
                 {q.question_image && <img src={q.question_image} alt="Question" style={{ maxWidth: '100%', maxHeight: '140px', objectFit: 'contain', marginTop: '0.6rem' }} />}
@@ -391,7 +395,7 @@ export default function MockTestExamPage({ params, searchParams }) {
                   <div style={{ color: '#15803d', fontWeight: 700 }}>Correct Answer: {getCorrectText(q)}</div>
                 </div>
                 
-                {q.explanation && <details style={{ marginTop: '0.6rem', borderTop: '1px solid #e2e8f0', paddingTop: '0.55rem' }}><summary style={{ cursor: 'pointer', fontSize: '0.75rem', color: '#475569', fontWeight: 700 }}>Explanation</summary><p style={{ fontSize: '0.76rem', lineHeight: 1.55, color: '#475569', marginTop: '0.45rem' }}>{q.explanation}</p></details>}
+                {(q.translations?.[language]?.explanation || q.explanation) && <details style={{ marginTop: '0.6rem', borderTop: '1px solid #e2e8f0', paddingTop: '0.55rem' }}><summary style={{ cursor: 'pointer', fontSize: '0.75rem', color: '#475569', fontWeight: 700 }}>Explanation</summary><p style={{ fontSize: '0.76rem', lineHeight: 1.55, color: '#475569', marginTop: '0.45rem' }}>{q.translations?.[language]?.explanation || q.explanation}</p></details>}
               </article>
             })}
           </div>
@@ -402,6 +406,8 @@ export default function MockTestExamPage({ params, searchParams }) {
   }
 
   const currentQuestion = questions[currentIndex]
+  const currentTranslation = currentQuestion?.translations?.[language] || {}
+  const localizedOptions = currentQuestion?.options?.map(option => ({ ...option, value: currentTranslation['option_' + option.key.toLowerCase()] || option.value })) || []
 
   return (
     <div className="sb-assessment-shell sb-assessment-active sb-mock-assessment" style={{ fontFamily: 'Poppins, sans-serif', background: '#F8F5FB', minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
@@ -425,6 +431,7 @@ export default function MockTestExamPage({ params, searchParams }) {
 
         {/* Right - Timer + Menu */}
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+          {test?.languages?.length > 1 && <select aria-label="Question language" value={language} onChange={e => setLanguage(e.target.value)} style={{ background: 'white', color: '#172f68', border: 0, borderRadius: 7, padding: '6px 7px', fontSize: 11, fontWeight: 800 }}><option value="en">English</option><option value="hi">हिन्दी</option></select>}
           <div style={{ background: timeLeft < 300 ? '#ef4444' : timeLeft < 600 ? '#F4640B' : 'rgba(255,255,255,0.15)', color: 'white', padding: '5px 12px', borderRadius: '8px', fontWeight: 800, fontSize: '0.85rem', border: '1px solid rgba(255,255,255,0.2)', minWidth: '70px', textAlign: 'center' }}>
              {formatTime(timeLeft)}
           </div>
@@ -552,7 +559,7 @@ export default function MockTestExamPage({ params, searchParams }) {
                   <span style={{ background: '#dbeafe', color: '#1e40af', padding: '3px 10px', borderRadius: '6px', fontSize: '0.72rem', fontWeight: 700 }}>Q. {currentIndex + 1}</span>
                   {markedReview[currentQuestion.id] && <span style={{ background: '#ede9fe', color: '#7c3aed', padding: '3px 10px', borderRadius: '6px', fontSize: '0.65rem', fontWeight: 700 }}> Marked</span>}
                 </div>
-                <h2 style={{ fontWeight: 700, color: '#1e293b', fontSize: '0.95rem', lineHeight: 1.6, marginBottom: '12px' }}>{currentQuestion.question}</h2>
+                <h2 style={{ fontWeight: 700, color: '#1e293b', fontSize: '0.95rem', lineHeight: 1.6, marginBottom: '12px' }}>{currentTranslation.question || currentQuestion.question}</h2>
                 {currentQuestion.question_image && (
                     <div style={{ background: '#f8fafc', borderRadius: '10px', padding: '12px', marginBottom: '14px', display: 'flex', justifyContent: 'center', border: '1px solid #e2e8f0' }}>
                       <img src={currentQuestion.question_image} alt="Question" style={{ maxWidth: '100%', maxHeight: '200px', objectFit: 'contain' }} />
@@ -561,7 +568,7 @@ export default function MockTestExamPage({ params, searchParams }) {
 
                 {/* Options */}
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                  {currentQuestion.options.map((option) => (
+                  {localizedOptions.map((option) => (
                     <button key={option.key} onClick={() => handleAnswer(currentQuestion.id, option.key)} style={{ textAlign: 'left', padding: '10px 12px', borderRadius: '10px', border: `2px solid ${answers[currentQuestion.id] === option.key ? '#26075F' : '#e2e8f0'}`, background: answers[currentQuestion.id] === option.key ? '#dbeafe' : 'white', color: answers[currentQuestion.id] === option.key ? '#1e40af' : '#374151', fontWeight: 600, fontSize: '0.85rem', cursor: 'pointer', fontFamily: 'Poppins, sans-serif', display: 'flex', alignItems: 'center', gap: '10px', transition: 'all 0.15s', width: '100%' }}>
                       <span style={{ width: '28px', height: '28px', borderRadius: '50%', background: answers[currentQuestion.id] === option.key ? '#26075F' : '#F8F5FB', color: answers[currentQuestion.id] === option.key ? 'white' : '#64748b', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: '0.75rem', flexShrink: 0 }}>{option.key}</span>
                       {option.img ? (
