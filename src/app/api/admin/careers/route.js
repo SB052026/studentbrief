@@ -53,7 +53,7 @@ export async function POST(request) {
     const title = cleanText(body.title, 160)
     if (title.length < 2) return reply({ ok: false, error: 'Job title is required.' }, 400)
     const data = {
-      title, company_name: cleanText(body.company_name, 120) || 'Student Brief',
+      title, company_name: 'Student Brief',
       department: cleanText(body.department, 120) || null, location: cleanText(body.location, 180) || null,
       job_type: ['Hybrid','Work From Home','Full Time','Part Time','Remote'].includes(body.job_type) ? body.job_type : 'Full Time',
       experience: cleanText(body.experience, 120) || null, salary: cleanText(body.salary, 120) || null,
@@ -84,17 +84,23 @@ export async function POST(request) {
     return reply({ ok: true })
   }
   if (body.action === 'settings') {
-    const { data: current, error: readError } = await db.from('career_settings').select('*').eq('id', true).single()
+    const { data: current, error: readError } = await db.from('career_settings').select('*').eq('id', true).maybeSingle()
     if (readError) return reply({ ok: false, error: 'Company settings could not be loaded.' }, 500)
-    const companyInfo = cleanText(body.company_info, 4000)
-    if (current.company_info_locked && companyInfo !== current.company_info) return reply({ ok: false, error: 'Unlock company information before editing.' }, 409)
+    const existing = current || { company_info: '', company_info_visible: true, work_options: [], eligibility_options: [], education_options: [] }
+    const mergeOptions = (defaults, incoming, previous) => [...new Set([...defaults, ...cleanList(Array.isArray(incoming) ? incoming : previous, 60)])].slice(0, 60)
     const patch = {
-      company_info: companyInfo, company_info_locked: body.company_info_locked === true,
-      company_info_visible: body.company_info_visible === true,
-      work_options: cleanList(body.work_options, 60), eligibility_options: cleanList(body.eligibility_options, 60),
-      education_options: cleanList(body.education_options, 60), updated_at: new Date().toISOString(),
+      company_info: cleanText(body.company_info ?? existing.company_info, 4000),
+      company_info_locked: false,
+      company_info_visible: body.company_info_visible === undefined ? existing.company_info_visible !== false : body.company_info_visible === true,
+      work_options: mergeOptions(['Content writing','Research','Social media management','Teaching','Sales','Customer support'], body.work_options, existing.work_options),
+      eligibility_options: mergeOptions(['Age','Men','Women','Age 18+'], body.eligibility_options, existing.eligibility_options),
+      education_options: mergeOptions(['8th Pass','10th Pass','12th Pass','Graduation','Diploma'], body.education_options, existing.education_options),
+      updated_at: new Date().toISOString(),
     }
-    const { data, error } = await db.from('career_settings').update(patch).eq('id', true).select('*').single()
+    const query = current
+      ? db.from('career_settings').update(patch).eq('id', true).select('*').single()
+      : db.from('career_settings').insert({ id: true, ...patch }).select('*').single()
+    const { data, error } = await query
     if (error) return reply({ ok: false, error: 'Company settings could not be saved.' }, 500)
     return reply({ ok: true, settings: data })
   }
