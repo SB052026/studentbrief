@@ -1,0 +1,122 @@
+import { NextResponse } from 'next/server'
+import { createClient as createAdminClient } from '@supabase/supabase-js'
+import { createClient as createServerClient } from '@/lib/supabase/server'
+import { isAdminUser } from '@/lib/auth/admin'
+
+export const runtime = 'nodejs'
+export const dynamic = 'force-dynamic'
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
+const fail = (error, status = 400) => NextResponse.json({ ok: false, error }, { status, headers: { 'Cache-Control': 'no-store' } })
+function validIds(value) { return Array.isArray(value) && value.length <= 100 && value.every(id => typeof id === 'string' && UUID.test(id)) && new Set(value).size === value.length }
+function validLanguages(value) { return Array.isArray(value) && value.length >= 1 && value.length <= 2 && value.every(v => ['en', 'hi'].includes(v)) && new Set(value).size === value.length }
+
+async function clients() {
+  const session = await createServerClient()
+  const { data: { user }, error } = await session.auth.getUser()
+  if (error || !isAdminUser(user)) return { error: fail('Admin access required.', 403) }
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY
+  if (!url || !key) return { error: fail('Test service is unavailable.', 503) }
+  return { admin: createAdminClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } }) }
+}
+
+export async function GET() {
+  const { admin, error } = await clients()
+  if (error) return error
+  const [mock, live, departments, subjects, topics, mockMaps, liveMaps, liveSubjectMaps] = await Promise.all([
+    admin.from('mock_tests').select('*').order('created_at', { ascending: false }),
+    admin.from('live_tests').select('*').order('created_at', { ascending: false }),
+    admin.from('job_categories').select('id,name,full_name,short_name').order('name'),
+    admin.from('mock_subjects').select('id,name').order('name'),
+    admin.from('mock_topics').select('id,subject_id,name').order('name'),
+    admin.from('mock_test_department_map').select('mock_test_id,job_category_id'),
+    admin.from('live_test_department_map').select('live_test_id,job_category_id'),
+    admin.from('live_test_subject_map').select('live_test_id,subject_id'),
+  ])
+  const failed = [mock, live, departments, subjects, topics, mockMaps, liveMaps, liveSubjectMaps].find(x => x.error)
+  if (failed) return fail('Test configuration could not be loaded.', 500)
+  const attach = (rows, maps, field, idField) => (rows.data || []).map(row => ({ ...row, department_ids: (maps.data || []).filter(m => m[idField] === row.id).map(m => m.job_category_id), ...(field ? { subject_map_ids: (liveSubjectMaps.data || []).filter(m => m.live_test_id === row.id).map(m => m.subject_id) } : {}) }))
+  return NextResponse.json({
+    ok: true,
+    mockTests: attach(mock.data, mockMaps, false, 'mock_test_id'),
+    liveTests: attach(live.data, liveMaps, true, 'live_test_id'),
+    departments: departments.data || [], subjects: subjects.data || [], topics: topics.data || [],
+  }, { headers: { 'Cache-Control': 'no-store' } })
+}
+
+export async function POST(request) {
+  const origin = request.headers.get('origin')
+  if (!origin || origin !== new URL(request.url).origin) return fail('Invalid request origin.', 403)
+  let body
+  try { const raw = await request.text(); if (raw.length > 32768) return fail('Request too large.', 413); body = JSON.parse(raw) } catch { return fail('Invalid JSON request.') }
+  const { admin, error } = await clients()
+  if (error) return error
+  const kind = body?.kind
+  if (!['mock', 'live'].includes(kind)) return fail('Invalid test type.')
+  const title = String(body.title || '').trim()
+  const examName = String(body.exam_name || '').trim()
+  const duration = Number(body.duration_minutes)
+  const totalQuestions = Number(body.total_questions)
+  const departmentIds = body.department_ids
+  const subjectIds = body.subject_ids
+  const languages = body.languages
+  if (title.length < 3 || title.length > 160) return fail('Test title must be 3 to 160 characters.')
+  if (!Number.isInteger(duration) || duration < 1 || duration > 600) return fail('Duration must be 1 to 600 minutes.')
+  if (!Number.isInteger(totalQuestions) || totalQuestions < 1 || totalQuestions > 500) return fail('Question count must be 1 to 500.')
+  if (!validIds(departmentIds) || departmentIds.length < 1) return fail('Select at least one department.')
+  if (!validIds(subjectIds) || subjectIds.length < 1) return fail('Select at least one subject.')
+  if (!validLanguages(languages)) return fail('Select English, Hindi, or both.')
+  if (kind === 'mock' && !['full', 'subject', 'topic'].includes(body.mode)) return fail('Choose a valid Mock Test mode.')
+  if (kind === 'live' && !body.test_date) return fail('Select the exact Live Test date and time.')
+  if (kind === 'live' && !Number.isFinite(new Date(body.test_date).getTime())) return fail('Invalid Live Test date and time.')
+
+  let topicIds = []
+  if (kind === 'mock') {
+    if (body.mode === 'full' && (body.topic_ids?.length || 0)) return fail('Full Test automatically includes all subjects and topics.')
+    if (body.mode === 'subject' && subjectIds.length !== 1) return fail('Subject Test requires exactly one subject.')
+    if (body.mode === 'topic' && subjectIds.length !== 1) return fail('Topic-Wise Test requires exactly one subject.')
+    if (body.mode === 'topic' && (!validIds(body.topic_ids) || body.topic_ids.length < 1)) return fail('Select one or more topics.')
+    if (body.mode === 'subject') {
+      const { data, error: topicError } = await admin.from('mock_topics').select('id').eq('subject_id', subjectIds[0])
+      if (topicError) return fail('Subject topics could not be loaded.', 500)
+      topicIds = (data || []).map(row => row.id)
+    }
+    if (body.mode === 'topic') {
+      const { data, error: topicError } = await admin.from('mock_topics').select('id').eq('subject_id', subjectIds[0]).in('id', body.topic_ids)
+      if (topicError || data.length !== body.topic_ids.length) return fail('One or more selected topics do not belong to this subject.')
+      topicIds = body.topic_ids
+    }
+  }
+  const id = typeof body.id === 'string' && UUID.test(body.id) ? body.id : null
+  const common = {
+    title, exam_name: examName || null, duration_minutes: duration, total_questions: totalQuestions,
+    subject_ids: subjectIds, languages, instructions: String(body.instructions || '').trim().slice(0, 10000),
+    instructions_locked: body.instructions_locked !== false,
+  }
+  let saved
+  if (kind === 'mock') {
+    const row = { ...common, mode: body.mode, topic_ids: topicIds, test_type: 'category', exam_slug: String(body.exam_slug || '').trim().toLowerCase().replace(/[^a-z0-9_]+/g, '_') || null }
+    const result = id ? await admin.from('mock_tests').update(row).eq('id', id).select('id').single() : await admin.from('mock_tests').insert(row).select('id').single()
+    if (result.error) return fail('Mock Test could not be saved.', 500)
+    saved = result.data
+    const { error: clearError } = await admin.from('mock_test_department_map').delete().eq('mock_test_id', saved.id)
+    if (clearError) return fail('Test saved but department mapping failed. Please reopen and retry.', 500)
+    const { error: mapError } = await admin.from('mock_test_department_map').insert(departmentIds.map(job_category_id => ({ mock_test_id: saved.id, job_category_id })))
+    if (mapError) return fail('Test saved but department mapping failed. Please reopen and retry.', 500)
+  } else {
+    const row = { ...common, test_date: new Date(body.test_date).toISOString(), status: body.status === 'draft' ? 'draft' : 'upcoming' }
+    const result = id ? await admin.from('live_tests').update(row).eq('id', id).select('id').single() : await admin.from('live_tests').insert(row).select('id').single()
+    if (result.error) return fail('Live Test could not be saved.', 500)
+    saved = result.data
+    const { error: clearDepartments } = await admin.from('live_test_department_map').delete().eq('live_test_id', saved.id)
+    const { error: clearSubjects } = await admin.from('live_test_subject_map').delete().eq('live_test_id', saved.id)
+    if (clearDepartments || clearSubjects) return fail('Test saved but mapping reset failed. Please reopen and retry.', 500)
+    const [departmentResult, subjectResult] = await Promise.all([
+      admin.from('live_test_department_map').insert(departmentIds.map(job_category_id => ({ live_test_id: saved.id, job_category_id }))),
+      admin.from('live_test_subject_map').insert(subjectIds.map(subject_id => ({ live_test_id: saved.id, subject_id }))),
+    ])
+    if (departmentResult.error || subjectResult.error) return fail('Test saved but mapping could not be completed. Please reopen and retry.', 500)
+  }
+  return NextResponse.json({ ok: true, id: saved.id }, { headers: { 'Cache-Control': 'no-store' } })
+}
