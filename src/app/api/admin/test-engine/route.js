@@ -76,13 +76,19 @@ export async function POST(request) {
   const duration = Number(body.duration_minutes)
   const totalQuestions = Number(body.total_questions)
   const departmentIds = body.department_ids
-  const subjectIds = body.subject_ids
+  let subjectIds = body.subject_ids
   const languages = body.languages
   if (title.length < 3 || title.length > 160) return fail('Test title must be 3 to 160 characters.')
   if (!Number.isInteger(duration) || duration < 1 || duration > 600) return fail('Duration must be 1 to 600 minutes.')
   if (!Number.isInteger(totalQuestions) || totalQuestions < 1 || totalQuestions > 500) return fail('Question count must be 1 to 500.')
   if (!validIds(departmentIds) || departmentIds.length < 1) return fail('Select at least one department.')
-  if (!validIds(subjectIds) || subjectIds.length < 1) return fail('Select at least one subject.')
+  if (!validIds(subjectIds)) return fail('Invalid subject selection.')
+  if (kind === 'live' || (kind === 'mock' && body.mode === 'full')) {
+    const { data: allSubjects, error: subjectError } = await admin.from('mock_subjects').select('id')
+    if (subjectError) return fail('Subject catalogue could not be loaded.', 500)
+    subjectIds = (allSubjects || []).map(subject => subject.id)
+  }
+  if (subjectIds.length < 1) return fail('Add subjects before creating this test.')
   if (!validLanguages(languages)) return fail('Select English, Hindi, or both.')
   if (kind === 'mock' && !['full', 'subject', 'topic'].includes(body.mode)) return fail('Choose a valid Mock Test mode.')
   if (kind === 'live' && !body.test_date) return fail('Select the exact Live Test date and time.')
