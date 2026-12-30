@@ -40,14 +40,18 @@ export default function AdminSubjectsPage() {
   }
 
   async function handleSave() {
-    if (!form.name) return alert('Name zaroori hai!')
+    if (!form.name.trim()) return alert('Name zaroori hai!')
+    if (activeTab === 'topics' && !form.subject_id) return alert('Topic ke liye subject select karein.')
     setSaving(true)
     const supabase = createClient()
-    const d = { name: form.name, icon: form.icon || '', color: form.color }
-    if (editId) await supabase.from('mock_subjects').update(d).eq('id', editId)
-    else await supabase.from('mock_subjects').insert(d)
-    await fetchAll()
-    resetForm()
+    const d = activeTab === 'subjects'
+      ? { name: form.name.trim(), icon: form.icon || '', color: form.color }
+      : { name: form.name.trim(), icon: form.icon || '', subject_id: form.subject_id }
+    const result = editId
+      ? await supabase.from(tableMap[activeTab]).update(d).eq('id', editId)
+      : await supabase.from(tableMap[activeTab]).insert(d)
+    if (result.error) alert('Save failed: ' + result.error.message)
+    else { await fetchAll(); resetForm() }
     setSaving(false)
   }
 
@@ -64,11 +68,12 @@ export default function AdminSubjectsPage() {
   }
 
   const tabs = [
-    { key: 'subjects', label: ' Subjects' },
+    { key: 'subjects', label: 'Subjects' },
+    { key: 'topics', label: 'Topics' },
   ]
 
-  const tableMap = { subjects: 'mock_subjects' }
-  const currentData = subjects
+  const tableMap = { subjects: 'mock_subjects', topics: 'mock_topics' }
+  const currentData = activeTab === 'subjects' ? subjects : topics
 
   return (
     <div>
@@ -91,12 +96,13 @@ export default function AdminSubjectsPage() {
 
 
 
+          {activeTab === 'topics' && <><label style={labelStyle}>Subject *</label><select style={inputStyle} value={form.subject_id} onChange={e => setForm(p => ({ ...p, subject_id: e.target.value }))}><option value=''>Select subject</option>{subjects.map(subject => <option key={subject.id} value={subject.id}>{subject.name}</option>)}</select></>}
           <label style={labelStyle}>Name *</label>
           <input style={inputStyle} value={form.name} onChange={e => setForm(p => ({ ...p, name: e.target.value }))} placeholder="Name likhein..." />
-          <label style={labelStyle}>Icon (Emoji)</label>
-          <input style={inputStyle} value={form.icon?.replace(/[\p{Extended_Pictographic}\p{Regional_Indicator}\uFE0F\u200D]/gu, '') || ''} onChange={e => setForm(p => ({ ...p, icon: e.target.value.replace(/[\p{Extended_Pictographic}\p{Regional_Indicator}\uFE0F\u200D]/gu, '') }))} placeholder="Optional text label" />
-          <label style={labelStyle}>Color</label>
-          <input style={{ ...inputStyle, padding: '6px', height: '44px' }} type="color" value={form.color} onChange={e => setForm(p => ({ ...p, color: e.target.value }))} />
+          {activeTab === 'subjects' && <label style={labelStyle}>Icon (Emoji)</label>}
+          {activeTab === 'subjects' && <input style={inputStyle} value={form.icon?.replace(/[\p{Extended_Pictographic}\p{Regional_Indicator}\uFE0F\u200D]/gu, '') || ''} onChange={e => setForm(p => ({ ...p, icon: e.target.value.replace(/[\p{Extended_Pictographic}\p{Regional_Indicator}\uFE0F\u200D]/gu, '') }))} placeholder="Optional text label" />}
+          {activeTab === 'subjects' && <><label style={labelStyle}>Color</label>
+          <input style={{ ...inputStyle, padding: '6px', height: '44px' }} type="color" value={form.color} onChange={e => setForm(p => ({ ...p, color: e.target.value }))} /></>}
           <div style={{ display: 'flex', gap: '0.75rem' }}>
             <button onClick={handleSave} disabled={saving} style={{ ...btnPrimary, flex: 1 }}>{saving ? 'Saving...' : editId ? 'Update' : 'Save'}</button>
             <button onClick={resetForm} style={{ ...btnSecondary, flex: 1 }}>Cancel</button>
@@ -113,7 +119,7 @@ export default function AdminSubjectsPage() {
                 <div>
                   <p style={{ fontWeight: 700, color: '#1e293b', fontSize: '0.88rem' }}>{item.name}</p>
                   <p style={{ fontSize: '0.7rem', color: '#94a3b8' }}>
-                    {item.mock_subjects?.name && `${item.mock_subjects.name}  `}
+                    {activeTab === 'topics' && item.mock_subjects?.name && `${item.mock_subjects.name} · `}
                     {item.mock_topics?.name && `${item.mock_topics.name}  `}
                     {item.mock_sections?.name && `${item.mock_sections.name}  `}
                     {item.name}
