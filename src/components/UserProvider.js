@@ -2,10 +2,13 @@
 
 import { createContext, useContext, useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
+import { usePathname } from 'next/navigation'
 
 const UserContext = createContext({ user: null, dbUser: null, loading: true })
 
 export function UserProvider({ children }) {
+  const pathname = usePathname()
+  const isStudentArea = pathname === '/dashboard' || pathname.startsWith('/dashboard/')
   const [user, setUser] = useState(null)
   const [dbUser, setDbUser] = useState(null)
   const [loading, setLoading] = useState(true)
@@ -34,6 +37,13 @@ export function UserProvider({ children }) {
   }
 
   useEffect(() => {
+    if (!isStudentArea) {
+      setUser(null)
+      setDbUser(null)
+      setLoading(false)
+      return
+    }
+
     const supabase = createClient()
     let mounted = true
 
@@ -80,10 +90,10 @@ export function UserProvider({ children }) {
       mounted = false
       subscription.unsubscribe()
     }
-  }, [])
+  }, [isStudentArea])
 
   useEffect(() => {
-    if (!user?.id || dbUser?.role !== 'student') return
+    if (!isStudentArea || !user?.id || dbUser?.role !== 'student') return
     let cancelled = false
 
     async function syncGuestAttempts() {
@@ -136,7 +146,7 @@ export function UserProvider({ children }) {
 
     syncGuestAttempts()
     return () => { cancelled = true }
-  }, [user?.id, dbUser?.role])
+  }, [isStudentArea, user?.id, dbUser?.role])
 
   return (
     <UserContext.Provider value={{ user, dbUser, loading, signOut }}>
