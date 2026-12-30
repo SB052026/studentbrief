@@ -210,6 +210,8 @@ export default function AdminContactsPage() {
     try {
       const response = await fetch('/api/admin/contact-students', {
         method: 'POST',
+        credentials: 'include',
+        cache: 'no-store',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ source, studentId: student.id, action }),
       })
