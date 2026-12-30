@@ -23,3 +23,26 @@ set eligibility_options =
     where value not in ('Age', 'Men', 'Women', 'Age 18+', 'Male & Female Both', 'Male Only', 'Female Only', '18+')
   ), '[]'::jsonb)
 where id = true;
+
+update public.careers c
+set eligibility = (
+  select coalesce(array_agg(mapped_option order by first_position), array[]::text[])
+  from (
+    select
+      case
+        when value = 'Men' then 'Male Only'
+        when value = 'Women' then 'Female Only'
+        when value in ('Age', 'Age 18+') then '18+'
+        else value
+      end as mapped_option,
+      min(position) as first_position
+    from unnest(coalesce(c.eligibility, array[]::text[])) with ordinality as old_options(value, position)
+    group by case
+      when value = 'Men' then 'Male Only'
+      when value = 'Women' then 'Female Only'
+      when value in ('Age', 'Age 18+') then '18+'
+      else value
+    end
+  ) normalized
+)
+where c.eligibility && array['Men','Women','Age','Age 18+']::text[];
