@@ -22,7 +22,10 @@ export default function AdminDashboard() {
       const supabase = createClient()
       try {
         const queries = await Promise.all([
-          supabase.from('jobs').select('*', { count: 'exact', head: true }).abortSignal(controller.signal),
+          supabase.from('jobs').select('id', { count: 'exact', head: true }).eq('update_type', 'job').abortSignal(controller.signal),
+          supabase.from('jobs').select('id', { count: 'exact', head: true }).eq('update_type', 'admit_card').abortSignal(controller.signal),
+          supabase.from('jobs').select('id', { count: 'exact', head: true }).eq('update_type', 'result').abortSignal(controller.signal),
+          supabase.from('jobs').select('id', { count: 'exact', head: true }).eq('update_type', 'answer_key').abortSignal(controller.signal),
           supabase.from('mock_tests').select('*', { count: 'exact', head: true }).abortSignal(controller.signal),
           supabase.from('pyp').select('*', { count: 'exact', head: true }).abortSignal(controller.signal),
           supabase.from('guest_mock_questions').select('*', { count: 'exact', head: true }).abortSignal(controller.signal),
@@ -30,14 +33,17 @@ export default function AdminDashboard() {
         ])
         if (!active) return
 
-        const labels = ['Latest Updates', 'Mock Tests', 'PYP Papers', 'Questions', 'Students']
+        const labels = ['Jobs', 'Admit Cards', 'Results', 'Answer Keys', 'Mock Tests', 'PYP Papers', 'Questions', 'Students']
         const failures = queries.flatMap((result, index) => result.error ? [`${labels[index]}: ${result.error.message}`] : [])
         setStats({
           jobs: queries[0].count ?? 0,
-          mockTests: queries[1].count ?? 0,
-          pyp: queries[2].count ?? 0,
-          questions: queries[3].count ?? 0,
-          students: queries[4].count ?? 0,
+          admitCards: queries[1].count ?? 0,
+          results: queries[2].count ?? 0,
+          answerKeys: queries[3].count ?? 0,
+          mockTests: queries[4].count ?? 0,
+          pyp: queries[5].count ?? 0,
+          questions: queries[6].count ?? 0,
+          students: queries[7].count ?? 0,
         })
         setLoadError(failures.length ? failures.join(' | ') : '')
       } catch (error) {
@@ -113,11 +119,14 @@ export default function AdminDashboard() {
   }, [])
 
   const cards = [
-    { label: 'Latest Updates', value: stats.jobs, icon: '', color: '#dbeafe', text: '#1e40af', href: '/admin/jobs' },
-    { label: 'Mock Tests', value: stats.mockTests, icon: '', color: '#ede9fe', text: '#5b21b6', href: '/admin/mock-test' },
-    { label: 'PYP Papers', value: stats.pyp, icon: '', color: '#cffafe', text: '#0e7490', href: '/admin/pyp' },
-    { label: 'Questions', value: stats.questions, icon: '', color: '#fce7f3', text: '#be185d', href: '/admin/mock-test' },
-    { label: 'Student', value: stats.students, icon: '', color: '#e0f2fe', text: '#075985' },
+    { label: 'Job', value: stats.jobs, color: '#dbeafe', text: '#1e40af', href: '/admin/jobs?type=job' },
+    { label: 'Admit Card', value: stats.admitCards, color: '#ffedd5', text: '#9a3412', href: '/admin/jobs?type=admit_card' },
+    { label: 'Result', value: stats.results, color: '#dcfce7', text: '#166534', href: '/admin/jobs?type=result' },
+    { label: 'Answer Key', value: stats.answerKeys, color: '#fce7f3', text: '#9d174d', href: '/admin/jobs?type=answer_key' },
+    { label: 'Mock Tests', value: stats.mockTests, color: '#ede9fe', text: '#5b21b6', href: '/admin/mock-test' },
+    { label: 'PYP Papers', value: stats.pyp, color: '#cffafe', text: '#0e7490', href: '/admin/pyp' },
+    { label: 'Questions', value: stats.questions, color: '#fce7f3', text: '#be185d', href: '/admin/mock-test' },
+    { label: 'Student', value: stats.students, color: '#e0f2fe', text: '#075985' },
   ]
 
   return (
@@ -134,7 +143,7 @@ export default function AdminDashboard() {
 
       {loading && <p role="status" style={{ color: '#64748b', marginBottom: '1rem', fontSize: '0.82rem' }}>Dashboard data load ho raha hai…</p>}
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '0.75rem', marginBottom: '1.5rem' }}>
+      <div className="dashboard-stat-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '0.75rem', marginBottom: '1.5rem' }}>
         {cards.map(card => {
           const content = (
             <div style={{ background: 'white', borderRadius: '12px', padding: '1rem', boxShadow: '0 2px 8px rgba(0,0,0,0.06)', display: 'flex', alignItems: 'center', gap: '10px' }}>
@@ -151,17 +160,7 @@ export default function AdminDashboard() {
         })}
       </div>
 
-      <div style={{ background: 'white', borderRadius: '12px', padding: '1.25rem', boxShadow: '0 2px 8px rgba(0,0,0,0.06)' }}>
-        <h2 style={{ fontWeight: 800, color: '#1a3c8f', fontSize: '0.9rem', marginBottom: '1rem' }}> Quick Actions</h2>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '0.75rem' }}>
-          {[
-            { href: '/admin/jobs', label: 'New Latest Update', bg: '#1a3c8f' },
-            { href: '/admin/settings', label: 'Settings', bg: '#f97316', fullWidth: true },
-          ].map(btn => (
-            <Link key={btn.href} href={btn.href} style={{ display: 'block', gridColumn: btn.fullWidth ? '1 / -1' : 'auto', textAlign: 'center', background: btn.bg, color: 'white', padding: '10px', borderRadius: '10px', fontWeight: 700, fontSize: '0.82rem', textDecoration: 'none' }}>{btn.label}</Link>
-          ))}
-        </div>
-      </div>
+
 
       <section aria-labelledby="expired-updates-title" style={{ marginTop: '1.25rem', background: 'white', border: '1px solid #e2e8f0', borderRadius: '12px', padding: '1.25rem', boxShadow: '0 2px 8px rgba(0,0,0,0.06)' }}>
         <h2 id="expired-updates-title" style={{ fontWeight: 800, color: '#1a3c8f', fontSize: '0.95rem', margin: '0 0 0.5rem' }}>Expired Updates</h2>
@@ -184,6 +183,14 @@ export default function AdminDashboard() {
           <p role="status" style={{ margin: 0, color: '#166534', fontSize: '0.84rem', fontWeight: 700 }}>No expired updates</p>
         )}
       </section>
+      <style jsx>{`
+        @media (min-width: 760px) {
+          .dashboard-stat-grid { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; }
+        }
+        @media (max-width: 420px) {
+          .dashboard-stat-grid { grid-template-columns: 1fr !important; }
+        }
+      `}</style>
     </div>
   )
 }
