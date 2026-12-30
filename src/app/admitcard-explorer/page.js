@@ -3,7 +3,9 @@ import Footer from '@/components/layout/Footer'
 import { createClient } from '@/lib/supabase/server'
 import { formatDate } from '@/lib/utils'
 import { ExplorerHeading, ResourceList } from '@/components/public/ExplorerShell'
+import { fetchLatestUpdates } from '@/lib/latestUpdates'
 
+export const dynamic = 'force-dynamic'
 export const metadata = {
   title: 'Latest Admit Cards 2026 - Download Hall Ticket | StudentBrief',
   description: 'Download Latest Admit Cards 2026 for SSC, Railway, Bank, Army & Police exams. Get direct admit card download links on StudentBrief.',
@@ -19,17 +21,23 @@ export const metadata = {
 
 export default async function AdmitCardExplorerPage() {
   const supabase = await createClient()
-  const { data: items } = await supabase
-    .from('admitcards')
-    .select('id, title, published_date, download_last_date, admitcard_categories(name)')
-    .order('created_at', { ascending: false })
+  const items = await fetchLatestUpdates(supabase, {
+    updateType: 'admit_card',
+    select: 'id, title, published_date, last_date, exam_date, download_last_date, result_date, objection_last_date, update_type, job_categories(name)',
+  })
 
   return (
     <div className="page-wrapper">
       <Navbar />
       <main className="sb-page-container">
         <ExplorerHeading title=" Admit Cards" subtitle="Select an update to view full details" />
-        <ResourceList items={items || []} getHref={(item) => "/admitcard-explorer/" + item.id} getMeta={(item) => item.admitcard_categories?.name || 'Admit Card'} getDates={(item) => ({ startDate: formatDate(item.published_date), lastDate: formatDate(item.download_last_date) })} emptyLabel="No updates found" />
+        <ResourceList
+          items={items}
+          getHref={(item) => "/jobs-explorer/" + item.id}
+          getMeta={(item) => item.job_categories?.name || 'Admit Card'}
+          getDates={(item) => ({ startDate: formatDate(item.published_date), lastDate: formatDate(item.download_last_date) })}
+          emptyLabel="No updates found"
+        />
       </main>
       <Footer />
     </div>
