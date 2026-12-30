@@ -56,7 +56,22 @@ export async function POST(request) {
   const kind = body?.kind
   if (!['mock', 'live'].includes(kind)) return fail('Invalid test type.')
   if (body?.action === 'publish') {
-    if (kind !== 'live' || typeof body.id !== 'string' || !UUID.test(body.id)) return fail('Invalid Live Test reference.')
+    if (typeof body.id !== 'string' || !UUID.test(body.id)) return fail('Invalid test reference.')
+    if (kind === 'mock') {
+      const { data: test, error: testError } = await admin.from('mock_tests').select('id,total_questions,mode,subject_ids,topic_ids').eq('id', body.id).maybeSingle()
+      if (testError || !test) return fail('Mock Test not found.', 404)
+      const [questions, departments] = await Promise.all([
+        admin.from('mock_questions').select('id', { count: 'exact', head: true }).eq('mock_test_id', test.id),
+        admin.from('mock_test_department_map').select('job_category_id').eq('mock_test_id', test.id),
+      ])
+      if (questions.error || departments.error) return fail('Mock Test readiness could not be verified.', 503)
+      if ((questions.count || 0) !== Number(test.total_questions)) return fail(`Add exactly ${test.total_questions} questions before publishing. Current: ${questions.count || 0}.`)
+      if (!departments.data?.length || !test.subject_ids?.length) return fail('At least one department and one subject are required before publishing.')
+      if (test.mode === 'topic' && !test.topic_ids?.length) return fail('Topic-Wise Test needs selected topics.')
+      const { error: publishError } = await admin.from('mock_tests').update({ is_published: true }).eq('id', test.id)
+      if (publishError) return fail('Mock Test could not be published.', 500)
+      return NextResponse.json({ ok: true, published: true }, { headers: { 'Cache-Control': 'no-store' } })
+    }
     const { data: test, error: testError } = await admin.from('live_tests').select('id,test_date,duration_minutes,total_questions,status').eq('id', body.id).maybeSingle()
     if (testError || !test) return fail('Live Test not found.', 404)
     const [questions, departments, subjects] = await Promise.all([
@@ -120,7 +135,7 @@ export async function POST(request) {
   }
   let saved
   if (kind === 'mock') {
-    const row = { ...common, total_marks: Math.max(1, Number(body.total_marks) || 100), mode: body.mode, topic_ids: topicIds, test_type: 'category', exam_slug: String(body.exam_slug || '').trim().toLowerCase().replace(/[^a-z0-9_]+/g, '_') || null }
+    const row = { ...common, is_published: false, total_marks: Math.max(1, Number(body.total_marks) || 100), mode: body.mode, topic_ids: topicIds, test_type: 'category', exam_slug: String(body.exam_slug || '').trim().toLowerCase().replace(/[^a-z0-9_]+/g, '_') || null }
     const result = id ? await admin.from('mock_tests').update(row).eq('id', id).select('id').single() : await admin.from('mock_tests').insert(row).select('id').single()
     if (result.error) return fail('Mock Test could not be saved.', 500)
     saved = result.data
