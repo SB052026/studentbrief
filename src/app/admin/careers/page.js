@@ -48,7 +48,50 @@ export default function AdminCareersPage(){
  <Multi title="Education" options={settings?.education_options||[]} selected={form.education||[]} onChange={v=>setForm(p=>({...p,education:v}))} onAdd={()=>addOption('education_options','education qualification')}/>
  <div style={{display:'flex',gap:9,flexWrap:'wrap'}}><button disabled={busy} style={primary}>{busy?'Saving...':editing?'Update Vacancy':'Publish Vacancy'}</button><button type="button" style={secondary} onClick={reset}>Cancel</button></div></form>}
  <h2 style={{fontSize:17,fontWeight:900,color:'#172f68',margin:'22px 0 12px'}}>Vacancies & Applicants</h2>
- {loading?<p>Loading vacancies...</p>:careers.length===0?<div style={card}>No vacancies created yet.</div>:<div style={{display:'grid',gap:12}}>{careers.map(item=><article key={item.id} style={card}><div style={{display:'flex',justifyContent:'space-between',gap:12,flexWrap:'wrap'}}><div style={{minWidth:0,flex:1}}><h3 style={{margin:'0 0 5px',fontSize:15,color:'#172f68'}}>{item.title}</h3><p style={{margin:0,fontSize:12,color:'#64748b'}}>{item.company_name||'Student Brief'} · {item.location||'Location not set'} · {item.job_type} · {item.is_active?'Published':'Draft'}{expired(item)?' · EXPIRED':''}</p><p style={{margin:'5px 0 0',fontSize:12,color:'#475569'}}>Applicants: {applicants[item.id]?.length??'Load list'}{item.salary?' · '+item.salary:''}{item.last_date?' · Apply by '+item.last_date:''}</p></div><div style={{display:'flex',gap:7,alignItems:'flex-start',flexWrap:'wrap'}}><button style={secondary} onClick={()=>edit(item)}>Edit</button><button style={secondary} onClick={async()=>{setExpanded(expanded===item.id?'':item.id);if(expanded!==item.id)await loadApplicants(item.id)}}>Applicants</button><button style={danger} onClick={()=>removeCareer(item.id)}>Delete</button></div></div>
- {expanded===item.id&&<div style={{marginTop:14,paddingTop:13,borderTop:'1px solid #e2e8f0'}}><h4 style={{fontSize:13,fontWeight:900,color:'#334155',margin:'0 0 10px'}}>Applications ({(applicants[item.id]||[]).length})</h4>{(applicants[item.id]||[]).length===0?<p style={{fontSize:12,color:'#64748b'}}>No applications for this vacancy.</p>:(applicants[item.id]||[]).map(app=><div key={app.id} style={{border:'1px solid #e2e8f0',borderRadius:10,padding:12,marginBottom:9}}><div style={{display:'flex',justifyContent:'space-between',gap:12,flexWrap:'wrap'}}><strong style={{fontSize:13,color:'#172f68'}}>{app.applicant_name}</strong><span style={{fontSize:11,color:'#64748b'}}>{new Date(app.created_at).toLocaleString('en-IN')}</span></div><p style={{fontSize:12,color:'#334155',margin:'6px 0',overflowWrap:'anywhere'}}>{app.mobile} · {app.email} · {app.city}</p><p style={{fontSize:12,color:'#475569',margin:'4px 0'}}>Skills: {app.skills||'—'} · Experience: {app.experience||'—'}</p><div style={{display:'flex',gap:8,flexWrap:'wrap',alignItems:'center',marginTop:8}}><select style={{...field,width:'auto',margin:0}} value={app.status} onChange={e=>applicantAction('status',app.id,{status:e.target.value})}><option>Pending</option><option>Shortlisted</option><option>Rejected</option></select>{app.resume_path&&<button style={secondary} disabled={busy} onClick={()=>applicantAction('resume',app.id)}>View PDF</button>}<button style={danger} disabled={busy} onClick={()=>{if(window.confirm('Permanently delete this applicant and their uploaded resume?'))applicantAction('delete-applicant',app.id)}}>Delete Applicant</button></div></div>)}</div>}</article>)}</div>}
- </div>
+ {loading ? <p>Loading vacancies...</p> : careers.length === 0 ? (
+   <div style={card}>No vacancies created yet.</div>
+ ) : (
+   <div style={{display:'grid',gap:12}}>
+    {careers.map(item => (
+     <article key={item.id} style={card}>
+      <div style={{display:'flex',justifyContent:'space-between',gap:12,flexWrap:'wrap'}}>
+       <div style={{minWidth:0,flex:1}}>
+        <h3 style={{margin:'0 0 5px',fontSize:15,color:'#172f68'}}>{item.title}</h3>
+        <p style={{margin:0,fontSize:12,color:'#64748b'}}>{item.company_name||'Student Brief'} · {item.location||'Location not set'} · {item.job_type} · {item.is_active?'Published':'Draft'}{expired(item)?' · EXPIRED':''}</p>
+        <p style={{margin:'5px 0 0',fontSize:12,color:'#475569'}}>Applicants: {applicants[item.id]?.length??'Load list'}{item.salary?' · '+item.salary:''}{item.last_date?' · Apply by '+item.last_date:''}</p>
+       </div>
+       <div style={{display:'flex',gap:7,alignItems:'flex-start',flexWrap:'wrap'}}>
+        <button style={secondary} onClick={()=>edit(item)}>Edit</button>
+        <button style={secondary} onClick={async()=>{setExpanded(expanded===item.id?'':item.id);if(expanded!==item.id)await loadApplicants(item.id)}}>Applicants</button>
+        <button style={danger} onClick={()=>removeCareer(item.id)}>Delete</button>
+       </div>
+      </div>
+      {expanded===item.id ? (
+       <div style={{marginTop:14,paddingTop:13,borderTop:'1px solid #e2e8f0'}}>
+        <h4 style={{fontSize:13,fontWeight:900,color:'#334155',margin:'0 0 10px'}}>Applications ({(applicants[item.id]||[]).length})</h4>
+        {(applicants[item.id]||[]).length===0 ? <p style={{fontSize:12,color:'#64748b'}}>No applications for this vacancy.</p> : (
+         (applicants[item.id]||[]).map(app => (
+          <div key={app.id} style={{border:'1px solid #e2e8f0',borderRadius:10,padding:12,marginBottom:9}}>
+           <div style={{display:'flex',justifyContent:'space-between',gap:12,flexWrap:'wrap'}}>
+            <strong style={{fontSize:13,color:'#172f68'}}>{app.applicant_name}</strong>
+            <span style={{fontSize:11,color:'#64748b'}}>{new Date(app.created_at).toLocaleString('en-IN')}</span>
+           </div>
+           <p style={{fontSize:12,color:'#334155',margin:'6px 0',overflowWrap:'anywhere'}}>{app.mobile} · {app.email} · {app.city}</p>
+           <p style={{fontSize:12,color:'#475569',margin:'4px 0'}}>Skills: {app.skills||'—'} · Experience: {app.experience||'—'}</p>
+           <div style={{display:'flex',gap:8,flexWrap:'wrap',alignItems:'center',marginTop:8}}>
+            <select style={{...field,width:'auto',margin:0}} value={app.status} onChange={e=>applicantAction('status',app.id,{status:e.target.value})}>
+             <option>Pending</option><option>Shortlisted</option><option>Rejected</option>
+            </select>
+            {app.resume_path ? <button style={secondary} disabled={busy} onClick={()=>applicantAction('resume',app.id)}>View PDF</button> : null}
+            <button style={danger} disabled={busy} onClick={()=>{if(window.confirm('Permanently delete this applicant and their uploaded resume?'))applicantAction('delete-applicant',app.id)}}>Delete Applicant</button>
+           </div>
+          </div>
+         ))
+        )}
+       </div>
+      ) : null}
+     </article>
+    ))}
+   </div>
+ )}
 }
