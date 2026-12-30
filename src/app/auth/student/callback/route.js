@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
-import { isAdminEmail, isGoogleStudentIdentity } from '@/lib/auth/admin'
+import { isAdminIdentity, isGoogleStudentIdentity } from '@/lib/auth/admin'
 
 const PROFILE_FIELDS = 'name,mobile,age,education,state,district,interested_jobs,role,is_blocked'
 
@@ -35,7 +35,7 @@ export async function GET(request) {
 
   const { data: { user }, error: userError } = await supabase.auth.getUser()
 
-  if (!userError && isAdminEmail(user)) {
+  if (!userError && isAdminIdentity(user)) {
     await supabase.auth.signOut({ scope: 'local' })
     return redirectNoStore(new URL('/login?error=invalid-id', url.origin))
   }
