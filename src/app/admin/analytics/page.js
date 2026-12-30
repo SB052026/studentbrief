@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { inputStyle, labelStyle, btnPrimary, pageTitle } from '@/lib/adminStyles'
 
-const INITIAL_FILTERS = { range: '7d', location: 'All Locations', service: 'All Services', device: 'All Devices', action: 'All' }
+const INITIAL_FILTERS = { range: 'all', location: 'All Locations', service: 'All Services', device: 'All Devices', action: 'All' }
 const panelStyle = { background: '#fff', border: '1px solid #e2e8f0', borderRadius: '14px', padding: '1rem', boxShadow: '0 2px 8px rgba(15,23,42,.04)', minWidth: 0 }
 const muted = { color: '#64748b', fontSize: '.74rem' }
 const tableWrap = { overflowX: 'auto', width: '100%' }
@@ -36,7 +36,6 @@ export default function AdminAnalyticsPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [audienceTab, setAudienceTab] = useState('locations')
-  const [feedbackLimit, setFeedbackLimit] = useState(50)
   const [instructions, setInstructions] = useState({ mock: '', pyp: '' })
   const [showInstructions, setShowInstructions] = useState(false)
   const [saving, setSaving] = useState(false)
@@ -86,7 +85,6 @@ export default function AdminAnalyticsPage() {
   }, [])
 
   function updateFilter(key, value) {
-    setFeedbackLimit(50)
     setFilters(current => ({ ...current, [key]: value }))
   }
 
@@ -271,7 +269,7 @@ export default function AdminAnalyticsPage() {
           {(dashboard?.feedbackSummary?.likedServices || []).map(row => <p key={row.service} style={{ fontSize: '.73rem', color: '#334155', display: 'flex', justifyContent: 'space-between', padding: '5px 0', borderBottom: '1px solid #f1f5f9' }}><span>{row.service}</span><strong>{row.count}</strong></p>)}
           <h3 style={{ color: '#334155', fontSize: '.76rem', fontWeight: 800, margin: '1rem 0 .5rem' }}>Submitted Ratings</h3>
           <div style={{ display: 'grid', gap: '8px', maxHeight: '520px', overflowY: 'auto' }}>
-            {(dashboard?.feedback || []).slice(0, feedbackLimit).map(row => (
+            {(dashboard?.feedback || []).map(row => (
               <article key={row.id} style={{ border: '1px solid #edf2f7', borderRadius: '9px', padding: '9px', background: '#fbfdff' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', gap: '8px' }}>
                   <strong style={{ color: '#b45309', fontSize: '.8rem' }}>{'★'.repeat(Number(row.rating || 0))}{'☆'.repeat(5 - Number(row.rating || 0))}</strong>
@@ -284,7 +282,6 @@ export default function AdminAnalyticsPage() {
             ))}
             {!dashboard?.feedback?.length && <Empty>There are no ratings for these filters.</Empty>}
           </div>
-          {(dashboard?.feedback?.length || 0) > feedbackLimit && <button type="button" onClick={() => setFeedbackLimit(value => value + 50)} style={{ marginTop: '10px', border: '1px solid #cbd5e1', borderRadius: '8px', padding: '7px 12px', background: '#fff', color: '#334155', fontSize: '.72rem', fontWeight: 800, cursor: 'pointer' }}>Load more ratings</button>}
         </section>
       </div>
 
