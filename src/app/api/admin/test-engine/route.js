@@ -24,7 +24,7 @@ async function clients() {
 export async function GET() {
   const { admin, error } = await clients()
   if (error) return error
-  const [mock, live, departments, subjects, topics, mockMaps, liveMaps, liveSubjectMaps] = await Promise.all([
+  const [mock, live, departments, subjects, topics, mockMaps, liveMaps, liveSubjectMaps, registrations] = await Promise.all([
     admin.from('mock_tests').select('*').order('created_at', { ascending: false }),
     admin.from('live_tests').select('*').order('created_at', { ascending: false }),
     admin.from('job_categories').select('id,name,full_name,short_name').order('name'),
@@ -33,15 +33,16 @@ export async function GET() {
     admin.from('mock_test_department_map').select('mock_test_id,job_category_id'),
     admin.from('live_test_department_map').select('live_test_id,job_category_id'),
     admin.from('live_test_subject_map').select('live_test_id,subject_id'),
+    admin.from('live_test_registrations').select('id,name,mobile,age,registered_at,test_start_at,is_blocked').order('registered_at', { ascending: false }).limit(1000),
   ])
-  const failed = [mock, live, departments, subjects, topics, mockMaps, liveMaps, liveSubjectMaps].find(x => x.error)
+  const failed = [mock, live, departments, subjects, topics, mockMaps, liveMaps, liveSubjectMaps, registrations].find(x => x.error)
   if (failed) return fail('Test configuration could not be loaded.', 500)
   const attach = (rows, maps, field, idField) => (rows.data || []).map(row => ({ ...row, department_ids: (maps.data || []).filter(m => m[idField] === row.id).map(m => m.job_category_id), ...(field ? { subject_map_ids: (liveSubjectMaps.data || []).filter(m => m.live_test_id === row.id).map(m => m.subject_id) } : {}) }))
   return NextResponse.json({
     ok: true,
     mockTests: attach(mock.data, mockMaps, false, 'mock_test_id'),
     liveTests: attach(live.data, liveMaps, true, 'live_test_id'),
-    departments: departments.data || [], subjects: subjects.data || [], topics: topics.data || [],
+    departments: departments.data || [], subjects: subjects.data || [], topics: topics.data || [], registrations: registrations.data || [],
   }, { headers: { 'Cache-Control': 'no-store' } })
 }
 
