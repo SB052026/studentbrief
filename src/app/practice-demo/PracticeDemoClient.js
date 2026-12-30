@@ -51,6 +51,17 @@ export default function PracticeDemoClient({ initialLanguage = 'en', endAt }) {
   const currentIndexRef = useRef(0)
   const doneRef = useRef(false)
   const finishRef = useRef(null)
+  const liveStartedRef = useRef(false)
+  const liveCompletedRef = useRef(false)
+
+  useEffect(() => {
+    if (liveStartedRef.current) return
+    liveStartedRef.current = true
+    fetch('/api/analytics/live-test', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'test_start' }), keepalive: true,
+    }).catch(() => {})
+  }, [])
 
   useEffect(() => {
     async function fetchSettings() {
@@ -83,6 +94,13 @@ export default function PracticeDemoClient({ initialLanguage = 'en', endAt }) {
     if (doneRef.current) return
     recordCurrentQuestionTime()
     doneRef.current = true
+    if (!liveCompletedRef.current) {
+      liveCompletedRef.current = true
+      fetch('/api/analytics/live-test', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'test_complete' }), keepalive: true,
+      }).catch(() => {})
+    }
     setDone(true)
   }
   finishRef.current = finishTest

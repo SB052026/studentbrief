@@ -25,6 +25,21 @@ function text(value: unknown, max: number) {
   return typeof value === "string" ? value.trim().slice(0, max) : "";
 }
 
+async function authenticatedUserId(req: Request, supabaseUrl: string, anonKey: string) {
+  const authorization = req.headers.get("authorization") || "";
+  if (!authorization || authorization === "Bearer " + anonKey) return null;
+  try {
+    const response = await fetch(supabaseUrl + "/auth/v1/user", {
+      headers: { apikey: anonKey, Authorization: authorization },
+    });
+    if (!response.ok) return null;
+    const user = await response.json();
+    return typeof user.id === "string" ? user.id : null;
+  } catch {
+    return null;
+  }
+}
+
 function coordinate(value: unknown, min: number, max: number) {
   const n = typeof value === "number" ? value : Number(value);
   return Number.isFinite(n) && n >= min && n <= max
@@ -65,7 +80,7 @@ Deno.serve(async (req: Request) => {
   if (text(payload.website, 200)) return json(200, { success: true }, origin);
 
   const action = text(payload.type || "contact", 30);
-  if (!["contact", "feedback", "pdf_download", "user_activity", "live_test_registration"].includes(action)) {
+  if (!["contact", "feedback", "pdf_download", "user_activity", "live_test_registration", "analytics_event"].includes(action)) {
     return json(400, { error: "Unsupported event type." }, origin);
   }
 
@@ -126,10 +141,31 @@ Deno.serve(async (req: Request) => {
     const comment = text(payload.comment, 1000);
     const page = text(payload.page, 200);
     const device = text(payload.device, 40);
+    const likedService = text(payload.liked_service, 80);
+    const allowedServices = ["Jobs", "Results", "Admit Cards", "Answer Keys", "Mock Test", "PYQ", "Live Test", "Syllabus", "Exam Pattern", "Articles", "Careers"];
     if (!Number.isInteger(rating) || rating < 1 || rating > 5) return json(400, { error: "Invalid rating." }, origin);
     if (page && !page.startsWith("/")) return json(400, { error: "Invalid page." }, origin);
+    if (likedService && !allowedServices.includes(likedService)) return json(400, { error: "Invalid service selection." }, origin);
+    const userId = await authenticatedUserId(req, supabaseUrl, anonKey);
     table = "feedback";
-    row = { rating, comment: comment || null, page: page || null, device: device || null };
+    row = { rating, comment: comment || null, page: page || null, device: device || null, liked_service: likedService || null, user_id: userId };
+  } else if (action === "analytics_event") {
+    const service = text(payload.service, 80);
+    const itemTitle = text(payload.item_title, 250);
+    const eventAction = text(payload.action, 30).toLowerCase();
+    const page = text(payload.page, 200);
+    const device = text(payload.device, 40);
+    const allowedServices = ["Jobs", "Results", "Admit Cards", "Answer Keys", "Mock Test", "PYQ", "Live Test", "Syllabus", "Exam Pattern", "Articles", "Careers"];
+    if (!allowedServices.includes(service)) return json(400, { error: "Invalid service." }, origin);
+    if (!["click", "view", "download", "test_start", "test_complete"].includes(eventAction)) return json(400, { error: "Invalid analytics action." }, origin);
+    if (page && !page.startsWith("/")) return json(400, { error: "Invalid page." }, origin);
+    const userId = await authenticatedUserId(req, supabaseUrl, anonKey);
+    const locationName = payload.location_consent === true ? text(payload.location_name, 250) : "";
+    table = "analytics_events";
+    row = {
+      user_id: userId, service, item_title: itemTitle || service, action: eventAction,
+      page: page || null, device: device || null, location_name: locationName || null,
+    };
   } else if (action === "pdf_download") {
     const title = text(payload.pdf_title, 250);
     const type = text(payload.pdf_type, 80);

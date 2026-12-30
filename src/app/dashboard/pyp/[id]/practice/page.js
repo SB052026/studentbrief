@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { shuffleArray, formatTime } from '@/lib/utils'
 import { useRouter } from 'next/navigation'
+import { submitPublicEvent } from '@/lib/submitPublicEvent'
 
 function safePyqBackHref(value) {
   return typeof value === 'string' && value.startsWith('/pyqs/') && !value.startsWith('//') && !value.includes('\\')
@@ -36,6 +37,7 @@ export default function PypPracticePage({ params, searchParams }) {
   const questionStartedAtRef = useRef(Date.now())
   const questionTimesRef = useRef({})
   const [questionTimes, setQuestionTimes] = useState({})
+  const analyticsStartedRef = useRef(false)
   const router = useRouter()
 
   useEffect(() => {
@@ -52,6 +54,17 @@ export default function PypPracticePage({ params, searchParams }) {
     }
     fetchSettings()
   }, [])
+
+  useEffect(() => {
+    if (!paper || !pypId || !questions.length || analyticsStartedRef.current) return
+    analyticsStartedRef.current = true
+    const ua = navigator.userAgent
+    const device = /Android/i.test(ua) ? 'Android' : /iPhone|iPad/i.test(ua) ? 'iOS' : /Windows/i.test(ua) ? 'Windows' : /Mac/i.test(ua) ? 'macOS' : /Linux/i.test(ua) ? 'Linux' : 'Unknown'
+    void submitPublicEvent('analytics_event', {
+      service: 'PYQ', item_title: paper.exam_name || 'Previous Year Paper',
+      action: 'test_start', page: window.location.pathname, device,
+    }).catch(() => {})
+  }, [paper, pypId, questions.length])
 
   useEffect(() => {
     let active = true
@@ -197,6 +210,12 @@ export default function PypPracticePage({ params, searchParams }) {
           localStorage.setItem(key, JSON.stringify(history.slice(-30)))
         } catch {}
       }
+      const ua = navigator.userAgent
+      const device = /Android/i.test(ua) ? 'Android' : /iPhone|iPad/i.test(ua) ? 'iOS' : /Windows/i.test(ua) ? 'Windows' : /Mac/i.test(ua) ? 'macOS' : /Linux/i.test(ua) ? 'Linux' : 'Unknown'
+      void submitPublicEvent('analytics_event', {
+        service: 'PYQ', item_title: paper?.exam_name || 'Previous Year Paper',
+        action: 'test_complete', page: window.location.pathname, device,
+      }).catch(() => {})
       setSubmitted(true)
     } catch (error) {
       console.error('PYP grading request failed:', error)
