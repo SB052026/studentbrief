@@ -24,7 +24,7 @@ function DetailGrid({ columns, headers, rows }) {
       </div>
       {rows.map((row, index) => (
         <div className="sb-detail-grid-row" style={gridStyle} key={index}>
-          {row.map((value, cellIndex) => <span key={cellIndex}>{value || '—'}</span>)}
+          {row.map((value, cellIndex) => <span key={cellIndex} data-label={headers[cellIndex]}>{value || '—'}</span>)}
         </div>
       ))}
     </div>
@@ -190,9 +190,9 @@ export default async function JobsExplorerDetailPage({ params }) {
         @media(max-width:640px) {
           .sb-detail-section { padding:.85rem; }
           .sb-detail-grid-head,.sb-detail-grid-row { grid-template-columns:minmax(0,1fr)!important; }
-          .sb-detail-grid-head span:not(:first-child) { display:none; }
+          .sb-detail-grid-head { display:none; }
           .sb-detail-grid-row span { padding:7px 9px; }
-          .sb-detail-grid-row span::before { content:attr(data-label); }
+          .sb-detail-grid-row span::before { content:attr(data-label) ': '; display:inline-block; font-weight:800; color:#64748b; margin-right:6px; }
         }
       `}</style>
     </div>
