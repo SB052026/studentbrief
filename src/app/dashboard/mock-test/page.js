@@ -1,51 +1,39 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { createClient } from '@/lib/supabase/client'
 import Link from 'next/link'
+import { createClient } from '@/lib/supabase/client'
 import Navbar from '@/components/layout/Navbar'
 import Footer from '@/components/layout/Footer'
 
 export default function MockTestPage() {
-  const [categories, setCategories] = useState([])
+  const [tests, setTests] = useState([])
   const [loading, setLoading] = useState(true)
-
+  const [error, setError] = useState('')
   useEffect(() => {
-    async function fetchCategories() {
-      const supabase = createClient()
-      const { data } = await supabase
-        .from('mock_categories')
-        .select('*')
-        .order('name')
-      setCategories(data || [])
+    let active = true
+    async function load() {
+      const { data, error: queryError } = await createClient().from('mock_tests')
+        .select('id,title,exam_name,mode,duration_minutes,total_questions,languages,created_at')
+        .order('created_at', { ascending: false })
+      if (!active) return
+      if (queryError) setError('Mock Tests load nahi ho paaye.')
+      setTests(data || [])
       setLoading(false)
     }
-    fetchCategories()
+    load()
+    return () => { active = false }
   }, [])
-
-  return (
-    <div className="page-wrapper">
-      <Navbar />
-      <main className="sb-assessment-list" style={{ flex: 1, maxWidth: '900px', margin: '0 auto', width: '100%', padding: '1.5rem 1rem' }}>
-        <h1 style={{ fontSize: '1.5rem', fontWeight: 900, color: '#26075F', marginBottom: '0.25rem' }}> Mock Tests</h1>
-        <p style={{ color: '#64748b', fontSize: '0.9rem', marginBottom: '1.5rem' }}>Select exam category</p>
-
-        {loading ? (
-          <div style={{ textAlign: 'center', padding: '3rem' }}><div className="loader" style={{ margin: '0 auto' }}></div></div>
-        ) : (
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '0.75rem' }}>
-            {categories.map(cat => (
-              <Link key={cat.id} href={`/dashboard/mock-test/category/${cat.id}`} style={{ textDecoration: 'none' }}>
-                <div style={{ background: `linear-gradient(135deg, ${cat.color}, ${cat.color}dd)`, borderRadius: '16px', padding: '1.25rem', textAlign: 'center', boxShadow: '0 4px 20px rgba(0,0,0,0.1)', height: '160px', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
-                  <span style={{ fontSize: '2.5rem', display: 'block', marginBottom: '0.5rem' }}>{cat.name?.trim()?.slice(0, 1)?.toUpperCase() || 'C'}</span>
-                  <h3 style={{ fontWeight: 800, color: 'white', fontSize: '0.95rem' }}>{cat.name}</h3>
-                </div>
-              </Link>
-            ))}
-          </div>
-        )}
-      </main>
-      <Footer />
-    </div>
-  )
+  return <div className="page-wrapper"><Navbar/><main className="sb-assessment-list" style={{ flex: 1, maxWidth: 900, margin: '0 auto', width: '100%', padding: '1.5rem 1rem' }}>
+    <h1 style={{ fontSize: '1.5rem', fontWeight: 900, color: '#172f68', marginBottom: 5 }}>Mock Tests</h1>
+    <p style={{ color: '#64748b', fontSize: 13, marginBottom: 18 }}>Choose a test and start your practice.</p>
+    {loading ? <div style={{ textAlign: 'center', padding: '3rem' }}><div className="loader" style={{ margin: '0 auto' }}/></div> : error ? <p role="alert" style={{ color: '#991b1b' }}>{error}</p> : tests.length ? <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(240px,1fr))', gap: 12 }}>
+      {tests.map(test => <article key={test.id} style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 12, padding: 16 }}>
+        <p style={{ color: '#c2410c', fontSize: 11, fontWeight: 900, textTransform: 'uppercase' }}>{test.mode === 'subject' ? 'Subject Test' : test.mode === 'topic' ? 'Topic-Wise Test' : 'Full Test'}</p>
+        <h2 style={{ color: '#172f68', fontSize: 16, fontWeight: 900, marginTop: 5 }}>{test.title}</h2>
+        <p style={{ color: '#64748b', fontSize: 12, marginTop: 4 }}>{test.exam_name || 'All exams'} · {test.total_questions} questions · {test.duration_minutes} minutes · {(test.languages || ['en']).map(x => x === 'hi' ? 'Hindi' : 'English').join(' + ')}</p>
+        <Link href={`/dashboard/mock-test/instructions?id=${test.id}&title=${encodeURIComponent(test.title)}`} style={{ display: 'inline-block', marginTop: 13, padding: '9px 14px', background: '#172f68', color: '#fff', borderRadius: 8, fontSize: 13, fontWeight: 800, textDecoration: 'none' }}>Start Test</Link>
+      </article>)}
+    </div> : <p style={{ color: '#64748b', padding: 18, background: '#fff', borderRadius: 10 }}>No Mock Tests are available right now.</p>}
+  </main><Footer/></div>
 }
