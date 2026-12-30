@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useMemo, useRef } from 'react'
 import Link from 'next/link'
+import { usePathname } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { useUser } from '@/components/UserProvider'
 import LogicalBackLink from '@/components/layout/LogicalBackLink'
@@ -192,6 +193,8 @@ function findSearchCorrection(rawQuery, items) {
 
 export default function Navbar() {
   const { user, dbUser, signOut } = useUser()
+  const pathname = usePathname()
+  const isStudentArea = pathname === '/dashboard' || pathname.startsWith('/dashboard/')
   const [loggingOut, setLoggingOut] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
   const [searchOpen, setSearchOpen] = useState(false)
@@ -570,13 +573,11 @@ export default function Navbar() {
       {menuOpen && (
         <div style={{ background: 'rgba(38,7,95,0.98)', backdropFilter: 'blur(10px)', padding: '0.75rem 1rem 1rem', display: 'flex', flexDirection: 'column', gap: '0.25rem', borderTop: '1px solid rgba(255,255,255,0.1)', position: 'fixed', top: '56px', left: 0, right: 0, zIndex: 9999, maxHeight: '80vh', overflowY: 'auto' }}>
           <Link href="/" onClick={() => setMenuOpen(false)} style={menuLink}>Home</Link>
-          {user && dbUser?.role === 'student' ? (
+          {isStudentArea && user && dbUser?.role === 'student' ? (
             <>
               <Link href="/dashboard" onClick={() => setMenuOpen(false)} style={menuLink}>Student Dashboard</Link>
               <button type="button" onClick={handleStudentLogout} disabled={loggingOut} style={{ ...menuLink, textAlign: 'left', background: 'transparent', border: 0, cursor: 'pointer' }}>{loggingOut ? 'Signing out…' : 'Logout'}</button>
             </>
-          ) : user ? (
-            <Link href="/sb-control-7f3c9a2e/panel" onClick={() => setMenuOpen(false)} style={menuLink}>Admin Panel</Link>
           ) : (
             <Link href="/login" onClick={() => setMenuOpen(false)} style={menuLink}>Student Login</Link>
           )}

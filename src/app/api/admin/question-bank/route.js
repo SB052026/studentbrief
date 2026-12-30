@@ -1,11 +1,11 @@
 import { NextResponse } from 'next/server'
 import { createClient as createServerSupabaseClient } from '@/lib/supabase/server'
 import { createClient as createAdminClient } from '@supabase/supabase-js'
+import { isAdminUser } from '@/lib/auth/admin'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
 
-const ADMIN_EMAIL = 'v07kum@gmail.com'
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 const FIELDS = [
   'question', 'option_a', 'option_b', 'option_c', 'option_d',
@@ -74,7 +74,7 @@ export async function POST(request) {
 
   const sessionClient = await createServerSupabaseClient()
   const { data: { user }, error: authError } = await sessionClient.auth.getUser()
-  if (authError || !user || user.email?.toLowerCase() !== ADMIN_EMAIL || !user.email_confirmed_at) {
+  if (authError || !isAdminUser(user)) {
     return fail('Admin access required.', 403)
   }
 

@@ -13,7 +13,7 @@ export default function AdminAccessPage() {
     const params = new URLSearchParams(window.location.search)
     const reason = params.get('error')
     if (reason === 'not-authorized') {
-      setError('यह Google account Admin के लिए authorized नहीं है। कृपया authorized Admin account से sign in करें।')
+      setError('Access denied: Admin account required.')
     } else if (reason === 'oauth') {
       setError('Google sign-in पूरा नहीं हुआ। Supabase Auth में redirect URL और Google provider configuration जाँचें।')
     }
@@ -23,12 +23,17 @@ export default function AdminAccessPage() {
     if (loading) return
     setLoading(true)
     setError('')
-    const supabase = createClient()
-    const { error: authError } = await supabase.auth.signInWithOAuth({
-      provider: 'google',
-      options: { redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(ADMIN_PANEL_PATH)}` },
-    })
-    if (authError) {
+    try {
+      const supabase = createClient()
+      const { error: authError } = await supabase.auth.signInWithOAuth({
+        provider: 'google',
+        options: {
+          redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(ADMIN_PANEL_PATH)}`,
+          queryParams: { prompt: 'select_account' },
+        },
+      })
+      if (authError) throw authError
+    } catch {
       setError('Google sign-in शुरू नहीं हो पाया। Supabase Google provider configuration जाँचें।')
       setLoading(false)
     }

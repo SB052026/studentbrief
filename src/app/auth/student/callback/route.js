@@ -1,15 +1,22 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
+import { isAdminEmail, isGoogleStudentIdentity } from '@/lib/auth/admin'
 
-const PROFILE_FIELDS = 'name,mobile,age,education,state,district,interested_jobs,role'
+const PROFILE_FIELDS = 'name,mobile,age,education,state,district,interested_jobs,role,is_blocked'
 
 function hasCompleteProfile(profile) {
-  if (!profile) return false
+  if (!profile || profile.role !== 'student') return false
   const required = ['name', 'mobile', 'education', 'state', 'district', 'interested_jobs']
   return required.every(field => typeof profile[field] === 'string' && profile[field].trim().length > 0)
     && Number.isInteger(Number(profile.age))
     && Number(profile.age) >= 13
     && Number(profile.age) <= 100
+}
+
+function redirectNoStore(url) {
+  const response = NextResponse.redirect(url)
+  response.headers.set('Cache-Control', 'private, no-store, max-age=0')
+  return response
 }
 
 export async function GET(request) {
@@ -18,26 +25,24 @@ export async function GET(request) {
   const supabase = await createClient()
 
   if (!code) {
-    return NextResponse.redirect(new URL('/login?error=oauth', url.origin))
+    return redirectNoStore(new URL('/login?error=oauth', url.origin))
   }
 
   const { error: exchangeError } = await supabase.auth.exchangeCodeForSession(code)
   if (exchangeError) {
-    return NextResponse.redirect(new URL('/login?error=oauth', url.origin))
+    return redirectNoStore(new URL('/login?error=oauth', url.origin))
   }
 
   const { data: { user }, error: userError } = await supabase.auth.getUser()
-  const configuredAdmin = process.env.ADMIN_EMAIL?.trim().toLowerCase()
 
-  // Admin identities are never admitted through the student OAuth entry point.
-  if (!userError && user?.email && configuredAdmin && user.email.toLowerCase() === configuredAdmin) {
-    await supabase.auth.signOut()
-    return NextResponse.redirect(new URL('/login?error=invalid-id', url.origin))
+  if (!userError && isAdminEmail(user)) {
+    await supabase.auth.signOut({ scope: 'local' })
+    return redirectNoStore(new URL('/login?error=invalid-id', url.origin))
   }
 
-  if (userError || !user?.id || !user.email || user.app_metadata?.provider !== 'google') {
-    await supabase.auth.signOut()
-    return NextResponse.redirect(new URL('/login?error=account', url.origin))
+  if (userError || !isGoogleStudentIdentity(user)) {
+    await supabase.auth.signOut({ scope: 'local' })
+    return redirectNoStore(new URL('/login?error=account', url.origin))
   }
 
   const { data: profile, error: profileError } = await supabase
@@ -47,14 +52,19 @@ export async function GET(request) {
     .maybeSingle()
 
   if (profileError) {
-    await supabase.auth.signOut()
-    return NextResponse.redirect(new URL('/login?error=profile', url.origin))
+    await supabase.auth.signOut({ scope: 'local' })
+    return redirectNoStore(new URL('/login?error=profile', url.origin))
+  }
+
+  if (profile?.is_blocked === true) {
+    await supabase.auth.signOut({ scope: 'local' })
+    return redirectNoStore(new URL('/login?error=account-blocked', url.origin))
   }
 
   if (profile?.role && profile.role !== 'student') {
-    await supabase.auth.signOut()
-    return NextResponse.redirect(new URL('/login?error=wrong-role', url.origin))
+    await supabase.auth.signOut({ scope: 'local' })
+    return redirectNoStore(new URL('/login?error=wrong-role', url.origin))
   }
 
-  return NextResponse.redirect(new URL(hasCompleteProfile(profile) ? '/dashboard' : '/complete-profile', url.origin))
+  return redirectNoStore(new URL(hasCompleteProfile(profile) ? '/dashboard' : '/complete-profile', url.origin))
 }

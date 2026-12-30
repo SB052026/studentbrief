@@ -1,0 +1,28 @@
+import 'server-only'
+
+export function isAdminEmail(user) {
+  const configuredEmail = process.env.ADMIN_EMAIL?.trim().toLowerCase()
+  return Boolean(
+    configuredEmail &&
+    typeof user?.email === 'string' &&
+    user.email.trim().toLowerCase() === configuredEmail
+  )
+}
+
+export function isAdminUser(user) {
+  return Boolean(
+    isAdminEmail(user) &&
+    user.email_confirmed_at &&
+    user.app_metadata?.provider === 'google'
+  )
+}
+
+export function isGoogleStudentIdentity(user) {
+  return Boolean(
+    user?.id &&
+    typeof user.email === 'string' &&
+    user.email.length > 0 &&
+    user.app_metadata?.provider === 'google' &&
+    !isAdminEmail(user)
+  )
+}
