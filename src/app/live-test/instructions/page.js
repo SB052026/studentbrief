@@ -4,7 +4,7 @@ import { redirect } from 'next/navigation'
 import { createClient as createSupabaseClient } from '@supabase/supabase-js'
 import Navbar from '@/components/layout/Navbar'
 import Footer from '@/components/layout/Footer'
-import { LiveTestInstructionsClient, BlockedLiveTestNotice } from '@/components/LiveTestScheduleClient'
+import { LiveTestInstructionsClient } from '@/components/LiveTestScheduleClient'
 import { createClient } from '@/lib/supabase/server'
 
 export const dynamic = 'force-dynamic'
