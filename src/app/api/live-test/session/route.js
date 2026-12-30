@@ -22,9 +22,11 @@ async function getContext(allowSubmitGrace = false, allowResultReadAfterEnd = fa
   const registrationHash = createHash('sha256').update(registrationToken).digest('hex')
   const admissionHash = createHash('sha256').update(admissionToken).digest('hex')
   const now = Date.now()
+  const admissionQuery = admin.from('live_test_admissions').select('token_hash,expires_at').eq('token_hash', admissionHash)
+  if (!allowResultReadAfterEnd) admissionQuery.gt('expires_at', new Date(now - (allowSubmitGrace ? 15000 : 0)).toISOString())
   const [scheduleResult, admissionResult] = await Promise.all([
     admin.from('live_test_schedule').select('start_at,duration_minutes,is_enabled').eq('id', 1).maybeSingle(),
-    admin.from('live_test_admissions').select('token_hash,expires_at').eq('token_hash', admissionHash).gt('expires_at', new Date(now - (allowSubmitGrace ? 15000 : 0)).toISOString()).maybeSingle(),
+    admissionQuery.maybeSingle(),
   ])
   const schedule = scheduleResult.data
   if (scheduleResult.error || admissionResult.error || !admissionResult.data || !schedule?.is_enabled) return { error: fail('Live Test entry could not be verified.', 403) }
