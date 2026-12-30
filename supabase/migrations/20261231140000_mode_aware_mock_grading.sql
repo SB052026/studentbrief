@@ -176,7 +176,7 @@ begin
     v_skipped := greatest(v_total - v_correct - v_wrong, 0);
     v_duration := greatest(0, least(86400, coalesce(new.duration_seconds, floor(extract(epoch from (now() - old.started_at)))::integer)));
 
-    select coalesce(jsonb_object_agg(q.id::text, upper(new.answers ->> q.id::text)
+    select coalesce(jsonb_object_agg(q.id::text, upper(new.answers ->> q.id::text))
       filter (where upper(coalesce(new.answers ->> q.id::text, '')) in ('A','B','C','D')), '{}'::jsonb)
     into v_normalized_answers
     from public.mock_questions q
