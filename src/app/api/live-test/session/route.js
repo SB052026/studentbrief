@@ -66,6 +66,8 @@ export async function GET() {
 }
 
 export async function POST(request) {
+  const origin = request.headers.get('origin')
+  if (!origin || origin !== new URL(request.url).origin) return fail('Invalid request origin.', 403)
   let body
   try { const raw = await request.text(); if (raw.length > 65536) return fail('Submission is too large.', 413); body = JSON.parse(raw) } catch { return fail('Invalid submission.', 400) }
   const action = body?.action === 'save' ? 'save' : 'submit'
