@@ -34,7 +34,7 @@ export default function Footer() {
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '2rem' }}>
         <div>
           {settings.logo_url ? <img src={settings.logo_url} alt="StudentBrief" style={{ display: 'block', width: 'min(150px, 40vw)', height: 52, maxWidth: 150, maxHeight: 52, objectFit: 'contain', objectPosition: 'left center', marginBottom: 10 }} /> : <h3 style={{ fontSize: '1.3rem', fontWeight: 900, color: 'white', marginBottom: '0.75rem' }}>Student<span style={{ color: '#F4640B' }}>Brief</span></h3>}
-          <p style={{ color: 'rgba(191,219,254,0.7)', fontSize: '0.8rem', lineHeight: 1.6 }}>{settings.slogan || 'Latest Govt Jobs, Results, Mock Tests, Previous Year Papers aur Live Tests students ke liye.'}</p>
+          {settings.slogan && <p style={{ color: 'rgba(191,219,254,0.7)', fontSize: '0.8rem', lineHeight: 1.6 }}>{settings.slogan}</p>}
           {settings.app_download_link && <a href={settings.app_download_link} target="_blank" rel="noopener noreferrer" style={{ display: 'inline-block', marginTop: 12, color: 'white', background: '#F4640B', borderRadius: 8, padding: '8px 12px', textDecoration: 'none', fontSize: 12, fontWeight: 700 }}>Download App</a>}
         </div>
         <div>
