@@ -11,14 +11,22 @@ export default function AdminArticlesPage() {
   const [showForm, setShowForm] = useState(false)
   const [saving, setSaving] = useState(false)
   const [uploading, setUploading] = useState(false)
+  const [message, setMessage] = useState('')
   const [editId, setEditId] = useState(null)
   const [form, setForm] = useState({ title: '', description: '', image_url: '', video_url: '', link: '', order_no: '0', is_active: true })
 
   async function fetchArticles() {
-    const supabase = createClient()
-    const { data } = await supabase.from('articles').select('*').order('order_no')
-    setArticles(data || [])
-    setLoading(false)
+    try {
+      const response = await fetch('/api/admin/articles', { cache: 'no-store', credentials: 'same-origin' })
+      const result = await response.json().catch(() => ({}))
+      if (!response.ok || !result.ok) throw new Error(result.error || 'Articles could not be loaded.')
+      setArticles(result.articles || [])
+      setMessage('')
+    } catch (error) {
+      setMessage(error.message || 'Articles could not be loaded.')
+    } finally {
+      setLoading(false)
+    }
   }
 
   useEffect(() => { fetchArticles() }, [])
@@ -30,29 +38,62 @@ export default function AdminArticlesPage() {
   }
 
   async function handleSave() {
-    if (!form.title) return alert('Title zaroori hai!')
+    if (!form.title.trim()) return setMessage('Title zaroori hai!')
     setSaving(true)
-    const supabase = createClient()
-    const data = {
-      title: form.title,
-      description: form.description || null,
-      image_url: form.image_url || null,
-      video_url: form.video_url || null,
-      link: form.link || null,
-      order_no: parseInt(form.order_no) || 0,
-      is_active: form.is_active,
+    setMessage('')
+    try {
+      const response = await fetch('/api/admin/articles', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'save',
+          id: editId,
+          title: form.title,
+          description: form.description,
+          image_url: form.image_url,
+          video_url: form.video_url,
+          link: form.link,
+          order_no: form.order_no,
+          is_active: form.is_active,
+        }),
+      })
+      const result = await response.json().catch(() => ({}))
+      if (!response.ok || !result.ok || !result.article) throw new Error(result.error || 'Article could not be saved.')
+      const saved = result.article
+      setArticles(current => {
+        const next = editId
+          ? current.map(item => item.id === saved.id ? saved : item)
+          : [...current, saved]
+        return next.sort((a, b) => (a.order_no ?? 0) - (b.order_no ?? 0))
+      })
+      resetForm()
+      setMessage(editId ? 'Article updated.' : 'Article saved.')
+    } catch (error) {
+      setMessage(error.message || 'Article could not be saved.')
+    } finally {
+      setSaving(false)
     }
-    if (editId) await supabase.from('articles').update(data).eq('id', editId)
-    else await supabase.from('articles').insert(data)
-    await fetchArticles()
-    resetForm()
-    setSaving(false)
   }
 
   async function handleDelete(id) {
-    if (!confirm('Delete karna chahte hain?')) return
-    await createClient().from('articles').delete().eq('id', id)
-    await fetchArticles()
+    if (!confirm('Permanently delete this article? This cannot be undone.')) return
+    setMessage('')
+    try {
+      const response = await fetch('/api/admin/articles', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'delete', id }),
+      })
+      const result = await response.json().catch(() => ({}))
+      if (!response.ok || !result.ok) throw new Error(result.error || 'Article could not be deleted.')
+      setArticles(current => current.filter(item => item.id !== id))
+      if (editId === id) resetForm()
+      setMessage('Article permanently deleted.')
+    } catch (error) {
+      setMessage(error.message || 'Article could not be deleted.')
+    }
   }
 
   function handleEdit(item) {
@@ -86,6 +127,7 @@ export default function AdminArticlesPage() {
 
   return (
     <div>
+      {message && <p role="status" style={{ margin: '0 0 1rem', padding: '10px 12px', borderRadius: '8px', background: '#fff7ed', color: '#9a3412', fontSize: '0.82rem', fontWeight: 600 }}>{message}</p>}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
         <h1 style={pageTitle}> Articles & Updates</h1>
         <button onClick={() => { resetForm(); setShowForm(true) }} style={{ background: '#f97316', color: 'white', border: 'none', padding: '8px 16px', borderRadius: '10px', cursor: 'pointer', fontSize: '0.8rem', fontWeight: 700, fontFamily: 'Poppins, sans-serif' }}>+ New Article</button>
