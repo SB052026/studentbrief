@@ -22,6 +22,20 @@ function sameOrigin(request) {
   try { return new URL(origin).host.toLowerCase() === host.toLowerCase() } catch { return false }
 }
 const cleanText = (v, n = 2000) => typeof v === 'string' ? v.trim().slice(0, n) : ''
+function indiaDate() {
+  const parts = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date())
+  const values = Object.fromEntries(parts.map(part => [part.type, part.value]))
+  return `${values.year}-${values.month}-${values.day}`
+}
+const isExpiredDate = value => /^\\d{4}-\\d{2}-\\d{2}$/.test(value || '') && value < indiaDate()
+async function removeResumeFiles(db, paths) {
+  const uniquePaths = [...new Set(paths.filter(path => typeof path === 'string' && path.trim()))]
+  for (let i = 0; i < uniquePaths.length; i += 1000) {
+    const { error } = await db.storage.from(BUCKET).remove(uniquePaths.slice(i, i + 1000))
+    if (error) return false
+  }
+  return true
+}
 const cleanList = (v, n = 30) => Array.isArray(v) ? [...new Set(v.filter(x => typeof x === 'string').map(x => x.trim()).filter(Boolean))].slice(0, n) : []
 export async function GET(request) {
   if (!(await authorize())) return reply({ ok: false, error: 'Admin access required.' }, 403)
@@ -112,16 +126,40 @@ export async function POST(request) {
   }
   if (body.action === 'delete-applicant') {
     if (!UUID.test(body.id || '')) return reply({ ok: false, error: 'Invalid applicant.' }, 400)
-    const { data: applicant, error } = await db.from('career_applications').select('id,resume_path').eq('id', body.id).maybeSingle()
+    const { data: applicant, error } = await db.from('career_applications').select('id,career_id,resume_path').eq('id', body.id).maybeSingle()
     if (error) return reply({ ok: false, error: 'Applicant could not be verified.' }, 500)
     if (!applicant) return reply({ ok: false, error: 'Applicant not found.' }, 404)
-    if (applicant.resume_path) {
-      const { error: storageError } = await db.storage.from(BUCKET).remove([applicant.resume_path])
-      if (storageError) return reply({ ok: false, error: 'Resume deletion failed; record retained.' }, 500)
+    const { data: career, error: careerError } = await db.from('careers').select('last_date').eq('id', applicant.career_id).maybeSingle()
+    if (careerError) return reply({ ok: false, error: 'Vacancy could not be verified.' }, 500)
+    if (!career || !isExpiredDate(career.last_date)) return reply({ ok: false, error: 'Applicants can only be deleted from expired vacancies.' }, 409)
+    if (!(await removeResumeFiles(db, applicant.resume_path ? [applicant.resume_path] : []))) return reply({ ok: false, error: 'Resume deletion failed; applicant record retained.' }, 500)
+    const { data: deleted, error: deleteError } = await db.from('career_applications').delete().eq('id', body.id).select('id')
+    if (deleteError || !deleted?.length) return reply({ ok: false, error: 'Applicant record could not be verified as deleted.' }, 500)
+    const { count, error: verifyError } = await db.from('career_applications').select('id', { count: 'exact', head: true }).eq('id', body.id)
+    if (verifyError || count !== 0) return reply({ ok: false, error: 'Applicant deletion could not be verified.' }, 500)
+    return reply({ ok: true, deletedCount: 1 })
+  }
+  if (body.action === 'delete-all-applicants') {
+    const careerId = body.careerId
+    if (!UUID.test(careerId || '')) return reply({ ok: false, error: 'Invalid vacancy.' }, 400)
+    const { data: career, error: careerError } = await db.from('careers').select('last_date').eq('id', careerId).maybeSingle()
+    if (careerError) return reply({ ok: false, error: 'Vacancy could not be verified.' }, 500)
+    if (!career) return reply({ ok: false, error: 'Vacancy not found.' }, 404)
+    if (!isExpiredDate(career.last_date)) return reply({ ok: false, error: 'Applicants can only be deleted from expired vacancies.' }, 409)
+    const rows = []
+    for (let offset = 0; ; offset += 1000) {
+      const { data, error } = await db.from('career_applications').select('id,resume_path').eq('career_id', careerId).range(offset, offset + 999)
+      if (error) return reply({ ok: false, error: 'Applicants could not be verified.' }, 500)
+      rows.push(...(data || []))
+      if (!data || data.length < 1000) break
     }
-    const { error: deleteError } = await db.from('career_applications').delete().eq('id', body.id)
-    if (deleteError) return reply({ ok: false, error: 'Applicant record could not be deleted.' }, 500)
-    return reply({ ok: true })
+    if (!rows.length) return reply({ ok: true, deletedCount: 0 })
+    if (!(await removeResumeFiles(db, rows.map(row => row.resume_path)))) return reply({ ok: false, error: 'Resume deletion failed; applicant records retained.' }, 500)
+    const { data: deleted, error: deleteError } = await db.from('career_applications').delete().eq('career_id', careerId).select('id')
+    if (deleteError || deleted?.length !== rows.length) return reply({ ok: false, error: 'Applicant records could not be verified as deleted.' }, 500)
+    const { count, error: verifyError } = await db.from('career_applications').select('id', { count: 'exact', head: true }).eq('career_id', careerId)
+    if (verifyError || count !== 0) return reply({ ok: false, error: 'Bulk deletion could not be verified.' }, 500)
+    return reply({ ok: true, deletedCount: deleted.length })
   }
   if (body.action === 'resume') {
     if (!UUID.test(body.id || '')) return reply({ ok: false, error: 'Invalid applicant.' }, 400)
