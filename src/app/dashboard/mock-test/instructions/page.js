@@ -32,7 +32,7 @@ function InstructionsContent() {
         supabase.from('site_settings').select('value').eq('key', 'mock_instructions').single(),
       ])
       setTest(testData)
-      let instr = instrData?.value || ''
+      let instr = testData?.instructions || instrData?.value || 'Read every question carefully. Select one answer for each question. You may change your answers before submitting. The test will submit automatically when the timer ends.'
       instr = instr.replace('{questions}', testData?.total_questions || '?')
       instr = instr.replace('{duration}', testData?.duration_minutes || '?')
       setInstructions(instr)
@@ -104,7 +104,7 @@ function InstructionsContent() {
       </div>
 
       <div style={{ background: 'white', borderRadius: '16px', padding: '1.25rem', boxShadow: '0 4px 20px rgba(0,0,0,0.06)', marginBottom: '1rem' }}>
-        <h2 style={{ fontWeight: 800, color: '#26075F', fontSize: '0.95rem', marginBottom: '1rem' }}> Instructions</h2>
+        <h2 style={{ fontWeight: 800, color: '#26075F', fontSize: '0.95rem', marginBottom: '1rem' }}> Instructions {test?.instructions_locked !== false ? '(Locked)' : ''}</h2>
         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
           {instructions.replace(/\\n/g, '\n').split('\n').filter(l => l.trim()).map((line, i) => (
             <div key={i} style={{ display: 'flex', alignItems: 'flex-start', gap: '8px' }}>
