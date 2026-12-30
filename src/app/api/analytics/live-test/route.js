@@ -51,11 +51,20 @@ export async function POST(request) {
   if (!registrationToken || !admissionToken) return reply({ ok: false, error: 'Live Test entry is not verified.' }, 403)
 
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY
-  if (!url || !key) return reply({ ok: false, error: 'Analytics service unavailable.' }, 503)
-  const db = createSupabaseClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } })
+  const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY
+  if (!url || !anonKey || !serviceKey) return reply({ ok: false, error: 'Analytics service unavailable.' }, 503)
 
-  const { data: schedule, error: scheduleError } = await db.from('live_test_schedule')
+  const registrationHash = hashToken(registrationToken)
+  const admissionHash = hashToken(admissionToken)
+  const lookupClient = createSupabaseClient(url, anonKey, {
+    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+    global: { headers: {
+      'x-live-test-registration-hash': registrationHash,
+      'x-live-test-admission-hash': admissionHash,
+    } },
+  })
+  const { data: schedule, error: scheduleError } = await lookupClient.from('live_test_schedule')
     .select('start_at,duration_minutes,is_enabled').eq('id', 1).maybeSingle()
   if (scheduleError || !schedule?.is_enabled || !schedule.start_at) return reply({ ok: false, error: 'Live Test schedule unavailable.' }, 403)
 
@@ -67,17 +76,16 @@ export async function POST(request) {
     return reply({ ok: false, error: 'Live Test event is outside the allowed test window.' }, 403)
   }
 
-  const registrationHash = hashToken(registrationToken)
-  const admissionHash = hashToken(admissionToken)
   const [{ data: registration, error: registrationError }, { data: admission, error: admissionError }] = await Promise.all([
-    db.from('live_test_registrations').select('id').eq('device_token_hash', registrationHash)
+    lookupClient.from('live_test_registrations').select('id').eq('device_token_hash', registrationHash)
       .eq('test_start_at', schedule.start_at).eq('is_blocked', false).maybeSingle(),
-    db.from('live_test_admissions').select('token_hash').eq('token_hash', admissionHash).maybeSingle(),
+    lookupClient.from('live_test_admissions').select('token_hash').eq('token_hash', admissionHash).maybeSingle(),
   ])
   if (registrationError || admissionError || !registration || !admission) {
     return reply({ ok: false, error: 'Live Test entry is not verified.' }, 403)
   }
 
+  const db = createSupabaseClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } })
   const agent = request.headers.get('user-agent') || ''
   const { error } = await db.from('analytics_events').insert({
     registration_id: registration.id,
