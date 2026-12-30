@@ -158,11 +158,11 @@ export async function POST(request) {
     }
     if (!rows.length) return reply({ ok: true, deletedCount: 0 })
     if (!(await removeResumeFiles(db, rows.map(row => row.resume_path)))) return reply({ ok: false, error: 'Resume deletion failed; applicant records retained.' }, 500)
-    const { data: deleted, error: deleteError } = await db.from('career_applications').delete().eq('career_id', careerId).select('id')
-    if (deleteError || deleted?.length !== rows.length) return reply({ ok: false, error: 'Applicant records could not be verified as deleted.' }, 500)
+    const { error: deleteError } = await db.from('career_applications').delete().eq('career_id', careerId)
+    if (deleteError) return reply({ ok: false, error: 'Applicant records could not be deleted.' }, 500)
     const { count, error: verifyError } = await db.from('career_applications').select('id', { count: 'exact', head: true }).eq('career_id', careerId)
     if (verifyError || count !== 0) return reply({ ok: false, error: 'Bulk deletion could not be verified.' }, 500)
-    return reply({ ok: true, deletedCount: deleted.length })
+    return reply({ ok: true, deletedCount: rows.length })
   }
   if (body.action === 'resume') {
     if (!UUID.test(body.id || '')) return reply({ ok: false, error: 'Invalid applicant.' }, 400)
