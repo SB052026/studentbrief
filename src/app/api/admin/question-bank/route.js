@@ -75,6 +75,22 @@ function sanitizeQuestion(row, parentField, parentId, includePypMetadata = false
   return clean
 }
 
+async function invalidatePublishedParent(admin, kind, parentId) {
+  if (!parentId) return
+  if (kind === 'mock') {
+    await admin.from('mock_tests').update({ is_published: false }).eq('id', parentId)
+    return
+  }
+  if (kind === 'live') {
+    const { data: test } = await admin.from('live_tests').select('test_date').eq('id', parentId).maybeSingle()
+    if (!test?.test_date) return
+    const { data: schedule } = await admin.from('live_test_schedule').select('start_at').eq('id', 1).maybeSingle()
+    if (schedule?.start_at === test.test_date) {
+      await admin.from('live_test_schedule').update({ is_enabled: false, updated_at: new Date().toISOString() }).eq('id', 1)
+    }
+  }
+}
+
 async function validateMockQuestionTags(admin, testId, rows) {
   const { data: test, error } = await admin.from('mock_tests').select('mode,subject_ids,topic_ids').eq('id', testId).maybeSingle()
   if (error || !test) return 'Mock Test not found.'
@@ -165,6 +181,7 @@ export async function POST(request) {
       console.error('Admin question insert failed:', error.message)
       return fail('Questions could not be saved.', 500)
     }
+    await invalidatePublishedParent(admin, kind, body.parentId)
     return NextResponse.json({ ok: true, inserted: data?.length || cleanRows.length }, { headers: { 'Cache-Control': 'no-store' } })
   }
 
@@ -176,16 +193,19 @@ export async function POST(request) {
     delete clean[parentField]
     const { error } = await admin.from(table).update(clean).eq('id', body.id).eq(parentField, body.parentId)
     if (error) { console.error('Admin question update failed:', error.message); return fail('Question could not be updated.', 500) }
+    await invalidatePublishedParent(admin, kind, body.parentId)
     return NextResponse.json({ ok: true }, { headers: { 'Cache-Control': 'no-store' } })
   }
 
   if (action === 'delete') {
     if (typeof body.id !== 'string' || !UUID_RE.test(body.id)) return fail('Invalid question reference.')
+    const { data: existingQuestion } = await admin.from(table).select(parentField).eq('id', body.id).maybeSingle()
     const { error } = await admin.from(table).delete().eq('id', body.id)
     if (error) {
       console.error('Admin question delete failed:', error.message)
       return fail('Question could not be deleted.', 500)
     }
+    await invalidatePublishedParent(admin, kind, existingQuestion?.[parentField])
     return NextResponse.json({ ok: true }, { headers: { 'Cache-Control': 'no-store' } })
   }
 
@@ -196,6 +216,7 @@ export async function POST(request) {
       console.error('Admin question cleanup failed:', error.message)
       return fail('Questions could not be deleted.', 500)
     }
+    await invalidatePublishedParent(admin, kind, body.parentId)
     return NextResponse.json({ ok: true }, { headers: { 'Cache-Control': 'no-store' } })
   }
 
