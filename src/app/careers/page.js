@@ -8,7 +8,7 @@ function ApplicationForm({career,onDone}) {
  const [busy,setBusy]=useState(false),[error,setError]=useState(''),[done,setDone]=useState(false)
  async function submit(e){
   e.preventDefault();setBusy(true);setError('')
-  try{const form=new FormData(e.currentTarget);form.set('career_id',career.id);const r=await fetch('/api/careers/apply',{method:'POST',body:form});const d=await r.json();if(!r.ok||!d.ok)throw Error(d.error||'Application failed.');setDone(true);e.currentTarget.reset();onDone?.()}catch(err){setError(err.message)}finally{setBusy(false)}
+  try{const formElement=e.currentTarget;const form=new FormData(formElement);form.set('career_id',career.id);const r=await fetch('/api/careers/apply',{method:'POST',body:form});const d=await r.json();if(!r.ok||!d.ok)throw Error(d.error||'Application failed.');setDone(true);formElement.reset();onDone?.()}catch(err){setError(err.message)}finally{setBusy(false)}
  }
  if(done)return <p role="status" style={{color:'#166534',fontWeight:800,fontSize:13}}>Application submitted successfully. Thank you.</p>
  return <form onSubmit={submit} style={{marginTop:16,paddingTop:15,borderTop:'1px solid #e2e8f0'}}>
