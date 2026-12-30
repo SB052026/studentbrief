@@ -75,72 +75,22 @@ export async function POST(request) {
     return json({ ok: true, deleted: true })
   }
 
-  const { data: targetAuthResult, error: targetAuthError } = await supabase.auth.admin.getUserById(studentId)
-  if (targetAuthError) return json({ ok: false, error: 'Could not verify the target account.' }, 500)
-  const targetAuthUser = targetAuthResult?.user
-  if (!targetAuthUser) return json({ ok: false, error: 'Student account not found.' }, 404)
-  if (
-    studentId === user.id ||
-    isAdminUser(targetAuthUser) ||
-    targetAuthUser.app_metadata?.role === 'admin'
-  ) {
-    return json({ ok: false, error: 'Cannot block or delete an admin account.' }, 403)
-  }
-
   const { data: profile, error: profileError } = await supabase.from('users')
-    .select('id,is_blocked').eq('id', studentId).eq('role', 'student').maybeSingle()
-  if (profileError) return json({ ok: false, error: 'Could not verify the student account.' }, 500)
-  if (!profile) return json({ ok: false, error: 'Student account not found.' }, 404)
+    .select('id,is_blocked').eq('id', studentId).maybeSingle()
+  if (profileError) return json({ ok: false, error: 'Could not verify the student profile.' }, 500)
+  if (!profile) return json({ ok: false, error: 'Student profile not found.' }, 404)
 
   if (action === 'toggle-block') {
     const isBlocked = !profile.is_blocked
-    const { error: authUpdateError } = await supabase.auth.admin.updateUserById(studentId, {
-      ban_duration: isBlocked ? '876000h' : 'none',
-    })
-    if (authUpdateError) return json({ ok: false, error: 'Could not update Supabase Auth access.' }, 502)
-
-    const { error: profileUpdateError } = await supabase.from('users')
-      .update({ is_blocked: isBlocked }).eq('id', studentId).eq('role', 'student')
-    if (profileUpdateError) {
-      await supabase.auth.admin.updateUserById(studentId, {
-        ban_duration: profile.is_blocked ? '876000h' : 'none',
-      })
-      return json({ ok: false, error: 'Could not save the student block status.' }, 500)
-    }
+    const { error } = await supabase.from('users')
+      .update({ is_blocked: isBlocked }).eq('id', studentId)
+    if (error) return json({ ok: false, error: 'Could not update the student profile status.' }, 500)
     return json({ ok: true, is_blocked: isBlocked })
   }
 
-  const { data: storageObjects, error: storageLookupError } = await supabase.rpc(
-    'admin_list_student_storage_objects',
-    { p_user_id: studentId }
-  )
-  if (storageLookupError || !Array.isArray(storageObjects)) {
-    return json({ ok: false, error: 'Could not safely inspect the student storage files. No account data was deleted.' }, 500)
-  }
-
-  const bucketFiles = new Map()
-  for (const object of storageObjects) {
-    if (!object?.bucket_id || !object?.name) continue
-    const paths = bucketFiles.get(object.bucket_id) || []
-    paths.push(object.name)
-    bucketFiles.set(object.bucket_id, paths)
-  }
-
-  for (const [bucket, paths] of bucketFiles) {
-    for (let index = 0; index < paths.length; index += 100) {
-      const { error } = await supabase.storage.from(bucket).remove(paths.slice(index, index + 100))
-      if (error) return json({ ok: false, error: 'Student storage files could not all be removed. Retry the deletion.' }, 502)
-    }
-  }
-
-  const { error: deleteError } = await supabase.auth.admin.deleteUser(studentId, false)
-  if (deleteError) return json({ ok: false, error: 'Supabase could not permanently delete this account. Retry after resolving any linked storage ownership.' }, 502)
-
-  const { data: remainingProfile, error: verifyError } = await supabase.from('users')
-    .select('id').eq('id', studentId).maybeSingle()
-  if (verifyError || remainingProfile) {
-    return json({ ok: false, error: 'Account deletion could not be verified. Contact the system administrator.' }, 500)
-  }
-
+  const { data: deleted, error: deleteError } = await supabase.from('users')
+    .delete().eq('id', studentId).select('id').maybeSingle()
+  if (deleteError) return json({ ok: false, error: 'Could not permanently delete the student profile row.' }, 500)
+  if (!deleted) return json({ ok: false, error: 'Student profile was not found.' }, 404)
   return json({ ok: true, deleted: true })
 }
