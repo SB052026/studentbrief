@@ -7,7 +7,6 @@ export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
 
 const PAGE_SIZE = 1000
-const MAX_ROWS = 20000
 const SERVICES = ['Jobs', 'Results', 'Admit Cards', 'Answer Keys', 'Mock Test', 'Subject Mock', 'PYQ', 'Live Test', 'Syllabus', 'Exam Pattern', 'Articles', 'Careers']
 const ACTIONS = ['All', 'Click', 'View', 'Download']
 
@@ -52,7 +51,7 @@ function getDateWindow(range) {
 
 async function fetchRows(client, table, columns, timeColumn, start, end) {
   const rows = []
-  for (let offset = 0; offset < MAX_ROWS; offset += PAGE_SIZE) {
+  for (let offset = 0; ; offset += PAGE_SIZE) {
     let query = client.from(table).select(columns).order(timeColumn, { ascending: false }).range(offset, offset + PAGE_SIZE - 1)
     if (start) query = query.gte(timeColumn, start.toISOString())
     if (end) query = query.lt(timeColumn, end.toISOString())
@@ -277,8 +276,8 @@ function buildDashboard(events, feedback, attempts, userActivity, filters) {
 
   return {
     kpis: summarize(filteredEvents, filteredFeedback, mockRows),
-    activity: filteredEvents.slice(0, 60).map(({ user_id, registration_id, ...row }) => row),
-    locations, devices, peakHours: hours, viewDownloads: viewDownloads.slice(0, 100),
+    activity: filteredEvents.map(({ user_id, registration_id, ...row }) => row),
+    locations, devices, peakHours: hours, viewDownloads,
     topContent: content.slice(0, 5), lowContent: content.slice(-5).reverse(), funnel,
     feedback: filteredFeedback.sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
       .map(({ user_id, ...row }) => row),
@@ -308,7 +307,7 @@ function makeCsv(dashboard) {
 }
 
 async function getDashboard(client, searchParams) {
-  const range = ['today', '7d', '30d', 'all'].includes(searchParams.get('range')) ? searchParams.get('range') : '7d'
+  const range = ['today', '7d', '30d', 'all'].includes(searchParams.get('range')) ? searchParams.get('range') : 'all'
   const filters = {
     location: searchParams.get('location') || 'All Locations',
     service: searchParams.get('service') || 'All Services',
@@ -323,7 +322,7 @@ async function getDashboard(client, searchParams) {
     fetchRows(client, 'user_activity', 'id,user_id,test_id,test_type,test_title,location_name,device,created_at', 'created_at', queryStart, queryEnd),
     fetchRows(client, 'pdf_downloads', 'id,user_id,pdf_title,pdf_type,location_name,device,category,created_at', 'created_at', queryStart, queryEnd),
     fetchRows(client, 'feedback', 'id,rating,comment,page,location_name,device,liked_service,user_id,created_at', 'created_at', queryStart, queryEnd),
-    fetchRows(client, 'mock_test_attempts', 'id,user_id,test_id,test_title,status,started_at,submitted_at,created_at', 'started_at', queryStart, queryEnd),
+    fetchRows(client, 'mock_test_attempts', 'id,user_id,test_id,test_title,status,started_at,submitted_at,created_at', 'created_at', queryStart, queryEnd),
   ])
 
   const userIds = [
@@ -342,8 +341,8 @@ async function getDashboard(client, searchParams) {
   const previousEvents = allEvents.filter(row => isPrevious(row.created_at))
   const currentFeedback = allFeedback.filter(row => isCurrent(row.created_at))
   const previousFeedback = allFeedback.filter(row => isPrevious(row.created_at))
-  const currentAttempts = attempts.filter(row => isCurrent(row.started_at))
-  const previousAttempts = attempts.filter(row => isPrevious(row.started_at))
+  const currentAttempts = attempts.filter(row => isCurrent(row.started_at || row.created_at))
+  const previousAttempts = attempts.filter(row => isPrevious(row.started_at || row.created_at))
   const currentUserActivity = userActivity.filter(row => isCurrent(row.created_at))
   const previousUserActivity = userActivity.filter(row => isPrevious(row.created_at))
 
