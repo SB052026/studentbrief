@@ -205,7 +205,7 @@ export default function Navbar() {
   const [searchLoaded, setSearchLoaded] = useState(false)
   const [searchError, setSearchError] = useState(false)
   const [searching, setSearching] = useState(false)
-  const [siteSettings, setSiteSettings] = useState({ logo_url: '', logo_size: '38', slogan: 'Every Student Deserves to Excel' })
+  const [siteSettings, setSiteSettings] = useState({ logo_url: '', logo_size: '38', slogan: '' })
 
   async function handleStudentLogout() {
     if (loggingOut) return
@@ -215,25 +215,19 @@ export default function Navbar() {
   }
 
   useEffect(() => {
+    let active = true
     async function fetchSiteSettings() {
-      try {
-        const cached = sessionStorage.getItem('sb_site_settings')
-        const cachedTime = sessionStorage.getItem('sb_cache_time')
-        const cacheValid = cachedTime && (Date.now() - parseInt(cachedTime)) < 30 * 60 * 1000
-        if (cached && cacheValid) {
-          setSiteSettings(prev => ({ ...prev, ...JSON.parse(cached) }))
-          return
-        }
-        const supabase = createClient()
-        const { data } = await supabase.from('site_settings').select('*')
-        const obj = {}
-        data?.forEach(s => { obj[s.key] = s.value })
-        sessionStorage.setItem('sb_site_settings', JSON.stringify(obj))
-        sessionStorage.setItem('sb_cache_time', Date.now().toString())
-        setSiteSettings(prev => ({ ...prev, ...obj }))
-      } catch(e) {}
+      const { data } = await createClient().from('site_settings')
+        .select('key,value').in('key', ['logo_url', 'logo_size', 'slogan'])
+      if (!active) return
+      const values = {}
+      for (const row of data || []) values[row.key] = row.value
+      setSiteSettings(prev => ({ ...prev, ...values }))
     }
     fetchSiteSettings()
+    const refresh = () => fetchSiteSettings()
+    window.addEventListener('studentbrief:settings-updated', refresh)
+    return () => { active = false; window.removeEventListener('studentbrief:settings-updated', refresh) }
   }, [])
 
   useEffect(() => {
@@ -420,10 +414,10 @@ export default function Navbar() {
     <nav style={{ background: 'rgba(38,7,95,0.97)', backdropFilter: 'blur(12px)', borderBottom: '1px solid rgba(255,255,255,0.1)', position: 'sticky', top: 0, zIndex: 50 }}>
       <div style={{ maxWidth: '1200px', margin: '0 auto', padding: '0 10px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', height: '56px', boxSizing: 'border-box' }}>
         <Link href="/" style={{ textDecoration: 'none', display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0, overflow: 'hidden' }}>
-          <img src={siteSettings.logo_url || '/logo.png'} alt="StudentBrief" style={{ borderRadius: '8px', objectFit: 'cover', display: 'block', width: '36px', height: '36px', flexShrink: 0 }} />
+          <img src={siteSettings.logo_url || '/logo.png'} alt="StudentBrief" style={{ borderRadius: '8px', objectFit: 'contain', objectPosition: 'left center', display: 'block', width: 'min(140px, 34vw)', maxWidth: 140, height: 42, maxHeight: 42, flexShrink: 1 }} />
           <div style={{ display: 'flex', flexDirection: 'column', lineHeight: 1.15, overflow: 'hidden' }}>
             <span style={{ fontSize: '1.05rem', fontWeight: 900, color: 'white', whiteSpace: 'nowrap' }}>Student<span style={{ color: '#F4640B' }}>Brief</span></span>
-            <span style={{ fontSize: '0.5rem', color: 'rgba(191,219,254,0.85)', fontWeight: 500, whiteSpace: 'nowrap' }}>Every Student Deserves to Excel</span>
+            <span style={{ fontSize: '0.5rem', color: 'rgba(191,219,254,0.85)', fontWeight: 500, whiteSpace: 'nowrap' }}>{siteSettings.slogan || 'Every Student Deserves to Excel'}</span>
           </div>
         </Link>
 

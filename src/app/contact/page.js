@@ -31,15 +31,11 @@ export default function ContactPage() {
     async function init() {
       // Fetch settings
       try {
-        const cached = sessionStorage.getItem('sb_site_settings')
-        if (cached) setSiteSettings(JSON.parse(cached))
-        else {
-          const supabase = createClient()
-          const { data } = await supabase.from('site_settings').select('*')
-          const obj = {}
-          data?.forEach(s => { obj[s.key] = s.value })
-          setSiteSettings(obj)
-        }
+        const supabase = createClient()
+        const { data } = await supabase.from('site_settings').select('key,value')
+        const obj = {}
+        data?.forEach(row => { obj[row.key] = row.value })
+        setSiteSettings(obj)
       } catch(e) {}
 
       // Restore saved form
@@ -185,7 +181,7 @@ export default function ContactPage() {
       <Navbar />
       <main style={{ flex: 1, maxWidth: '600px', margin: '0 auto', width: '100%', padding: '1.5rem 1rem' }}>
         <h1 style={{ fontSize: '1.4rem', fontWeight: 900, color: '#1a3c8f', marginBottom: '0.25rem' }}> Contact Us</h1>
-        <p style={{ color: '#64748b', fontSize: '0.85rem', marginBottom: '1.5rem' }}>Hamse sampark karein — hum madad ke liye taiyaar hain!</p>
+        <p style={{ color: '#64748b', fontSize: '0.85rem', marginBottom: '1.5rem' }}>{siteSettings.contact_us_content || 'Hamse sampark karein — hum madad ke liye taiyaar hain!'}</p>
 
         {/* Contact Info */}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '0.75rem', marginBottom: '1.5rem' }}>

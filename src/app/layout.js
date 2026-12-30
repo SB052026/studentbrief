@@ -20,34 +20,45 @@ const poppins = localFont({
 })
 
 export async function generateMetadata() {
+  const requestHeaders = await headers()
+  const pathname = requestHeaders.get('x-sb-path') || '/'
   try {
     const supabase = await createClient()
-    const { data } = await supabase.from('site_settings').select('key, value').in('key', ['meta_title', 'meta_description', 'meta_keywords', 'site_name'])
+    const [{ data: globalRows }, { data: seoRows }] = await Promise.all([
+      supabase.from('site_settings').select('key,value').in('key', ['meta_title', 'meta_description', 'meta_keywords', 'site_name']),
+      supabase.from('page_seo').select('route_path,meta_title,meta_description,keywords'),
+    ])
     const settings = {}
-    data?.forEach(s => { settings[s.key] = s.value })
+    for (const row of globalRows || []) settings[row.key] = row.value
+    const matches = (pattern, path) => {
+      const expected = pattern.split('/').filter(Boolean)
+      const actual = path.split('/').filter(Boolean)
+      let index = 0
+      for (; index < expected.length; index += 1) {
+        const part = expected[index]
+        if (part.startsWith('[...') && part.endsWith(']')) return actual.length >= index
+        if (part.startsWith('[') && part.endsWith(']')) {
+          if (!actual[index]) return false
+        } else if (part !== actual[index]) return false
+      }
+      return index === actual.length
+    }
+    const pageSeo = (seoRows || [])
+      .filter(row => matches(row.route_path, pathname))
+      .sort((a, b) => b.route_path.length - a.route_path.length)[0]
+    const title = pageSeo?.meta_title || settings.meta_title || 'StudentBrief - Latest Govt Jobs, Results & Mock Tests'
+    const description = pageSeo?.meta_description || settings.meta_description || 'Latest Govt Jobs, Results, Mock Tests, Previous Year Papers for students.'
+    const keywords = pageSeo?.keywords || settings.meta_keywords || 'govt jobs, ssc, railway, bank jobs, results, mock test'
     return {
-      title: settings.meta_title || 'StudentBrief - Latest Govt Jobs, Results & Mock Tests',
-      description: settings.meta_description || 'Latest Govt Jobs, Results, Mock Tests, Previous Year Papers for students.',
-      keywords: settings.meta_keywords || 'govt jobs, ssc, railway, bank jobs, results, mock test',
-      icons: {
-        icon: [{ url: '/favicon.png', type: 'image/png' }],
-        apple: '/favicon.png',
-        shortcut: '/favicon.png',
-      },
+      title, description, keywords,
+      icons: { icon: [{ url: '/favicon.png', type: 'image/png' }], apple: '/favicon.png', shortcut: '/favicon.png' },
       openGraph: {
-        title: settings.meta_title || 'StudentBrief - Latest Govt Jobs, Results & Mock Tests',
-        description: settings.meta_description || 'Latest Govt Jobs, Results, Mock Tests, Previous Year Papers for students.',
-        url: 'https://www.studentbrief.in',
-        siteName: 'StudentBrief',
+        title, description, url: 'https://www.studentbrief.in',
+        siteName: settings.site_name || 'StudentBrief',
         images: [{ url: 'https://www.studentbrief.in/og-image.png', width: 1200, height: 630, alt: 'StudentBrief' }],
         type: 'website',
       },
-      twitter: {
-        card: 'summary_large_image',
-        title: settings.meta_title || 'StudentBrief',
-        description: settings.meta_description || 'Latest Govt Jobs, Results & Mock Tests',
-        images: ['https://www.studentbrief.in/og-image.png'],
-      },
+      twitter: { card: 'summary_large_image', title, description, images: ['https://www.studentbrief.in/og-image.png'] },
     }
   } catch {
     return {
