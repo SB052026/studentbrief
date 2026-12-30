@@ -44,9 +44,12 @@ export async function GET(request) {
   const careerId = new URL(request.url).searchParams.get('careerId')
   if (careerId) {
     if (!UUID.test(careerId)) return reply({ ok: false, error: 'Invalid vacancy.' }, 400)
-    const { data, error } = await db.from('career_applications').select('id,career_id,applicant_name,mobile,email,gender,skills,city,experience,status,created_at,resume_path').eq('career_id', careerId).order('created_at', { ascending: false }).limit(500)
-    if (error) return reply({ ok: false, error: 'Applicants could not be loaded.' }, 500)
-    return reply({ ok: true, applicants: data || [] })
+    const [{ data, error }, { count, error: countError }] = await Promise.all([
+      db.from('career_applications').select('id,career_id,applicant_name,mobile,email,gender,skills,city,experience,status,created_at,resume_path').eq('career_id', careerId).order('created_at', { ascending: false }).limit(500),
+      db.from('career_applications').select('id', { count: 'exact', head: true }).eq('career_id', careerId),
+    ])
+    if (error || countError) return reply({ ok: false, error: 'Applicants could not be loaded.' }, 500)
+    return reply({ ok: true, applicants: data || [], applicantCount: count || 0 })
   }
   const [{ data: careers, error: careersError }, { data: settings, error: settingsError }] = await Promise.all([
     db.from('careers').select('*').order('order_no').order('created_at', { ascending: false }),
