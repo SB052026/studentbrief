@@ -1,0 +1,1 @@
+update public.career_settings set eligibility_options = case when eligibility_options ? 'Age' then eligibility_options else eligibility_options || '["Age"]'::jsonb end, updated_at = now() where id = true;
