@@ -44,7 +44,7 @@ export async function GET(){
   const {tokenHash,client}=registrationClient(token)
   const {data}=await client.from('live_test_registrations').select('id,is_blocked').eq('device_token_hash',tokenHash).eq('test_start_at',startAt).maybeSingle()
   registered=Boolean(data && !data.is_blocked)
-  if(data?.is_blocked)return NextResponse.json({ok:true,blocked:true,registered:false,startAt,durationMinutes,isOpen:Boolean(schedule?.is_enabled&&Number.isFinite(startMs)&&now<startMs),isScheduled:Boolean(schedule?.is_enabled&&Number.isFinite(startMs)),serverNow:now,test},{headers:{'Cache-Control':'no-store'}})
+  if(data?.is_blocked)return NextResponse.json({ok:true,blocked:true,registered:false,startAt,durationMinutes,isOpen:Boolean(schedule?.is_enabled&&test&&Number.isFinite(startMs)&&now<startMs),isScheduled:Boolean(schedule?.is_enabled&&Number.isFinite(startMs)),serverNow:now,test},{headers:{'Cache-Control':'no-store'}})
  }
  return NextResponse.json({ok:true,registered,startAt,durationMinutes,isOpen:Boolean(schedule?.is_enabled&&Number.isFinite(startMs)&&now<startMs),isScheduled:Boolean(schedule?.is_enabled&&Number.isFinite(startMs)),serverNow:now,test},{headers:{'Cache-Control':'no-store'}})
 }
