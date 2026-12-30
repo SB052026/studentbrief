@@ -91,7 +91,7 @@ export async function POST(request) {
   const id = typeof body.id === 'string' && UUID.test(body.id) ? body.id : null
   const common = {
     title, exam_name: examName || null, duration_minutes: duration, total_questions: totalQuestions,
-    subject_ids: subjectIds, languages, instructions: String(body.instructions || '').trim().slice(0, 10000),
+    subject_ids: subjectIds, languages, total_marks: Math.max(1, Number(body.total_marks) || 100), instructions: String(body.instructions || '').trim().slice(0, 10000),
     instructions_locked: body.instructions_locked !== false,
   }
   let saved
@@ -117,6 +117,8 @@ export async function POST(request) {
       admin.from('live_test_subject_map').insert(subjectIds.map(subject_id => ({ live_test_id: saved.id, subject_id }))),
     ])
     if (departmentResult.error || subjectResult.error) return fail('Test saved but mapping could not be completed. Please reopen and retry.', 500)
+    const { error: scheduleError } = await admin.from('live_test_schedule').upsert({ id: 1, start_at: row.test_date, duration_minutes: duration, is_enabled: row.status === 'upcoming', updated_at: new Date().toISOString() }, { onConflict: 'id' })
+    if (scheduleError) return fail('Live Test saved but its public schedule could not be updated.', 500)
   }
   return NextResponse.json({ ok: true, id: saved.id }, { headers: { 'Cache-Control': 'no-store' } })
 }
