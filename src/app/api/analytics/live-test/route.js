@@ -43,6 +43,8 @@ export async function POST(request) {
   }
 
   const action = body?.action
+  const locationConsent = body?.location_consent === true
+  const locationName = locationConsent && typeof body?.location_name === 'string' ? body.location_name.trim().slice(0, 250) : null
   if (!['test_start', 'test_complete'].includes(action)) return reply({ ok: false, error: 'Invalid event.' }, 400)
 
   const cookieStore = await cookies()
@@ -94,6 +96,7 @@ export async function POST(request) {
     action,
     page: '/practice-demo',
     device: deviceFromAgent(agent),
+    location_name: locationName || null,
   })
   if (error && error.code !== '23505') return reply({ ok: false, error: 'Live Test activity could not be recorded.' }, 500)
   return reply({ ok: true })

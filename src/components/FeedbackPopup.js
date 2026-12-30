@@ -92,9 +92,12 @@ function trackServiceLink(event, pathname) {
   if (!sameSite && !/download|view/.test(lowerText)) return
   const card = anchor.closest('article')
   const itemTitle = card?.querySelector('h1,h2,h3,h4')?.textContent?.trim() || text || service
+  let locationName = ''
+  try { locationName = sessionStorage.getItem('sb_analytics_location') || '' } catch {}
   void submitPublicEvent('analytics_event', {
     service, item_title: itemTitle.slice(0, 250), action,
     page: window.location.pathname, device: getDevice(),
+    location_consent: Boolean(locationName), location_name: locationName || null,
   }).catch(() => {})
 }
 

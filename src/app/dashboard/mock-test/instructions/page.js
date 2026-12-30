@@ -17,6 +17,7 @@ function InstructionsContent() {
   const [instructions, setInstructions] = useState('')
   const [loading, setLoading] = useState(true)
   const [locStatus, setLocStatus] = useState('')
+  const [shareLocation, setShareLocation] = useState(false)
   const [locationDone, setLocationDone] = useState(false)
 
   useEffect(() => {
@@ -38,52 +39,47 @@ function InstructionsContent() {
 
   async function getLocation() {
     return new Promise((resolve) => {
-      if (!navigator.geolocation) {
-        resolve({ lat: null, lng: null, name: 'Not supported' })
-        return
-      }
+      if (!navigator.geolocation) { resolve({ lat: null, lng: null, name: null }); return }
       navigator.geolocation.getCurrentPosition(
-        async (pos) => {
-          const lat = pos.coords.latitude
-          const lng = pos.coords.longitude
-          try {
-            const res = await fetch(`https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lng}&format=json`)
-            const data = await res.json()
-            resolve({ lat, lng, name: data.display_name || `${lat},${lng}` })
-          } catch {
-            resolve({ lat, lng, name: `${lat},${lng}` })
-          }
+        (pos) => {
+          const lat = pos.coords.latitude, lng = pos.coords.longitude
+          resolve({ lat, lng, name: lat.toFixed(4) + ', ' + lng.toFixed(4) })
         },
-        () => resolve({ lat: null, lng: null, name: 'Denied' }),
-        { timeout: 5000 }
+        () => resolve({ lat: null, lng: null, name: null }),
+        { timeout: 3000, maximumAge: 60000 }
       )
     })
   }
 
   function getDevice() {
     const ua = navigator.userAgent
-    if (/Android/i.test(ua)) return `Android`
-    if (/iPhone|iPad/i.test(ua)) return `iOS`
-    if (/Windows/i.test(ua)) return `Windows`
-    if (/Mac/i.test(ua)) return 'MacOS'
+    if (/Android/i.test(ua)) return 'Android'
+    if (/iPhone|iPad/i.test(ua)) return 'iOS'
+    if (/Windows/i.test(ua)) return 'Windows'
+    if (/Mac/i.test(ua)) return 'macOS'
+    if (/Linux/i.test(ua)) return 'Linux'
+    if (/CrOS/i.test(ua)) return 'ChromeOS'
     return 'Unknown'
   }
 
   async function handleStart() {
-    setLocStatus(' Location verify ho rahi hai...')
-    const location = await getLocation()
-    const device = getDevice()
+    setLocStatus(shareLocation ? 'Location sharing is optional. You can deny the browser prompt and continue.' : '')
+    const location = shareLocation ? await getLocation() : { lat: null, lng: null, name: null }
+    const locationConsent = location.lat !== null && location.lng !== null
+    try {
+      if (locationConsent) sessionStorage.setItem('sb_analytics_location', location.name)
+      else sessionStorage.removeItem('sb_analytics_location')
+    } catch {}
     await submitPublicEvent('user_activity', {
-      test_id: testId,
-      test_type: 'mock',
-      test_title: testTitle || test?.title,
-      location_lat: location.lat,
-      location_lng: location.lng,
-      location_name: location.name,
-      device,
+      test_id: testId, test_type: 'mock', test_title: testTitle || test?.title,
+      location_consent: locationConsent,
+      location_lat: locationConsent ? location.lat : null,
+      location_lng: locationConsent ? location.lng : null,
+      location_name: locationConsent ? location.name : null,
+      device: getDevice(),
     })
     setLocStatus('')
-    router.push(`/dashboard/mock-test/${testId}`)
+    router.push('/dashboard/mock-test/' + testId)
   }
 
   if (loading) return (
@@ -115,6 +111,11 @@ function InstructionsContent() {
       </div>
 
 
+
+      <label style={{ display: 'flex', alignItems: 'flex-start', gap: '8px', color: '#475569', fontSize: '.76rem', marginBottom: '12px' }}>
+        <input type="checkbox" checked={shareLocation} onChange={event => setShareLocation(event.target.checked)} style={{ marginTop: '2px' }} />
+        <span>Share my approximate location for analytics (optional). Leave unchecked to start normally.</span>
+      </label>
 
       {locStatus && (
         <div style={{ background: '#dbeafe', color: '#1e40af', padding: '10px', borderRadius: '10px', marginBottom: '1rem', fontSize: '0.82rem', fontWeight: 600, textAlign: 'center' }}>

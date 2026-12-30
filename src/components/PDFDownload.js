@@ -5,84 +5,75 @@ import { submitPublicEvent } from '@/lib/submitPublicEvent'
 
 export default function PDFDownload({ url, title, type = 'pdf', category = '', btnStyle = {} }) {
   const [downloading, setDownloading] = useState(false)
+  const [shareLocation, setShareLocation] = useState(false)
 
   function getDevice() {
     const ua = navigator.userAgent
     if (/Android/i.test(ua)) return 'Android'
     if (/iPhone|iPad/i.test(ua)) return 'iOS'
     if (/Windows/i.test(ua)) return 'Windows'
-    if (/Mac/i.test(ua)) return 'MacOS'
+    if (/Mac/i.test(ua)) return 'macOS'
+    if (/Linux/i.test(ua)) return 'Linux'
+    if (/CrOS/i.test(ua)) return 'ChromeOS'
     return 'Unknown'
   }
 
   async function getLocation() {
-    return new Promise((resolve) => {
-      if (!navigator.geolocation) {
-        resolve({ lat: null, lng: null, name: 'Not supported' })
-        return
-      }
+    return new Promise(resolve => {
+      if (!navigator.geolocation) { resolve({ lat: null, lng: null, name: null }); return }
       navigator.geolocation.getCurrentPosition(
-        async (pos) => {
-          const lat = pos.coords.latitude
-          const lng = pos.coords.longitude
-          try {
-            const res = await fetch(`https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lng}&format=json`)
-            const data = await res.json()
-            resolve({ lat, lng, name: data.display_name || `${lat},${lng}` })
-          } catch {
-            resolve({ lat, lng, name: `${lat},${lng}` })
-          }
+        position => {
+          const lat = position.coords.latitude, lng = position.coords.longitude
+          resolve({ lat, lng, name: lat.toFixed(4) + ', ' + lng.toFixed(4) })
         },
-        () => resolve({ lat: null, lng: null, name: 'Denied' }),
-        { timeout: 5000 }
+        () => resolve({ lat: null, lng: null, name: null }),
+        { timeout: 3000, maximumAge: 60000 }
       )
     })
   }
 
   async function handleDownload() {
     if (!url) return alert('PDF link available nahi hai!')
+    const opened = window.open(url, '_blank')
+    if (opened) opened.opener = null
+    else window.location.assign(url)
     setDownloading(true)
-
     try {
-      // Get location
-      const location = await getLocation()
-      const device = getDevice()
-
-      // Track the event through the server-side rate limiter.
+      const location = shareLocation ? await getLocation() : { lat: null, lng: null, name: null }
+      const locationConsent = shareLocation && location.lat !== null && location.lng !== null
+      try {
+        if (locationConsent) sessionStorage.setItem('sb_analytics_location', location.name)
+        else if (shareLocation) sessionStorage.removeItem('sb_analytics_location')
+      } catch {}
       await submitPublicEvent('pdf_download', {
-        pdf_title: title,
-        pdf_type: type,
-        pdf_url: url,
-        location_lat: location.lat,
-        location_lng: location.lng,
-        location_name: location.name,
-        device,
-        category,
+        pdf_title: title, pdf_type: type, pdf_url: url,
+        location_consent: locationConsent,
+        location_lat: locationConsent ? location.lat : null,
+        location_lng: locationConsent ? location.lng : null,
+        location_name: locationConsent ? location.name : null,
+        device: getDevice(), category,
       })
-
-      // Open PDF
-      window.open(url, '_blank')
-    } catch(e) {
-      window.open(url, '_blank')
-    }
-
+    } catch {}
     setDownloading(false)
   }
 
   return (
-    <button
-      onClick={handleDownload}
-      disabled={downloading}
-      style={{
+    <div style={{ display: 'inline-flex', flexDirection: 'column', alignItems: 'stretch', gap: '5px' }}>
+      <label style={{ display: 'flex', alignItems: 'center', gap: '5px', color: '#64748b', fontSize: '.66rem', lineHeight: 1.25 }}>
+        <input type="checkbox" checked={shareLocation} onChange={event => {
+          setShareLocation(event.target.checked)
+          if (!event.target.checked) { try { sessionStorage.removeItem('sb_analytics_location') } catch {} }
+        }} />
+        Share location (optional)
+      </label>
+      <button type="button" onClick={handleDownload} disabled={downloading} style={{
         background: 'linear-gradient(135deg, #16a34a, #22c55e)',
-        color: 'white', border: 'none', padding: '8px 16px',
-        borderRadius: '10px', cursor: downloading ? 'not-allowed' : 'pointer',
-        fontWeight: 700, fontSize: '0.82rem',
-        fontFamily: 'Poppins, sans-serif',
-        ...btnStyle
-      }}
-    >
-      {downloading ? ' Opening...' : ' Download PDF'}
-    </button>
+        color: 'white', border: 'none', padding: '8px 16px', borderRadius: '10px',
+        cursor: downloading ? 'not-allowed' : 'pointer', fontWeight: 700, fontSize: '0.82rem',
+        fontFamily: 'Poppins, sans-serif', ...btnStyle,
+      }}>
+        {downloading ? ' Opening...' : ' Download PDF'}
+      </button>
+    </div>
   )
 }

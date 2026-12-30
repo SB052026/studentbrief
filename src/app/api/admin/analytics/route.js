@@ -111,6 +111,7 @@ function legacyPdfService(row) {
   if (value.includes('pyp') || value.includes('pyq') || value.includes('previous')) return 'PYQ'
   if (value.includes('exam_pattern') || value.includes('pattern')) return 'Exam Pattern'
   if (value.includes('syllabus')) return 'Syllabus'
+  if (value.includes('subject')) return 'Subject Mock'
   if (value.includes('mock')) return 'Mock Test'
   if (value.includes('admit')) return 'Admit Cards'
   if (value.includes('answer')) return 'Answer Keys'
@@ -145,8 +146,8 @@ function toActivityRows(sources, names) {
     const service = legacyPdfService(row)
     events.push({
       id: 'download-' + row.id, created_at: row.created_at, service,
-      item_title: row.pdf_title || row.category || service, student_name: 'Guest',
-      user_id: null, registration_id: null, device: normalizeDevice(row.device),
+      item_title: row.pdf_title || row.category || service, student_name: names.users[row.user_id] || 'Guest',
+      user_id: row.user_id || null, registration_id: null, device: normalizeDevice(row.device),
       action: 'Download', filter_action: 'Download', location_name: normalizeLocation(row.location_name), page: '',
     })
   }
@@ -313,7 +314,7 @@ async function getDashboard(client, searchParams) {
   const [analyticsEvents, userActivity, pdfDownloads, feedbackRows, attempts] = await Promise.all([
     fetchRows(client, 'analytics_events', 'id,user_id,registration_id,service,item_title,action,page,device,location_name,created_at', 'created_at', queryStart, queryEnd),
     fetchRows(client, 'user_activity', 'id,user_id,test_id,test_type,test_title,location_name,device,created_at', 'created_at', queryStart, queryEnd),
-    fetchRows(client, 'pdf_downloads', 'id,pdf_title,pdf_type,location_name,device,category,created_at', 'created_at', queryStart, queryEnd),
+    fetchRows(client, 'pdf_downloads', 'id,user_id,pdf_title,pdf_type,location_name,device,category,created_at', 'created_at', queryStart, queryEnd),
     fetchRows(client, 'feedback', 'id,rating,comment,page,location_name,device,liked_service,user_id,created_at', 'created_at', queryStart, queryEnd),
     fetchRows(client, 'mock_test_attempts', 'id,user_id,test_id,test_title,status,started_at,submitted_at,created_at', 'started_at', queryStart, queryEnd),
   ])

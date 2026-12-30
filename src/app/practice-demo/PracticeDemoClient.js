@@ -16,6 +16,15 @@ const questionBank = {
   ],
 }
 
+function getConsentedLocation() {
+  try {
+    const locationName = sessionStorage.getItem('sb_analytics_location') || ''
+    return { location_consent: Boolean(locationName), location_name: locationName || null }
+  } catch {
+    return { location_consent: false, location_name: null }
+  }
+}
+
 function formatTime(seconds) {
   const safeSeconds = Math.max(0, Math.floor(Number(seconds) || 0))
   const hours = Math.floor(safeSeconds / 3600)
@@ -59,7 +68,7 @@ export default function PracticeDemoClient({ initialLanguage = 'en', endAt }) {
     liveStartedRef.current = true
     fetch('/api/analytics/live-test', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ action: 'test_start' }), keepalive: true,
+      body: JSON.stringify({ action: 'test_start', ...getConsentedLocation() }), keepalive: true,
     }).catch(() => {})
   }, [])
 
@@ -98,7 +107,7 @@ export default function PracticeDemoClient({ initialLanguage = 'en', endAt }) {
       liveCompletedRef.current = true
       fetch('/api/analytics/live-test', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'test_complete' }), keepalive: true,
+        body: JSON.stringify({ action: 'test_complete', ...getConsentedLocation() }), keepalive: true,
       }).catch(() => {})
     }
     setDone(true)

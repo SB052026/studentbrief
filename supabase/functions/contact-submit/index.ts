@@ -175,14 +175,17 @@ Deno.serve(async (req: Request) => {
     } catch {
       return json(400, { error: "Invalid PDF URL." }, origin);
     }
+    const userId = await authenticatedUserId(req, supabaseUrl, anonKey);
+    const locationConsent = payload.location_consent === true;
     table = "pdf_downloads";
     row = {
+      user_id: userId,
       pdf_title: title || null,
       pdf_type: type || null,
       pdf_url: pdfUrl,
-      location_lat: coordinate(payload.location_lat, -90, 90),
-      location_lng: coordinate(payload.location_lng, -180, 180),
-      location_name: text(payload.location_name, 250) || null,
+      location_lat: locationConsent ? coordinate(payload.location_lat, -90, 90) : null,
+      location_lng: locationConsent ? coordinate(payload.location_lng, -180, 180) : null,
+      location_name: locationConsent ? text(payload.location_name, 250) || null : null,
       device: text(payload.device, 40) || null,
       category: text(payload.category, 120) || null,
     };
@@ -220,15 +223,16 @@ Deno.serve(async (req: Request) => {
       return json(400, { error: "Invalid test." }, origin);
     }
     if (!["mock", "pyp"].includes(testType)) return json(400, { error: "Invalid test type." }, origin);
+    const locationConsent = payload.location_consent === true;
     table = "user_activity";
     row = {
       user_id: user.id,
       test_id: testId,
       test_type: testType,
       test_title: text(payload.test_title, 200) || null,
-      location_lat: coordinate(payload.location_lat, -90, 90),
-      location_lng: coordinate(payload.location_lng, -180, 180),
-      location_name: text(payload.location_name, 250) || null,
+      location_lat: locationConsent ? coordinate(payload.location_lat, -90, 90) : null,
+      location_lng: locationConsent ? coordinate(payload.location_lng, -180, 180) : null,
+      location_name: locationConsent ? text(payload.location_name, 250) || null : null,
       device: text(payload.device, 40) || null,
     };
   }
