@@ -31,8 +31,9 @@ export async function GET(){
  let registered=false
  if(token&&Number.isFinite(startMs)){
   const {tokenHash,client}=registrationClient(token)
-  const {data}=await client.from('live_test_registrations').select('id').eq('device_token_hash',tokenHash).eq('test_start_at',startAt).maybeSingle()
-  registered=Boolean(data)
+  const {data}=await client.from('live_test_registrations').select('id,is_blocked').eq('device_token_hash',tokenHash).eq('test_start_at',startAt).maybeSingle()
+  registered=Boolean(data && !data.is_blocked)
+  if(data?.is_blocked)return NextResponse.json({ok:true,blocked:true,registered:false,startAt,durationMinutes,isOpen:Boolean(schedule?.is_enabled&&Number.isFinite(startMs)&&now<startMs),isScheduled:Boolean(schedule?.is_enabled&&Number.isFinite(startMs)),serverNow:now},{headers:{'Cache-Control':'no-store'}})
  }
  return NextResponse.json({ok:true,registered,startAt,durationMinutes,isOpen:Boolean(schedule?.is_enabled&&Number.isFinite(startMs)&&now<startMs),isScheduled:Boolean(schedule?.is_enabled&&Number.isFinite(startMs)),serverNow:now},{headers:{'Cache-Control':'no-store'}})
 }
@@ -63,6 +64,11 @@ export async function POST(request){
  const duration=Number(schedule?.duration_minutes),now=Date.now()
  if(scheduleError||!schedule?.is_enabled||!Number.isFinite(startMs)||now>=startMs||!Number.isInteger(duration)||duration<1||duration>600)
   return NextResponse.json({ok:false,error:'Registration closed. Test start hone se pehle hi registration ho sakta hai.'},{status:409})
+
+ const {data:blockedRegistration,error:blockedCheckError}=await serviceClient.from('live_test_registrations')
+  .select('id').eq('mobile',mobile).eq('is_blocked',true).limit(1).maybeSingle()
+ if(blockedCheckError)return NextResponse.json({ok:false,error:'Registration service temporarily unavailable.'},{status:503})
+ if(blockedRegistration)return NextResponse.json({ok:false,error:'This registration is blocked. Please contact the administrator.'},{status:403})
 
  const clientIp=request.headers.get('x-real-ip')?.trim()||request.headers.get('x-forwarded-for')?.split(',')[0]?.trim()||''
  if(!clientIp||clientIp.length>64||/[\s,]/.test(clientIp))

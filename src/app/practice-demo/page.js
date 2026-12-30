@@ -19,9 +19,9 @@ export default async function PracticeDemoPage({searchParams}){
  const registrationClient=registrationHash?createSupabaseClient(process.env.NEXT_PUBLIC_SUPABASE_URL,process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,{
   auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false},global:{headers:{'x-live-test-registration-hash':registrationHash}}
  }):null
- const {data:registration}=registrationClient&&schedule?.start_at?await registrationClient.from('live_test_registrations').select('id')
+ const {data:registration}=registrationClient&&schedule?.start_at?await registrationClient.from('live_test_registrations').select('id,is_blocked')
   .eq('device_token_hash',registrationHash).eq('test_start_at',schedule.start_at).maybeSingle():{data:null}
- if(!registration)redirect('/live-test')
+ if(!registration || registration.is_blocked)redirect('/live-test')
  if(!schedule||!schedule.is_enabled)return <div className="page-wrapper"><Navbar/><main style={{flex:1,maxWidth:760,width:'100%',margin:'0 auto',padding:'32px 16px'}}><section role="status" style={{background:'#fff',border:'1px solid #dbe3ef',borderRadius:14,padding:22}}><h1 style={{color:'#172f68',fontWeight:900}}>Live Test is not scheduled yet.</h1></section></main><Footer/></div>
  const startAt=new Date(schedule.start_at).getTime(),durationMinutes=Number(schedule.duration_minutes),endAt=startAt+durationMinutes*60000,now=Date.now()
  if(now<startAt)return <div className="page-wrapper"><Navbar/><main style={{flex:1,maxWidth:760,width:'100%',margin:'0 auto',padding:'32px 16px'}}><LiveTestWaitingClient schedule={schedule} language={language}/></main><Footer/></div>

@@ -3,7 +3,7 @@ import { NextResponse } from 'next/server'
 
 const ADMIN_LOGIN_PATH = '/sb-control-7f3c9a2e'
 const ADMIN_PANEL_PATH = `${ADMIN_LOGIN_PATH}/panel`
-const STUDENT_PROFILE_FIELDS = 'name,mobile,age,education,state,district,interested_jobs,role'
+const STUDENT_PROFILE_FIELDS = 'name,mobile,age,education,state,district,interested_jobs,role,is_blocked'
 
 function isStudentProfileComplete(profile) {
   if (!profile || profile.role !== 'student') return false
@@ -126,6 +126,14 @@ export async function updateSession(request) {
       .select(STUDENT_PROFILE_FIELDS)
       .eq('id', user.id)
       .maybeSingle()
+
+    if (profile?.is_blocked === true) {
+      await supabase.auth.signOut()
+      const destination = request.nextUrl.clone()
+      destination.pathname = '/login'
+      destination.search = '?error=account-blocked'
+      return redirectWithCookies(destination, response)
+    }
 
     if (profile?.role && profile.role !== 'student') {
       await supabase.auth.signOut()

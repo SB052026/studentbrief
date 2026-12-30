@@ -27,7 +27,15 @@ const rowButtonStyle = {
 }
 const detailPanelStyle = {
   marginTop: 12, padding: 15, border: '1px solid #cbd5e1', borderRadius: 10,
-  background: '#f8fafc', display: 'grid', gap: 10,
+  background: '#f8fafc', display: 'grid', gap: 10, minWidth: 0,
+}
+const studentActionButton = {
+  minHeight: 30, padding: '5px 10px', borderRadius: 7, border: '1px solid #cbd5e1',
+  background: '#fff', color: '#1e3a8a', fontSize: 12, lineHeight: 1.2, fontWeight: 800,
+  cursor: 'pointer', whiteSpace: 'nowrap',
+}
+const deleteActionButton = {
+  ...studentActionButton, borderColor: '#fecaca', color: '#b91c1c',
 }
 const backButtonStyle = {
   justifySelf: 'start', border: '1px solid #cbd5e1', borderRadius: 8,
@@ -71,9 +79,29 @@ function ListStatus({ loading, error, count, emptyText, onRetry }) {
   return null
 }
 
-function StudentDetails({ student }) {
+function StudentActions({ student, busy, feedback, onBlock, onDelete }) {
+  return (
+    <>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8, minWidth: 0 }}>
+        <strong style={{ color: '#172f68', fontSize: 13, fontWeight: 900 }}>Student Full Information</strong>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', flexWrap: 'wrap', gap: 6, marginLeft: 'auto', maxWidth: '100%' }}>
+          <button type="button" onClick={onBlock} disabled={busy} style={{ ...studentActionButton, opacity: busy ? 0.6 : 1 }}>
+            {student.is_blocked ? 'Unblock' : 'Block'}
+          </button>
+          <button type="button" onClick={onDelete} disabled={busy} style={{ ...deleteActionButton, opacity: busy ? 0.6 : 1 }}>
+            Delete
+          </button>
+        </div>
+      </div>
+      {feedback && <p role="status" style={{ color: feedback.startsWith('Error:') ? '#b91c1c' : '#166534', fontSize: 12, margin: 0 }}>{feedback}</p>}
+    </>
+  )
+}
+
+function StudentDetails({ student, busy, feedback, onBlock, onDelete }) {
   return (
     <div style={detailPanelStyle}>
+      <StudentActions student={student} busy={busy} feedback={feedback} onBlock={onBlock} onDelete={onDelete} />
       <Detail label="Student Name" value={student.name} />
       <Detail label="Mobile" value={student.mobile} />
       <Detail label="Email" value={student.email} />
@@ -90,9 +118,10 @@ function StudentDetails({ student }) {
   )
 }
 
-function LiveDetails({ student }) {
+function LiveDetails({ student, busy, feedback, onBlock, onDelete }) {
   return (
     <div style={detailPanelStyle}>
+      <StudentActions student={student} busy={busy} feedback={feedback} onBlock={onBlock} onDelete={onDelete} />
       <Detail label="Student Name" value={student.name} />
       <Detail label="Mobile" value={student.mobile} />
       <Detail label="Age" value={student.age} />
@@ -111,6 +140,8 @@ export default function AdminContactsPage() {
   const [liveError, setLiveError] = useState('')
   const [mobileView, setMobileView] = useState({ screen: 'home', source: null, studentId: null })
   const [desktopSelection, setDesktopSelection] = useState(null)
+  const [actionBusy, setActionBusy] = useState('')
+  const [actionFeedback, setActionFeedback] = useState('')
 
   const fetchStudentProfiles = useCallback(async () => {
     setStudentLoading(true)
@@ -118,7 +149,7 @@ export default function AdminContactsPage() {
     try {
       const { data, error } = await createClient()
         .from('users')
-        .select('id,name,email,mobile,age,education,state,district,city,village,pincode,interested_jobs,created_at')
+        .select('id,name,email,mobile,age,education,state,district,city,village,pincode,interested_jobs,created_at,is_blocked')
         .eq('role', 'student')
         .order('created_at', { ascending: false })
         .limit(1000)
@@ -138,7 +169,7 @@ export default function AdminContactsPage() {
     try {
       const { data, error } = await createClient()
         .from('live_test_registrations')
-        .select('id,name,mobile,age,registered_at')
+        .select('id,name,mobile,age,registered_at,is_blocked')
         .order('registered_at', { ascending: false })
         .limit(1000)
       if (error) throw error
@@ -164,6 +195,49 @@ export default function AdminContactsPage() {
       ? liveRegistrations.find(item => item.id === mobileView.studentId)
       : null
 
+  async function handleStudentAction(source, student, action) {
+    const isDelete = action === 'delete'
+    const prompt = isDelete
+      ? 'Permanently delete this student and all linked account data from Supabase? This cannot be undone.'
+      : (student.is_blocked
+        ? 'Unblock this student and restore account access?'
+        : 'Block this student and stop account access?')
+    if (!window.confirm(prompt)) return
+
+    const actionKey = `${source}:${student.id}`
+    setActionBusy(actionKey)
+    setActionFeedback('')
+    try {
+      const response = await fetch('/api/admin/contact-students', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ source, studentId: student.id, action }),
+      })
+      const result = await response.json().catch(() => ({}))
+      if (!response.ok || !result.ok) throw new Error(result.error || 'Action could not be completed.')
+
+      if (isDelete) {
+        if (source === studentSource) setStudentProfiles(current => current.filter(item => item.id !== student.id))
+        else setLiveRegistrations(current => current.filter(item => item.id !== student.id))
+        setDesktopSelection(current => current?.source === source && current.id === student.id ? null : current)
+        setMobileView(current => current.source === source && current.studentId === student.id
+          ? { ...current, screen: 'list', studentId: null }
+          : current)
+      } else {
+        const update = setter => setter(current => current.map(item =>
+          item.id === student.id ? { ...item, is_blocked: result.is_blocked } : item
+        ))
+        if (source === studentSource) update(setStudentProfiles)
+        else update(setLiveRegistrations)
+        setActionFeedback(result.is_blocked ? 'Student blocked.' : 'Student unblocked.')
+      }
+    } catch (error) {
+      setActionFeedback(`Error: ${error.message || 'Action failed. Please retry.'}`)
+    } finally {
+      setActionBusy('')
+    }
+  }
+
   function renderRows(source, records, loading, error, retry, emptyText) {
     return (
       <>
@@ -184,8 +258,8 @@ export default function AdminContactsPage() {
                     <span style={{ color: '#475569', fontSize: 13, textAlign: 'right' }}>{displayValue(student.city)}</span>
                   </button>
                   {selected && (source === studentSource
-                    ? <StudentDetails student={student} />
-                    : <LiveDetails student={student} />)}
+                    ? <StudentDetails student={student} busy={actionBusy === `${source}:${student.id}`} feedback={actionFeedback} onBlock={() => handleStudentAction(source, student, 'toggle-block')} onDelete={() => handleStudentAction(source, student, 'delete')} />
+                    : <LiveDetails student={student} busy={actionBusy === `${source}:${student.id}`} feedback={actionFeedback} onBlock={() => handleStudentAction(source, student, 'toggle-block')} onDelete={() => handleStudentAction(source, student, 'delete')} />)}
                 </div>
               )
             })}
@@ -288,8 +362,8 @@ export default function AdminContactsPage() {
             <button type="button" onClick={() => setMobileView(current => ({ ...current, screen: 'list', studentId: null }))} style={backButtonStyle}>← Back to list</button>
             <h2 style={{ color: '#172f68', fontSize: 18, fontWeight: 900, margin: '14px 0' }}>Student Information</h2>
             {mobileView.source === studentSource
-              ? <StudentDetails student={selectedStudent} />
-              : <LiveDetails student={selectedStudent} />}
+              ? <StudentDetails student={selectedStudent} busy={actionBusy === `${mobileView.source}:${selectedStudent.id}`} feedback={actionFeedback} onBlock={() => handleStudentAction(mobileView.source, selectedStudent, 'toggle-block')} onDelete={() => handleStudentAction(mobileView.source, selectedStudent, 'delete')} />
+              : <LiveDetails student={selectedStudent} busy={actionBusy === `${mobileView.source}:${selectedStudent.id}`} feedback={actionFeedback} onBlock={() => handleStudentAction(mobileView.source, selectedStudent, 'toggle-block')} onDelete={() => handleStudentAction(mobileView.source, selectedStudent, 'delete')} />}
           </section>
         )}
       </div>
