@@ -45,7 +45,7 @@ export default async function JobsExplorerDetailPage({ params }) {
   const supabase = await createClient()
   const { data: job, error } = await supabase
     .from('jobs')
-    .select('*, job_categories(name, slug)')
+    .select('id, title, update_type, category_id, created_at, published_date, last_date, exam_date, physical_date, medical_date, description, total_posts, apply_link, important_dates, fee_criteria, fee_note, age_as_on, age_criteria, age_note, education_qualifications, education, mode_of_selection, selection_process, how_to_fill_form, documents, vacancy_details, physical_measurements, medical_criteria, section_visibility, job_categories(name, slug)')
     .eq('id', id)
     .maybeSingle()
 
