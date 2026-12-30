@@ -172,7 +172,7 @@ export default function AdminDashboard() {
         ) : expiredItems.length ? (
           <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: '0.6rem' }}>
             {expiredItems.map((item) => (
-              <li key={`${item.service}-${item.id}`} style={{ display: 'grid', gridTemplateColumns: 'minmax(90px, 0.7fr) minmax(0, 2fr) minmax(100px, 0.8fr)', gap: '0.6rem', alignItems: 'center', padding: '0.75rem', borderRadius: '8px', background: '#fff7ed', color: '#7c2d12', fontSize: '0.82rem' }}>
+              <li key={`${item.service}-${item.id}`} style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: '0.6rem', alignItems: 'center', padding: '0.75rem', borderRadius: '8px', background: '#fff7ed', color: '#7c2d12', fontSize: '0.82rem' }}>
                 <strong>{item.service}</strong>
                 <span style={{ overflowWrap: 'anywhere' }}>{item.title}</span>
                 <time dateTime={item.expiredDate} style={{ fontWeight: 700 }}>{new Date(`${item.expiredDate}T00:00:00`).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}</time>
@@ -183,14 +183,6 @@ export default function AdminDashboard() {
           <p role="status" style={{ margin: 0, color: '#166534', fontSize: '0.84rem', fontWeight: 700 }}>No expired updates</p>
         )}
       </section>
-      <style jsx>{`
-        @media (min-width: 760px) {
-          .dashboard-stat-grid { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; }
-        }
-        @media (max-width: 420px) {
-          .dashboard-stat-grid { grid-template-columns: 1fr !important; }
-        }
-      `}</style>
     </div>
   )
 }
