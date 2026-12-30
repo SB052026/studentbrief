@@ -13,18 +13,27 @@ const cardStyle = {
   boxShadow: '0 2px 8px rgba(15,23,42,0.04)',
 }
 
-const studentRowStyle = {
-  minWidth: 0,
-  padding: 14,
-  border: '1px solid #e2e8f0',
-  borderRadius: 10,
-  background: '#fff',
-  display: 'grid',
-  gap: 7,
-}
-
 const mutedStyle = { color: '#64748b', fontSize: 12, lineHeight: 1.5 }
 const valueStyle = { color: '#334155', fontSize: 13, lineHeight: 1.55, overflowWrap: 'anywhere' }
+const retryButtonStyle = {
+  marginTop: 8, padding: '7px 12px', border: '1px solid #cbd5e1',
+  borderRadius: 8, background: '#fff', color: '#1e3a8a',
+  fontSize: 12, fontWeight: 700, cursor: 'pointer',
+}
+const rowButtonStyle = {
+  width: '100%', minWidth: 0, display: 'grid', gridTemplateColumns: 'minmax(0,1fr) minmax(90px, auto)',
+  alignItems: 'center', gap: 12, padding: '13px 14px', border: '1px solid #e2e8f0',
+  borderRadius: 10, background: '#fff', color: '#172f68', textAlign: 'left', cursor: 'pointer',
+}
+const detailPanelStyle = {
+  marginTop: 12, padding: 15, border: '1px solid #cbd5e1', borderRadius: 10,
+  background: '#f8fafc', display: 'grid', gap: 10,
+}
+const backButtonStyle = {
+  justifySelf: 'start', border: '1px solid #cbd5e1', borderRadius: 8,
+  padding: '8px 12px', background: '#fff', color: '#1e3a8a',
+  fontSize: 13, fontWeight: 700, cursor: 'pointer',
+}
 
 function formatDate(value) {
   if (!value) return 'Not recorded'
@@ -32,12 +41,18 @@ function formatDate(value) {
   return Number.isNaN(date.getTime()) ? 'Not recorded' : date.toLocaleString('en-IN')
 }
 
+function displayValue(value) {
+  if (value === null || value === undefined || String(value).trim() === '') return '—'
+  if (Array.isArray(value)) return value.length ? value.join(', ') : '—'
+  if (typeof value === 'object') return Object.keys(value).length ? JSON.stringify(value) : '—'
+  return String(value)
+}
+
 function Detail({ label, value }) {
-  if (value === null || value === undefined || String(value).trim() === '') return null
   return (
     <div style={{ minWidth: 0 }}>
       <span style={{ ...mutedStyle, fontWeight: 700 }}>{label}: </span>
-      <span style={valueStyle}>{String(value)}</span>
+      <span style={valueStyle}>{displayValue(value)}</span>
     </div>
   )
 }
@@ -56,16 +71,35 @@ function ListStatus({ loading, error, count, emptyText, onRetry }) {
   return null
 }
 
-const retryButtonStyle = {
-  marginTop: 8,
-  padding: '7px 12px',
-  border: '1px solid #cbd5e1',
-  borderRadius: 8,
-  background: '#fff',
-  color: '#1e3a8a',
-  fontSize: 12,
-  fontWeight: 700,
-  cursor: 'pointer',
+function StudentDetails({ student }) {
+  return (
+    <div style={detailPanelStyle}>
+      <Detail label="Student Name" value={student.name} />
+      <Detail label="Mobile" value={student.mobile} />
+      <Detail label="Email" value={student.email} />
+      <Detail label="Age" value={student.age} />
+      <Detail label="Education" value={student.education} />
+      <Detail label="State" value={student.state} />
+      <Detail label="District" value={student.district} />
+      <Detail label="City" value={student.city} />
+      <Detail label="Village" value={student.village} />
+      <Detail label="Pincode" value={student.pincode} />
+      <Detail label="Interested exams / jobs" value={student.interested_jobs} />
+      <Detail label="Profile saved" value={formatDate(student.created_at)} />
+    </div>
+  )
+}
+
+function LiveDetails({ student }) {
+  return (
+    <div style={detailPanelStyle}>
+      <Detail label="Student Name" value={student.name} />
+      <Detail label="Mobile" value={student.mobile} />
+      <Detail label="Age" value={student.age} />
+      <Detail label="City" value={student.city} />
+      <Detail label="Registered" value={formatDate(student.registered_at)} />
+    </div>
+  )
 }
 
 export default function AdminContactsPage() {
@@ -75,6 +109,8 @@ export default function AdminContactsPage() {
   const [liveRegistrations, setLiveRegistrations] = useState([])
   const [liveLoading, setLiveLoading] = useState(true)
   const [liveError, setLiveError] = useState('')
+  const [mobileView, setMobileView] = useState({ screen: 'home', source: null, studentId: null })
+  const [desktopSelection, setDesktopSelection] = useState(null)
 
   const fetchStudentProfiles = useCallback(async () => {
     setStudentLoading(true)
@@ -86,7 +122,6 @@ export default function AdminContactsPage() {
         .eq('role', 'student')
         .order('created_at', { ascending: false })
         .limit(1000)
-
       if (error) throw error
       setStudentProfiles(data || [])
     } catch {
@@ -106,7 +141,6 @@ export default function AdminContactsPage() {
         .select('id,name,mobile,age,registered_at')
         .order('registered_at', { ascending: false })
         .limit(1000)
-
       if (error) throw error
       setLiveRegistrations(data || [])
     } catch {
@@ -122,95 +156,160 @@ export default function AdminContactsPage() {
     fetchLiveRegistrations()
   }, [fetchStudentProfiles, fetchLiveRegistrations])
 
+  const studentSource = 'student'
+  const liveSource = 'live'
+  const selectedStudent = mobileView.source === studentSource
+    ? studentProfiles.find(item => item.id === mobileView.studentId)
+    : mobileView.source === liveSource
+      ? liveRegistrations.find(item => item.id === mobileView.studentId)
+      : null
+
+  function renderRows(source, records, loading, error, retry, emptyText) {
+    return (
+      <>
+        <ListStatus loading={loading} error={error} count={records.length} emptyText={emptyText} onRetry={retry} />
+        {!loading && !error && records.length > 0 && (
+          <div style={{ display: 'grid', gap: 8 }}>
+            {records.map(student => {
+              const selected = desktopSelection?.source === source && desktopSelection.id === student.id
+              return (
+                <div key={student.id}>
+                  <button
+                    type="button"
+                    onClick={() => setDesktopSelection(selected ? null : { source, id: student.id })}
+                    aria-expanded={selected}
+                    style={{ ...rowButtonStyle, borderColor: selected ? '#2563eb' : '#e2e8f0', background: selected ? '#eff6ff' : '#fff' }}
+                  >
+                    <strong style={{ fontSize: 14, overflowWrap: 'anywhere' }}>{displayValue(student.name)}</strong>
+                    <span style={{ color: '#475569', fontSize: 13, textAlign: 'right' }}>{displayValue(student.city)}</span>
+                  </button>
+                  {selected && (source === studentSource
+                    ? <StudentDetails student={student} />
+                    : <LiveDetails student={student} />)}
+                </div>
+              )
+            })}
+          </div>
+        )}
+        <button type="button" onClick={retry} disabled={loading} style={retryButtonStyle}>
+          Refresh {source === studentSource ? 'Student' : 'Live Test'} List
+        </button>
+      </>
+    )
+  }
+
+  function openMobileList(source) {
+    setMobileView({ screen: 'list', source, studentId: null })
+  }
+
+  const mobileRecords = mobileView.source === studentSource ? studentProfiles : liveRegistrations
+  const mobileLoading = mobileView.source === studentSource ? studentLoading : liveLoading
+  const mobileError = mobileView.source === studentSource ? studentError : liveError
+  const mobileRetry = mobileView.source === studentSource ? fetchStudentProfiles : fetchLiveRegistrations
+  const mobileTitle = mobileView.source === studentSource ? 'Student Login / Registration' : 'Live Test Registration'
+
   return (
     <div style={{ width: '100%', maxWidth: 1440, margin: '0 auto' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap', marginBottom: 18 }}>
         <h1 style={pageTitle}>Student Registrations</h1>
-        <span style={{ color: '#64748b', fontSize: 12 }}>Separate Supabase sources</span>
+        <span className="desktop-source-note" style={{ color: '#64748b', fontSize: 12 }}>Separate Supabase sources</span>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 340px), 1fr))', gap: 18, alignItems: 'start' }}>
+      <div className="desktop-contact-layout">
         <section aria-labelledby="student-login-heading" style={cardStyle}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10, flexWrap: 'wrap', marginBottom: 14 }}>
-            <div>
-              <h2 id="student-login-heading" style={{ color: '#172f68', fontSize: 18, fontWeight: 900, margin: 0 }}>Student Login / Registration Students</h2>
-              <p style={{ ...mutedStyle, marginTop: 5 }}>Public Student Login से बने saved student profiles.</p>
-            </div>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10, marginBottom: 14 }}>
+            <h2 id="student-login-heading" style={{ color: '#172f68', fontSize: 18, fontWeight: 900, margin: 0 }}>Student Login / Registration</h2>
             <span style={{ flexShrink: 0, background: '#dbeafe', color: '#1e40af', borderRadius: 999, padding: '4px 10px', fontSize: 12, fontWeight: 800 }}>
               {studentLoading ? '...' : studentProfiles.length}
             </span>
           </div>
-
-          <ListStatus
-            loading={studentLoading}
-            error={studentError}
-            count={studentProfiles.length}
-            emptyText="अभी कोई Student Login profile नहीं मिली।"
-            onRetry={fetchStudentProfiles}
-          />
-
-          {!studentLoading && !studentError && studentProfiles.length > 0 && (
-            <div style={{ display: 'grid', gap: 10 }}>
-              {studentProfiles.map(student => {
-                const location = [student.village, student.city, student.district, student.state, student.pincode].filter(Boolean).join(', ')
-                return (
-                  <article key={student.id} style={studentRowStyle}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10, flexWrap: 'wrap' }}>
-                      <strong style={{ color: '#172f68', fontSize: 14, overflowWrap: 'anywhere' }}>{student.name || 'Name not recorded'}</strong>
-                      <span style={{ color: '#166534', fontSize: 12, fontWeight: 700 }}>Age: {student.age ?? 'Not recorded'}</span>
-                    </div>
-                    <Detail label="Mobile" value={student.mobile} />
-                    <Detail label="Email" value={student.email} />
-                    <Detail label="Education" value={student.education} />
-                    <Detail label="Location" value={location} />
-                    <Detail label="Interested exams / jobs" value={student.interested_jobs} />
-                    <p style={{ ...mutedStyle, margin: '2px 0 0' }}>Profile saved: {formatDate(student.created_at)}</p>
-                  </article>
-                )
-              })}
-            </div>
-          )}
-          <div style={{ marginTop: 14 }}>
-            <button type="button" onClick={fetchStudentProfiles} disabled={studentLoading} style={retryButtonStyle}>Refresh Student List</button>
-          </div>
+          {renderRows(studentSource, studentProfiles, studentLoading, studentError, fetchStudentProfiles, 'अभी कोई Student Login profile नहीं मिली।')}
         </section>
 
         <section aria-labelledby="live-test-heading" style={cardStyle}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10, flexWrap: 'wrap', marginBottom: 14 }}>
-            <div>
-              <h2 id="live-test-heading" style={{ color: '#172f68', fontSize: 18, fontWeight: 900, margin: 0 }}>Live Test Registered Students</h2>
-              <p style={{ ...mutedStyle, marginTop: 5 }}>केवल Live Test registration source के records.</p>
-            </div>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10, marginBottom: 14 }}>
+            <h2 id="live-test-heading" style={{ color: '#172f68', fontSize: 18, fontWeight: 900, margin: 0 }}>Live Test Registration</h2>
             <span style={{ flexShrink: 0, background: '#dcfce7', color: '#166534', borderRadius: 999, padding: '4px 10px', fontSize: 12, fontWeight: 800 }}>
               {liveLoading ? '...' : liveRegistrations.length}
             </span>
           </div>
-
-          <ListStatus
-            loading={liveLoading}
-            error={liveError}
-            count={liveRegistrations.length}
-            emptyText="अभी कोई Live Test registration नहीं मिली।"
-            onRetry={fetchLiveRegistrations}
-          />
-
-          {!liveLoading && !liveError && liveRegistrations.length > 0 && (
-            <div style={{ display: 'grid', gap: 10 }}>
-              {liveRegistrations.map(student => (
-                <article key={student.id} style={studentRowStyle}>
-                  <strong style={{ color: '#172f68', fontSize: 14, overflowWrap: 'anywhere' }}>{student.name || 'Name not recorded'}</strong>
-                  <Detail label="Mobile Number" value={student.mobile} />
-                  <Detail label="Age" value={student.age ?? 'Not recorded'} />
-                  <p style={{ ...mutedStyle, margin: '2px 0 0' }}>Registered: {formatDate(student.registered_at)}</p>
-                </article>
-              ))}
-            </div>
-          )}
-          <div style={{ marginTop: 14 }}>
-            <button type="button" onClick={fetchLiveRegistrations} disabled={liveLoading} style={retryButtonStyle}>Refresh Live Test List</button>
-          </div>
+          {renderRows(liveSource, liveRegistrations, liveLoading, liveError, fetchLiveRegistrations, 'अभी कोई Live Test registration नहीं मिली।')}
         </section>
       </div>
+
+      <div className="mobile-contact-flow">
+        {mobileView.screen === 'home' && (
+          <div className="mobile-landing">
+            <button type="button" onClick={() => openMobileList(studentSource)} className="mobile-choice">
+              <span>
+                <strong>Student Login / Registration</strong>
+                <small>Saved student profiles</small>
+              </span>
+              <b>{studentLoading ? '...' : studentProfiles.length}</b>
+              <span aria-hidden="true">›</span>
+            </button>
+            <button type="button" onClick={() => openMobileList(liveSource)} className="mobile-choice">
+              <span>
+                <strong>Live Test Registration</strong>
+                <small>Live Test registered students</small>
+              </span>
+              <b>{liveLoading ? '...' : liveRegistrations.length}</b>
+              <span aria-hidden="true">›</span>
+            </button>
+          </div>
+        )}
+
+        {mobileView.screen === 'list' && (
+          <section style={cardStyle}>
+            <button type="button" onClick={() => setMobileView({ screen: 'home', source: null, studentId: null })} style={backButtonStyle}>← Back</button>
+            <h2 style={{ color: '#172f68', fontSize: 18, fontWeight: 900, margin: '14px 0' }}>{mobileTitle}</h2>
+            <ListStatus loading={mobileLoading} error={mobileError} count={mobileRecords.length} emptyText="कोई registration नहीं मिली।" onRetry={mobileRetry} />
+            {!mobileLoading && !mobileError && mobileRecords.length > 0 && (
+              <div style={{ display: 'grid', gap: 8 }}>
+                {mobileRecords.map(student => (
+                  <button
+                    key={student.id}
+                    type="button"
+                    onClick={() => setMobileView(current => ({ ...current, screen: 'detail', studentId: student.id }))}
+                    style={rowButtonStyle}
+                  >
+                    <strong style={{ fontSize: 14, overflowWrap: 'anywhere' }}>{displayValue(student.name)}</strong>
+                    <span style={{ color: '#475569', fontSize: 13, textAlign: 'right' }}>{displayValue(student.city)}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+            <button type="button" onClick={mobileRetry} disabled={mobileLoading} style={retryButtonStyle}>Refresh List</button>
+          </section>
+        )}
+
+        {mobileView.screen === 'detail' && selectedStudent && (
+          <section style={cardStyle}>
+            <button type="button" onClick={() => setMobileView(current => ({ ...current, screen: 'list', studentId: null }))} style={backButtonStyle}>← Back to list</button>
+            <h2 style={{ color: '#172f68', fontSize: 18, fontWeight: 900, margin: '14px 0' }}>Student Information</h2>
+            {mobileView.source === studentSource
+              ? <StudentDetails student={selectedStudent} />
+              : <LiveDetails student={selectedStudent} />}
+          </section>
+        )}
+      </div>
+
+      <style jsx>{`
+        .desktop-contact-layout { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; align-items: start; }
+        .mobile-contact-flow { display: none; }
+        .mobile-landing { display: grid; gap: 12px; }
+        .mobile-choice { width: 100%; display: grid; grid-template-columns: minmax(0,1fr) auto auto; align-items: center; gap: 12px; padding: 18px; border: 1px solid #e2e8f0; border-radius: 14px; background: #fff; color: #172f68; text-align: left; cursor: pointer; box-shadow: 0 2px 8px rgba(15,23,42,0.04); }
+        .mobile-choice strong { display: block; font-size: 15px; font-weight: 800; }
+        .mobile-choice small { display: block; margin-top: 5px; color: #64748b; font-size: 12px; }
+        .mobile-choice b { padding: 4px 9px; border-radius: 999px; background: #eff6ff; color: #1e40af; font-size: 12px; }
+        @media (max-width: 767px) {
+          .desktop-contact-layout, .desktop-source-note { display: none; }
+          .mobile-contact-flow { display: block; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .mobile-choice { scroll-behavior: auto; }
+        }
+      `}</style>
     </div>
   )
 }
