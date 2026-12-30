@@ -253,11 +253,21 @@ function buildDashboard(events, feedback, attempts, userActivity, filters) {
   const canShowPyp = filters.service === 'All Services' || filters.service === 'PYQ'
   const canShowLive = filters.service === 'All Services' || filters.service === 'Live Test'
   const canShowTests = filters.action === 'All' || filters.action === 'Click'
-  const mockRows = canShowMock && canShowTests ? attempts.filter(attempt => {
+  const mockAttemptRows = canShowMock && canShowTests ? attempts.filter(attempt => {
     const source = userActivityByAttempt.get(attempt.user_id + ':' + attempt.test_id)
     return (filters.location === 'All Locations' || normalizeLocation(source?.location_name) === filters.location)
       && (filters.device === 'All Devices' || normalizeDevice(source?.device) === filters.device)
   }) : []
+  const mockActivityStarts = canShowMock && canShowTests ? userActivity.filter(row => {
+    if (row.test_type !== 'mock') return false
+    return (filters.location === 'All Locations' || normalizeLocation(row.location_name) === filters.location)
+      && (filters.device === 'All Devices' || normalizeDevice(row.device) === filters.device)
+      && !(row.user_id && row.test_id && attempts.some(attempt => attempt.user_id === row.user_id && attempt.test_id === row.test_id))
+  }).map(row => ({
+    id: 'legacy-' + row.id, user_id: row.user_id || null, test_id: row.test_id,
+    status: null, started_at: row.created_at, created_at: row.created_at,
+  })) : []
+  const mockRows = [...mockAttemptRows, ...mockActivityStarts]
   const pypRows = canShowPyp && canShowTests ? events.filter(row => row.service === 'PYQ' && (row.action === 'Start' || row.action === 'Complete') && matchesFilters(row, filters)) : []
   const pypActivityStarts = canShowPyp && canShowTests ? userActivity.filter(row => {
     if (row.test_type !== 'pyp') return false
