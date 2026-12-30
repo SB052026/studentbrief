@@ -150,7 +150,6 @@ export default function AdminContactsPage() {
       const { data, error } = await createClient()
         .from('users')
         .select('id,name,email,mobile,age,education,state,district,city,village,pincode,interested_jobs,created_at,is_blocked')
-        .eq('role', 'student')
         .order('created_at', { ascending: false })
         .limit(1000)
       if (error) throw error
@@ -198,10 +197,16 @@ export default function AdminContactsPage() {
   async function handleStudentAction(source, student, action) {
     const isDelete = action === 'delete'
     const prompt = isDelete
-      ? 'Permanently delete this student and all linked account data from Supabase? This cannot be undone.'
-      : (student.is_blocked
-        ? 'Unblock this student and restore account access?'
-        : 'Block this student and stop account access?')
+      ? (source === liveSource
+        ? 'Permanently delete only this Live Test registration row? The Supabase Auth account will remain untouched.'
+        : 'Permanently delete only this Student profile row? The Supabase Auth account will remain untouched.')
+      : (source === liveSource
+        ? (student.is_blocked
+          ? 'Unblock only this Live Test registration row?'
+          : 'Block only this Live Test registration row?')
+        : (student.is_blocked
+          ? 'Unblock only this Student profile row? The Supabase Auth account will remain untouched.'
+          : 'Block only this Student profile row? The Supabase Auth account will remain untouched.'))
     if (!window.confirm(prompt)) return
 
     const actionKey = `${source}:${student.id}`
