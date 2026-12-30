@@ -54,6 +54,23 @@ export async function POST(request) {
   if (error) return error
   const kind = body?.kind
   if (!['mock', 'live'].includes(kind)) return fail('Invalid test type.')
+  if (body?.action === 'publish') {
+    if (kind !== 'live' || typeof body.id !== 'string' || !UUID.test(body.id)) return fail('Invalid Live Test reference.')
+    const { data: test, error: testError } = await admin.from('live_tests').select('id,test_date,duration_minutes,total_questions,status').eq('id', body.id).maybeSingle()
+    if (testError || !test) return fail('Live Test not found.', 404)
+    const [questions, departments, subjects] = await Promise.all([
+      admin.from('live_questions').select('id', { count: 'exact', head: true }).eq('live_test_id', test.id),
+      admin.from('live_test_department_map').select('job_category_id').eq('live_test_id', test.id),
+      admin.from('live_test_subject_map').select('subject_id').eq('live_test_id', test.id),
+    ])
+    if (questions.error || departments.error || subjects.error) return fail('Live Test readiness could not be verified.', 503)
+    if ((questions.count || 0) !== Number(test.total_questions)) return fail(`Add exactly ${test.total_questions} questions before publishing. Current: ${questions.count || 0}.`)
+    if (!departments.data?.length || !subjects.data?.length) return fail('At least one department and one subject are required before publishing.')
+    if (new Date(test.test_date).getTime() <= Date.now()) return fail('Live Test start time must be in the future.')
+    const { error: scheduleError } = await admin.from('live_test_schedule').upsert({ id: 1, start_at: test.test_date, duration_minutes: test.duration_minutes, is_enabled: true, updated_at: new Date().toISOString() }, { onConflict: 'id' })
+    if (scheduleError) return fail('Live Test could not be published.', 500)
+    return NextResponse.json({ ok: true, published: true }, { headers: { 'Cache-Control': 'no-store' } })
+  }
   const title = String(body.title || '').trim()
   const examName = String(body.exam_name || '').trim()
   const duration = Number(body.duration_minutes)
@@ -117,7 +134,7 @@ export async function POST(request) {
       admin.from('live_test_subject_map').insert(subjectIds.map(subject_id => ({ live_test_id: saved.id, subject_id }))),
     ])
     if (departmentResult.error || subjectResult.error) return fail('Test saved but mapping could not be completed. Please reopen and retry.', 500)
-    const { error: scheduleError } = await admin.from('live_test_schedule').upsert({ id: 1, start_at: row.test_date, duration_minutes: duration, is_enabled: row.status === 'upcoming', updated_at: new Date().toISOString() }, { onConflict: 'id' })
+    const { error: scheduleError } = await admin.from('live_test_schedule').upsert({ id: 1, start_at: row.test_date, duration_minutes: duration, is_enabled: false, updated_at: new Date().toISOString() }, { onConflict: 'id' })
     if (scheduleError) return fail('Live Test saved but its public schedule could not be updated.', 500)
   }
   return NextResponse.json({ ok: true, id: saved.id }, { headers: { 'Cache-Control': 'no-store' } })
