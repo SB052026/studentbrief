@@ -1,93 +1,56 @@
 'use client'
-
 import { useEffect, useState } from 'react'
 import Navbar from '@/components/layout/Navbar'
 import Footer from '@/components/layout/Footer'
-import { createClient } from '@/lib/supabase/client'
-
-export default function CareersPage() {
-  const [careers, setCareers] = useState([])
-  const [loading, setLoading] = useState(true)
-  const [selected, setSelected] = useState(null)
-
-  useEffect(() => {
-    async function fetchCareers() {
-      const supabase = createClient()
-      const { data } = await supabase.from('careers').select('*').eq('is_active', true).order('order_no')
-      setCareers(data || [])
-      setLoading(false)
-    }
-    fetchCareers()
-  }, [])
-
-  return (
-    <div className="page-wrapper">
-      <Navbar />
-      <main style={{ flex: 1, maxWidth: '800px', margin: '0 auto', width: '100%', padding: '1.5rem 1rem' }}>
-        
-        {/* Header */}
-        <div style={{ background: 'linear-gradient(135deg, #1a3c8f, #2952c4)', borderRadius: '16px', padding: '2rem', textAlign: 'center', marginBottom: '1.5rem' }}>
-          <h1 style={{ fontSize: '1.6rem', fontWeight: 900, color: 'white', marginBottom: '0.5rem' }}> Join Our Team</h1>
-          <p style={{ color: 'rgba(191,219,254,0.85)', fontSize: '0.88rem' }}>StudentBrief ke saath apna career banao</p>
-          <p style={{ color: 'rgba(191,219,254,0.7)', fontSize: '0.75rem', marginTop: '6px' }}> studentbrief26@gmail.com</p>
-        </div>
-
-        {loading ? (
-          <div style={{ textAlign: 'center', padding: '3rem', color: '#94a3b8' }}>Loading...</div>
-        ) : careers.length === 0 ? (
-          <div style={{ textAlign: 'center', padding: '3rem', background: 'white', borderRadius: '16px', boxShadow: '0 4px 20px rgba(0,0,0,0.06)' }}>
-            <p style={{ fontSize: '3rem', marginBottom: '1rem' }}></p>
-            <h2 style={{ fontWeight: 800, color: '#1a3c8f', marginBottom: '0.5rem' }}>No Openings Right Now</h2>
-            <p style={{ color: '#64748b', fontSize: '0.85rem' }}>Abhi koi vacancy nahi hai — baad me check karo!</p>
-          </div>
-        ) : (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-            {careers.map(career => (
-              <div key={career.id} style={{ background: 'white', borderRadius: '14px', boxShadow: '0 4px 16px rgba(0,0,0,0.06)', overflow: 'hidden', border: '1px solid #e2e8f0' }}>
-                {/* Job Header */}
-                <div style={{ padding: '1.25rem', cursor: 'pointer' }} onClick={() => setSelected(selected === career.id ? null : career.id)}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '12px' }}>
-                    <div style={{ flex: 1 }}>
-                      <h3 style={{ fontWeight: 800, color: '#1e293b', fontSize: '1rem', marginBottom: '6px' }}>{career.title}</h3>
-                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
-                        {career.department && <span style={{ background: '#dbeafe', color: '#1e40af', padding: '2px 8px', borderRadius: '9999px', fontSize: '0.65rem', fontWeight: 700 }}> {career.department}</span>}
-                        {career.location && <span style={{ background: '#dcfce7', color: '#166534', padding: '2px 8px', borderRadius: '9999px', fontSize: '0.65rem', fontWeight: 700 }}> {career.location}</span>}
-                        {career.job_type && <span style={{ background: '#fef3c7', color: '#92400e', padding: '2px 8px', borderRadius: '9999px', fontSize: '0.65rem', fontWeight: 700 }}> {career.job_type}</span>}
-                        {career.experience && <span style={{ background: '#ede9fe', color: '#5b21b6', padding: '2px 8px', borderRadius: '9999px', fontSize: '0.65rem', fontWeight: 700 }}> {career.experience}</span>}
-                        {career.salary && <span style={{ background: '#fce7f3', color: '#9d174d', padding: '2px 8px', borderRadius: '9999px', fontSize: '0.65rem', fontWeight: 700 }}> {career.salary}</span>}
-                      </div>
-                      {career.last_date && <p style={{ fontSize: '0.7rem', color: '#ef4444', fontWeight: 600, marginTop: '6px' }}> Last Date: {new Date(career.last_date).toLocaleDateString('en-IN')}</p>}
-                    </div>
-                    <span style={{ fontSize: '1rem', color: '#1a3c8f', transform: selected === career.id ? 'rotate(180deg)' : 'rotate(0)', transition: 'transform 0.3s', flexShrink: 0, display: 'inline-block' }}>▾</span>
-                  </div>
-                </div>
-
-                {/* Job Details */}
-                {selected === career.id && (
-                  <div style={{ borderTop: '1px solid #f1f5f9', padding: '1.25rem' }}>
-                    {career.description && (
-                      <div style={{ marginBottom: '1rem' }}>
-                        <h4 style={{ fontWeight: 700, color: '#1a3c8f', fontSize: '0.85rem', marginBottom: '6px' }}> Job Description</h4>
-                        <p style={{ fontSize: '0.82rem', color: '#475569', lineHeight: 1.7, whiteSpace: 'pre-line' }}>{career.description}</p>
-                      </div>
-                    )}
-                    {career.requirements && (
-                      <div style={{ marginBottom: '1rem' }}>
-                        <h4 style={{ fontWeight: 700, color: '#1a3c8f', fontSize: '0.85rem', marginBottom: '6px' }}> Requirements</h4>
-                        <p style={{ fontSize: '0.82rem', color: '#475569', lineHeight: 1.7, whiteSpace: 'pre-line' }}>{career.requirements}</p>
-                      </div>
-                    )}
-                    <a href={`mailto:studentbrief26@gmail.com?subject=Application for ${career.title}`} style={{ display: 'block', textAlign: 'center', background: 'linear-gradient(135deg, #1a3c8f, #2952c4)', color: 'white', padding: '12px', borderRadius: '10px', fontWeight: 700, fontSize: '0.88rem', textDecoration: 'none' }}>
-                       Apply Now — Email Karen
-                    </a>
-                  </div>
-                )}
-              </div>
-            ))}
-          </div>
-        )}
-      </main>
-      <Footer />
-    </div>
-  )
+const card={background:'#fff',border:'1px solid #e2e8f0',borderRadius:15,padding:18,boxShadow:'0 3px 14px rgba(15,23,42,.05)'}
+const input={width:'100%',boxSizing:'border-box',border:'1px solid #cbd5e1',borderRadius:9,padding:'11px 12px',fontSize:14,color:'#0f172a',background:'#fff',marginBottom:12}
+function ApplicationForm({career,onDone}) {
+ const [busy,setBusy]=useState(false),[error,setError]=useState(''),[done,setDone]=useState(false)
+ async function submit(e){
+  e.preventDefault();setBusy(true);setError('')
+  try{const form=new FormData(e.currentTarget);form.set('career_id',career.id);const r=await fetch('/api/careers/apply',{method:'POST',body:form});const d=await r.json();if(!r.ok||!d.ok)throw Error(d.error||'Application failed.');setDone(true);e.currentTarget.reset();onDone?.()}catch(err){setError(err.message)}finally{setBusy(false)}
+ }
+ if(done)return <p role="status" style={{color:'#166534',fontWeight:800,fontSize:13}}>Application submitted successfully. Thank you.</p>
+ return <form onSubmit={submit} style={{marginTop:16,paddingTop:15,borderTop:'1px solid #e2e8f0'}}>
+  <h4 style={{fontSize:15,fontWeight:900,color:'#172f68',margin:'0 0 12px'}}>Apply for this vacancy</h4>
+  <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(210px,1fr))',gap:'0 12px'}}>
+   <input name="name" required minLength="2" maxLength="100" style={input} placeholder="Applicant Name"/>
+   <input name="mobile" required inputMode="tel" pattern="\+?[0-9 ()-]{10,20}" style={input} placeholder="Mobile Number"/>
+   <input name="email" required type="email" maxLength="254" style={input} placeholder="Email ID"/>
+   <input name="city" required maxLength="120" style={input} placeholder="City"/>
+   <input name="experience" maxLength="200" style={input} placeholder="Experience (e.g. Fresher / 2 years)"/>
+   <input name="resume" type="file" accept=".pdf,application/pdf" style={input}/>
+  </div>
+  <textarea name="skills" maxLength="2000" style={{...input,minHeight:85,resize:'vertical'}} placeholder="Skills"/>
+  <div aria-hidden="true" style={{position:'absolute',left:'-10000px',width:1,height:1,overflow:'hidden'}}><label>Leave this field empty<input name="website" tabIndex="-1" autoComplete="off"/></label></div>
+  <p style={{fontSize:11,color:'#64748b',margin:'-4px 0 12px'}}>Resume is optional. PDF only, maximum 5 MB. Your application details and resume are accessible only to authorized administrators.</p>
+  {error&&<p role="alert" style={{fontSize:12,color:'#b91c1c'}}>{error}</p>}
+  <button disabled={busy} style={{border:0,borderRadius:9,padding:'11px 18px',background:'#1d3b78',color:'#fff',fontWeight:800,cursor:'pointer'}}>{busy?'Submitting...':'Submit Application'}</button>
+ </form>
+}
+export default function CareersPage(){
+ const [careers,setCareers]=useState([]),[companyInfo,setCompanyInfo]=useState(''),[loading,setLoading]=useState(true),[error,setError]=useState(''),[selected,setSelected]=useState('')
+ useEffect(()=>{let active=true;(async()=>{try{const r=await fetch('/api/careers',{cache:'no-store'});const d=await r.json();if(!r.ok||!d.ok)throw Error(d.error||'Vacancies could not be loaded.');if(active){setCareers(d.careers||[]);setCompanyInfo(d.companyInfo||'')}}catch(e){if(active)setError(e.message)}finally{if(active)setLoading(false)}})();return()=>{active=false}},[])
+ return <div className="page-wrapper"><Navbar/><main style={{flex:1,maxWidth:900,margin:'0 auto',width:'100%',padding:'1.5rem 1rem 2.5rem'}}>
+  <header style={{background:'#172f68',borderRadius:16,padding:'30px 22px',textAlign:'center',marginBottom:20}}>
+   <p style={{fontSize:11,fontWeight:800,letterSpacing:2,color:'#fbbf24',margin:'0 0 8px'}}>CAREERS</p><h1 style={{fontSize:'clamp(25px,5vw,36px)',fontWeight:900,color:'#fff',margin:'0 0 8px'}}>Build your career with us</h1><p style={{color:'#dbeafe',fontSize:14,margin:0}}>Explore current opportunities at Student Brief.</p>
+  </header>
+  {companyInfo&&<section style={{...card,marginBottom:16}}><h2 style={{fontSize:17,fontWeight:900,color:'#172f68',margin:'0 0 8px'}}>About the Company</h2><p style={{fontSize:14,color:'#475569',lineHeight:1.75,whiteSpace:'pre-line',margin:0}}>{companyInfo}</p></section>}
+  {loading?<p style={{textAlign:'center',padding:40,color:'#64748b'}}>Loading vacancies...</p>:error?<p role="alert" style={{...card,color:'#b91c1c'}}>{error}</p>:careers.length===0?<section style={{...card,textAlign:'center',padding:40}}><h2 style={{fontSize:20,color:'#172f68',margin:'0 0 8px'}}>No open positions right now</h2><p style={{fontSize:13,color:'#64748b',margin:0}}>Please check again later for new opportunities.</p></section>:<div style={{display:'grid',gap:14}}>
+  {careers.map(c=> <article key={c.id} style={card}>
+   <div style={{display:'flex',justifyContent:'space-between',gap:12,alignItems:'flex-start'}}><div style={{minWidth:0}}><p style={{fontSize:11,fontWeight:800,color:'#64748b',margin:'0 0 5px'}}>{c.company_name||'Student Brief'}</p><h2 style={{fontSize:19,fontWeight:900,color:'#172f68',margin:'0 0 10px'}}>{c.title}</h2></div><span style={{fontSize:11,fontWeight:800,color:'#166534',background:'#dcfce7',padding:'5px 8px',borderRadius:20,whiteSpace:'nowrap'}}>Open</span></div>
+   <div style={{display:'flex',gap:7,flexWrap:'wrap',marginBottom:8}}>{[c.location,c.job_type,c.experience,c.salary&&('Salary: '+c.salary)].filter(Boolean).map((x,i)=><span key={i} style={{fontSize:11,color:'#334155',background:'#f1f5f9',padding:'5px 8px',borderRadius:20}}>{x}</span>)}</div>
+   {c.last_date&&<p style={{fontSize:12,fontWeight:800,color:'#b45309',margin:'8px 0'}}>Application last date: {new Date(c.last_date+'T00:00:00').toLocaleDateString('en-IN')}</p>}
+   <button type="button" aria-expanded={selected===c.id} onClick={()=>setSelected(selected===c.id?'':c.id)} style={{marginTop:7,border:'1px solid #cbd5e1',borderRadius:8,padding:'8px 12px',background:'#fff',color:'#1d3b78',fontSize:12,fontWeight:800,cursor:'pointer'}}>{selected===c.id?'Hide details':'View details & apply'}</button>
+   {selected===c.id&&<div style={{marginTop:14,borderTop:'1px solid #e2e8f0',paddingTop:13}}>
+    {c.description&&<div style={{marginBottom:12}}><h3 style={{fontSize:13,fontWeight:900,color:'#334155',margin:'0 0 5px'}}>Responsibilities</h3><p style={{fontSize:13,color:'#475569',lineHeight:1.7,whiteSpace:'pre-line',margin:0}}>{c.description}</p></div>}
+    {c.work_items?.length>0&&<div style={{marginBottom:12}}><h3 style={{fontSize:13,fontWeight:900,color:'#334155',margin:'0 0 5px'}}>Job Work</h3><ul style={{margin:0,paddingLeft:20,color:'#475569',fontSize:13}}>{c.work_items.map(x=><li key={x}>{x}</li>)}</ul></div>}
+    {c.requirements&&<div style={{marginBottom:12}}><h3 style={{fontSize:13,fontWeight:900,color:'#334155',margin:'0 0 5px'}}>Requirements</h3><p style={{fontSize:13,color:'#475569',lineHeight:1.7,whiteSpace:'pre-line',margin:0}}>{c.requirements}</p></div>}
+    {c.eligibility?.length>0&&<p style={{fontSize:13,color:'#475569',margin:'6px 0'}}>Eligibility: {c.eligibility.join(', ')}</p>}
+    {c.education?.length>0&&<p style={{fontSize:13,color:'#475569',margin:'6px 0'}}>Education: {c.education.join(', ')}</p>}
+    <ApplicationForm career={c}/>
+   </div>}
+  </article>)}
+  </div>}
+ </main><Footer/></div>
 }
