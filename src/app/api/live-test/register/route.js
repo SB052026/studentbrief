@@ -25,8 +25,16 @@ export async function GET(){
  const supabase=await createClient()
  const {data:schedule,error}=await supabase.from('live_test_schedule').select('start_at,duration_minutes,is_enabled').eq('id',1).maybeSingle()
  if(error)return NextResponse.json({ok:false,error:'Live Test schedule load nahi hua.'},{status:503})
+ let test=null
+ const serviceKey=process.env.SUPABASE_SERVICE_ROLE_KEY
+ if(schedule?.start_at&&serviceKey){
+  const service=createSupabaseClient(process.env.NEXT_PUBLIC_SUPABASE_URL,serviceKey,{auth:{persistSession:false,autoRefreshToken:false}})
+  const {data}=await service.from('live_tests').select('id,title,exam_name,total_questions,languages,instructions,instructions_locked')
+   .eq('test_date',schedule.start_at).eq('status','upcoming').maybeSingle()
+  test=data||null
+ }
  const {data:{user},error:authError}=await supabase.auth.getUser()
- if(!authError&&isAdminIdentity(user))return NextResponse.json({ok:true,adminBlocked:true,registered:false,startAt:schedule?.start_at||null,durationMinutes:null,isOpen:false,isScheduled:Boolean(schedule?.is_enabled),serverNow:Date.now()},{headers:{'Cache-Control':'no-store'}})
+ if(!authError&&isAdminIdentity(user))return NextResponse.json({ok:true,adminBlocked:true,registered:false,startAt:schedule?.start_at||null,durationMinutes:null,isOpen:false,isScheduled:Boolean(schedule?.is_enabled),serverNow:Date.now(),test},{headers:{'Cache-Control':'no-store'}})
  const startAt=schedule?.start_at||null,startMs=startAt?new Date(startAt).getTime():NaN,now=Date.now()
  const rawDuration=Number(schedule?.duration_minutes)
  const durationMinutes=Number.isInteger(rawDuration)&&rawDuration>=1&&rawDuration<=600?rawDuration:null
@@ -36,9 +44,9 @@ export async function GET(){
   const {tokenHash,client}=registrationClient(token)
   const {data}=await client.from('live_test_registrations').select('id,is_blocked').eq('device_token_hash',tokenHash).eq('test_start_at',startAt).maybeSingle()
   registered=Boolean(data && !data.is_blocked)
-  if(data?.is_blocked)return NextResponse.json({ok:true,blocked:true,registered:false,startAt,durationMinutes,isOpen:Boolean(schedule?.is_enabled&&Number.isFinite(startMs)&&now<startMs),isScheduled:Boolean(schedule?.is_enabled&&Number.isFinite(startMs)),serverNow:now},{headers:{'Cache-Control':'no-store'}})
+  if(data?.is_blocked)return NextResponse.json({ok:true,blocked:true,registered:false,startAt,durationMinutes,isOpen:Boolean(schedule?.is_enabled&&Number.isFinite(startMs)&&now<startMs),isScheduled:Boolean(schedule?.is_enabled&&Number.isFinite(startMs)),serverNow:now,test},{headers:{'Cache-Control':'no-store'}})
  }
- return NextResponse.json({ok:true,registered,startAt,durationMinutes,isOpen:Boolean(schedule?.is_enabled&&Number.isFinite(startMs)&&now<startMs),isScheduled:Boolean(schedule?.is_enabled&&Number.isFinite(startMs)),serverNow:now},{headers:{'Cache-Control':'no-store'}})
+ return NextResponse.json({ok:true,registered,startAt,durationMinutes,isOpen:Boolean(schedule?.is_enabled&&Number.isFinite(startMs)&&now<startMs),isScheduled:Boolean(schedule?.is_enabled&&Number.isFinite(startMs)),serverNow:now,test},{headers:{'Cache-Control':'no-store'}})
 }
 export async function POST(request){
  let body
