@@ -10,7 +10,7 @@ const ADMISSION_COOKIE = 'sb_live_test_admission'
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 const fail = (error, status = 400) => NextResponse.json({ ok: false, error }, { status, headers: { 'Cache-Control': 'no-store' } })
 
-async function getContext() {
+async function getContext(allowSubmitGrace = false) {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY
   if (!url || !key) return { error: fail('Live Test service unavailable.', 503) }
@@ -24,7 +24,7 @@ async function getContext() {
   const now = Date.now()
   const [scheduleResult, admissionResult] = await Promise.all([
     admin.from('live_test_schedule').select('start_at,duration_minutes,is_enabled').eq('id', 1).maybeSingle(),
-    admin.from('live_test_admissions').select('token_hash,expires_at').eq('token_hash', admissionHash).gt('expires_at', new Date(now).toISOString()).maybeSingle(),
+    admin.from('live_test_admissions').select('token_hash,expires_at').eq('token_hash', admissionHash).gt('expires_at', new Date(now - (allowSubmitGrace ? 15000 : 0)).toISOString()).maybeSingle(),
   ])
   const schedule = scheduleResult.data
   if (scheduleResult.error || admissionResult.error || !admissionResult.data || !schedule?.is_enabled) return { error: fail('Live Test entry could not be verified.', 403) }
@@ -32,7 +32,7 @@ async function getContext() {
   const duration = Number(schedule.duration_minutes)
   const endMs = startMs + duration * 60000
   if (!Number.isFinite(startMs) || !Number.isInteger(duration) || duration < 1 || now < startMs) return { error: fail('The Live Test has not started yet.', 409) }
-  if (now >= endMs) return { error: fail('The Live Test time window has ended.', 410) }
+  if (now >= endMs + (allowSubmitGrace ? 15000 : 0)) return { error: fail('The Live Test time window has ended.', 410) }
   const { data: registration, error: registrationError } = await admin.from('live_test_registrations')
     .select('id,name,is_blocked').eq('device_token_hash', registrationHash).eq('test_start_at', schedule.start_at).maybeSingle()
   if (registrationError || !registration || registration.is_blocked) return { error: fail('Your Live Test registration is invalid or blocked.', 403) }
@@ -62,7 +62,7 @@ export async function GET() {
 }
 
 export async function POST(request) {
-  const context = await getContext()
+  const context = await getContext(true)
   if (context.error) return context.error
   const { admin, registration, test, startMs, now } = context
   let body
