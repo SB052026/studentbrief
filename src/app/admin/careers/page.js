@@ -30,10 +30,10 @@ function Multi({title,options,selected,onChange,onAdd,removable=[],onRemove}) {
  </details>
 }
 export default function AdminCareersPage(){
- const [careers,setCareers]=useState([]),[settings,setSettings]=useState(null),[form,setForm]=useState(initial),[editing,setEditing]=useState(''),[showForm,setShowForm]=useState(false),[applicants,setApplicants]=useState({}),[expanded,setExpanded]=useState(''),[busy,setBusy]=useState(false),[loading,setLoading]=useState(true),[message,setMessage]=useState(''),[companyDraft,setCompanyDraft]=useState(''),[visible,setVisible]=useState(true)
+ const [careers,setCareers]=useState([]),[settings,setSettings]=useState(null),[form,setForm]=useState(initial),[editing,setEditing]=useState(''),[showForm,setShowForm]=useState(false),[applicants,setApplicants]=useState({}),[applicantCounts,setApplicantCounts]=useState({}),[expanded,setExpanded]=useState(''),[busy,setBusy]=useState(false),[loading,setLoading]=useState(true),[message,setMessage]=useState(''),[companyDraft,setCompanyDraft]=useState(''),[visible,setVisible]=useState(true)
  const load=useCallback(async()=>{setLoading(true);setMessage('');try{const d=await api('',{},'GET');setCareers(d.careers||[]);setSettings(d.settings);setCompanyDraft(d.settings?.company_info||'');setVisible(d.settings?.company_info_visible!==false);}catch(e){setMessage(e.message)}finally{setLoading(false)}},[])
  useEffect(()=>{load()},[load])
- async function loadApplicants(id){try{const r=await fetch('/api/admin/careers?careerId='+encodeURIComponent(id),{cache:'no-store'});const d=await r.json();if(!r.ok||!d.ok)throw Error(d.error);setApplicants(p=>({...p,[id]:d.applicants||[]}))}catch(e){setMessage(e.message)}}
+ async function loadApplicants(id){try{const r=await fetch('/api/admin/careers?careerId='+encodeURIComponent(id),{cache:'no-store'});const d=await r.json();if(!r.ok||!d.ok)throw Error(d.error);setApplicants(p=>({...p,[id]:d.applicants||[]}));setApplicantCounts(p=>({...p,[id]:d.applicantCount??(d.applicants||[]).length}))}catch(e){setMessage(e.message)}}
  function edit(item){setEditing(item.id);setForm({...initial,...item,work_items:item.work_items||[],eligibility:item.eligibility||[],education:item.education||[],order_no:String(item.order_no||0)});setShowForm(true);window.scrollTo({top:0,behavior:'smooth'})}
  function reset(){setForm(initial);setEditing('');setShowForm(false)}
  async function save(e){e.preventDefault();setBusy(true);try{await api('save',{...form,id:editing||undefined,is_active:form.is_active===true});reset();await load();setMessage('Vacancy saved.')}catch(e){setMessage(e.message)}finally{setBusy(false)}}
@@ -62,8 +62,9 @@ export default function AdminCareersPage(){
   }catch(e){setMessage(e.message)}finally{setBusy(false)}
  }
  async function removeCareer(id){if(!window.confirm('Permanently delete this vacancy? Its applications and resumes will also be deleted.'))return;try{setBusy(true);await api('delete',{id});await load();setMessage('Vacancy deleted.')}catch(e){setMessage(e.message)}finally{setBusy(false)}}
- async function applicantAction(action,id,extra={}){try{setBusy(true);const d=await api(action,{id,...extra});if(action==='resume'){window.open(d.url,'_blank','noopener,noreferrer');return}await loadApplicants(expanded);setMessage(action==='delete-applicant'?'Applicant permanently deleted.':'Applicant status updated.')}catch(e){setMessage(e.message)}finally{setBusy(false)}}
- const expired=x=>x.last_date&&x.last_date<new Date().toISOString().slice(0,10)
+ async function applicantAction(action,id,extra={}){try{setBusy(true);const d=await api(action,{id,...extra});if(action==='resume'){window.open(d.url,'_blank','noopener,noreferrer');return}if(action==='delete-all-applicants'){setApplicants(p=>({...p,[id]:[]}));setApplicantCounts(p=>({...p,[id]:0}));setMessage(`${d.deletedCount} applicant(s) and associated resumes permanently deleted.`)}else{await loadApplicants(expanded);setMessage(action==='delete-applicant'?'Applicant permanently deleted.':'Applicant status updated.')}}catch(e){setMessage(e.message)}finally{setBusy(false)}}
+ const indiaToday=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+ const expired=x=>Boolean(x.last_date&&x.last_date<indiaToday());
  return <div style={{maxWidth:1100,margin:'0 auto'}}>
  <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:12,flexWrap:'wrap',marginBottom:16}}><h1 style={pageTitle}>Career Management</h1><button style={primary} onClick={()=>{reset();setShowForm(true)}}>+ New Vacancy</button></div>
  {message&&<p role="status" style={{background:'#eff6ff',color:'#1e40af',padding:10,borderRadius:9,fontSize:13}}>{message}</p>}
@@ -107,8 +108,8 @@ export default function AdminCareersPage(){
       <div style={{display:'flex',justifyContent:'space-between',gap:12,flexWrap:'wrap'}}>
        <div style={{minWidth:0,flex:1}}>
         <h3 style={{margin:'0 0 5px',fontSize:15,color:'#172f68'}}>{item.title}</h3>
-        <p style={{margin:0,fontSize:12,color:'#64748b'}}>{item.company_name||'Student Brief'} · {item.location||'Location not set'} · {item.job_type} · {item.is_active?'Published':'Draft'}{expired(item)?' · EXPIRED':''}</p>
-        <p style={{margin:'5px 0 0',fontSize:12,color:'#475569'}}>Applicants: {applicants[item.id]?.length??'Load list'}{item.salary?' · '+item.salary:''}{item.last_date?' · Apply by '+item.last_date:''}</p>
+        <p style={{margin:0,fontSize:12,color:'#64748b',display:'flex',gap:7,alignItems:'center',flexWrap:'wrap'}}><span>{item.company_name||'Student Brief'} · {item.location||'Location not set'} · {item.job_type} · {item.is_active?'Published':'Draft'}</span>{expired(item)&&<span style={{display:'inline-flex',alignItems:'center',padding:'3px 8px',borderRadius:999,background:'#fff1f2',border:'1px solid #fecdd3',color:'#be123c',fontSize:10,fontWeight:900,letterSpacing:'.04em'}}>EXPIRED</span>}</p>
+        <p style={{margin:'5px 0 0',fontSize:12,color:'#475569'}}>Applicants: {applicantCounts[item.id]??'Load list'}{item.salary?' · '+item.salary:''}{item.last_date?' · Apply by '+item.last_date:''}</p>
        </div>
        <div style={{display:'flex',gap:7,alignItems:'flex-start',flexWrap:'wrap'}}>
         <button style={compactButton} onClick={()=>edit(item)}>Edit</button>
@@ -118,7 +119,7 @@ export default function AdminCareersPage(){
       </div>
       {expanded===item.id ? (
        <div style={{marginTop:14,paddingTop:13,borderTop:'1px solid #e2e8f0'}}>
-        <h4 style={{fontSize:13,fontWeight:900,color:'#334155',margin:'0 0 10px'}}>Applications ({(applicants[item.id]||[]).length})</h4>
+        <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:10,flexWrap:'wrap',marginBottom:10}}><h4 style={{fontSize:13,fontWeight:900,color:'#334155',margin:0}}>Applications ({applicantCounts[item.id]??(applicants[item.id]||[]).length})</h4>{expired(item)&&(applicantCounts[item.id]??0)>0&&<button type="button" style={compactDanger} disabled={busy} onClick={()=>{const total=applicantCounts[item.id]??0;if(window.confirm(`Permanently delete ALL ${total} applicants and their uploaded resume files for this expired vacancy? This cannot be undone.`))applicantAction('delete-all-applicants',item.id,{careerId:item.id})}}>Delete All Applicants</button>}</div>
         {(applicants[item.id]||[]).length===0 ? <p style={{fontSize:12,color:'#64748b'}}>No applications for this vacancy.</p> : (
          (applicants[item.id]||[]).map(app => (
           <div key={app.id} style={{border:'1px solid #e2e8f0',borderRadius:10,padding:12,marginBottom:9}}>
