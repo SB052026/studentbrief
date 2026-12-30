@@ -414,7 +414,7 @@ export default function Navbar() {
     <nav style={{ background: 'rgba(38,7,95,0.97)', backdropFilter: 'blur(12px)', borderBottom: '1px solid rgba(255,255,255,0.1)', position: 'sticky', top: 0, zIndex: 50 }}>
       <div style={{ maxWidth: '1200px', margin: '0 auto', padding: '0 10px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', height: '56px', boxSizing: 'border-box' }}>
         <Link href="/" style={{ textDecoration: 'none', display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0, overflow: 'hidden' }}>
-          {siteSettings.logo_url ? <img src={siteSettings.logo_url} alt="StudentBrief" style={{ borderRadius: '8px', objectFit: 'contain', objectPosition: 'left center', display: 'block', width: 'min(140px, 34vw)', maxWidth: 140, height: 42, maxHeight: 42, flexShrink: 1 }} /> : <span style={{ fontSize: '1.05rem', fontWeight: 900, color: 'white', flexShrink: 0 }}>SB</span>}
+          <img src={siteSettings.logo_url || '/logo.png'} alt="StudentBrief" style={{ borderRadius: '8px', objectFit: 'contain', objectPosition: 'left center', display: 'block', width: 'min(140px, 34vw)', maxWidth: 140, height: 42, maxHeight: 42, flexShrink: 1 }} />
           <div style={{ display: 'flex', flexDirection: 'column', lineHeight: 1.15, overflow: 'hidden' }}>
             <span style={{ fontSize: '1.05rem', fontWeight: 900, color: 'white', whiteSpace: 'nowrap' }}>Student<span style={{ color: '#F4640B' }}>Brief</span></span>
             {siteSettings.slogan && <span style={{ fontSize: '0.5rem', color: 'rgba(191,219,254,0.85)', fontWeight: 500, whiteSpace: 'nowrap' }}>{siteSettings.slogan}</span>}
