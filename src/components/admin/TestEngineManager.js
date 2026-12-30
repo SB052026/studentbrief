@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from 'react'
 import DepartmentMultiSelect from '@/components/admin/DepartmentMultiSelect'
 
 const blankTest = { title: '', exam_name: '', exam_slug: '', mode: 'full', duration_minutes: '30', total_questions: '10', total_marks: '100', test_date: '', status: 'upcoming', languages: ['en'], subject_ids: [], topic_ids: [], department_ids: [], instructions: 'Read every question carefully. Select one answer for each question. You may change your answers before submitting. The test will submit automatically when the timer ends.', instructions_locked: true }
-const blankQuestion = { question: '', option_a: '', option_b: '', option_c: '', option_d: '', correct_option: 'A', explanation: '', hi: { question: '', option_a: '', option_b: '', option_c: '', option_d: '', explanation: '' } }
+const blankQuestion = { subject_id: '', topic_id: '', question: '', option_a: '', option_b: '', option_c: '', option_d: '', correct_option: 'A', explanation: '', hi: { question: '', option_a: '', option_b: '', option_c: '', option_d: '', explanation: '' } }
 const input = { width: '100%', padding: '10px 12px', border: '1px solid #cbd5e1', borderRadius: 8, fontSize: 14, boxSizing: 'border-box', color: '#172f68', background: '#fff' }
 const label = { display: 'block', fontSize: 12, fontWeight: 800, color: '#334155', margin: '12px 0 5px' }
 const button = { border: 0, borderRadius: 8, padding: '10px 14px', fontWeight: 800, cursor: 'pointer', background: '#172f68', color: '#fff' }
@@ -96,7 +96,7 @@ export default function TestEngineManager({ kind }) {
   }
 
   async function loadQuestions(test) {
-    setSelectedTest(test); setShowQuestionForm(false); setEditingQuestionId(null); setQForm(blankQuestion)
+    setSelectedTest(test); setShowQuestionForm(false); setEditingQuestionId(null); setQForm({ ...blankQuestion, subject_id: kind === 'mock' && test.mode !== 'full' ? (test.subject_ids?.[0] || '') : '' })
     try {
       const result = await postQuestion({ kind, action: 'list', parentId: test.id })
       setQuestions(result.questions || [])
@@ -105,6 +105,7 @@ export default function TestEngineManager({ kind }) {
   function editQuestion(question) {
     setEditingQuestionId(question.id)
     setQForm({
+      subject_id: question.subject_id || '', topic_id: question.topic_id || '',
       question: question.question || '', option_a: question.option_a || '', option_b: question.option_b || '', option_c: question.option_c || '', option_d: question.option_d || '',
       correct_option: question.correct_option || 'A', explanation: question.explanation || '',
       hi: { question: question.translations?.hi?.question || '', option_a: question.translations?.hi?.option_a || '', option_b: question.translations?.hi?.option_b || '', option_c: question.translations?.hi?.option_c || '', option_d: question.translations?.hi?.option_d || '', explanation: question.translations?.hi?.explanation || '' },
@@ -122,7 +123,7 @@ export default function TestEngineManager({ kind }) {
       const result = await postQuestion({ kind, action: editingQuestionId ? 'update' : 'create', parentId: selectedTest.id, id: editingQuestionId || undefined, question: payload })
       const refreshed = await postQuestion({ kind, action: 'list', parentId: selectedTest.id })
       setQuestions(refreshed.questions || [])
-      setQForm(blankQuestion); setEditingQuestionId(null); setShowQuestionForm(false)
+      setQForm({ ...blankQuestion, subject_id: kind === 'mock' && selectedTest.mode !== 'full' ? (selectedTest.subject_ids?.[0] || '') : '' }); setEditingQuestionId(null); setShowQuestionForm(false)
       setMessage(editingQuestionId ? 'Question updated.' : 'Question added.')
     } catch (error) { setMessage(error.message) } finally { setSaving(false) }
   }
@@ -167,9 +168,17 @@ export default function TestEngineManager({ kind }) {
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10, flexWrap: 'wrap' }}><div><h3 style={{ fontWeight: 900 }}>{test.title}</h3><p style={{ color: '#64748b', fontSize: 12, marginTop: 4 }}>{test.exam_name || 'Exam not named'} · {test.duration_minutes} min · {test.total_questions} questions · {(test.languages || ['en']).join(' + ')}</p><p style={{ color: '#64748b', fontSize: 12, marginTop: 3 }}>{isMock ? (test.mode === 'full' ? 'Full Test' : test.mode === 'subject' ? 'Subject Test' : 'Topic-Wise Test') : new Date(test.test_date).toLocaleString() + ' · ' + (test.status || 'upcoming')} · Instructions {test.instructions_locked ? 'locked' : 'unlocked'}</p></div><div style={{ display: 'flex', gap: 7, flexWrap: 'wrap' }}><button style={secondary} onClick={() => startEdit(test)}>Edit</button>{!isMock && <button style={{ ...secondary, background: '#166534', color: '#fff' }} disabled={saving} onClick={() => publishLiveTest(test)}>Publish Schedule</button>}<button style={button} onClick={() => loadQuestions(test)}>Manage Questions</button></div></div>
     </article>)}{!tests.length && <p style={{ background: '#fff', padding: 20, borderRadius: 10, color: '#64748b' }}>No {isMock ? 'Mock' : 'Live'} Tests created yet.</p>}</div>}
     {selectedTest && <section style={{ background: '#fff', border: '1px solid #cbd5e1', borderRadius: 14, padding: 18, marginTop: 20 }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}><div><h2 style={{ fontWeight: 900, fontSize: 17 }}>Questions: {selectedTest.title}</h2><p style={{ color: '#64748b', fontSize: 12 }}>{questions.length} questions saved</p></div><div style={{ display: 'flex', gap: 8 }}><button style={button} onClick={() => { setEditingQuestionId(null); setQForm(blankQuestion); setShowQuestionForm(true) }}>+ Add Question</button><button style={secondary} onClick={() => setSelectedTest(null)}>Close</button></div></div>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}><div><h2 style={{ fontWeight: 900, fontSize: 17 }}>Questions: {selectedTest.title}</h2><p style={{ color: '#64748b', fontSize: 12 }}>{questions.length} questions saved</p></div><div style={{ display: 'flex', gap: 8 }}><button style={button} onClick={() => { setEditingQuestionId(null); setQForm({ ...blankQuestion, subject_id: kind === 'mock' && selectedTest.mode !== 'full' ? (selectedTest.subject_ids?.[0] || '') : '' }); setShowQuestionForm(true) }}>+ Add Question</button><button style={secondary} onClick={() => setSelectedTest(null)}>Close</button></div></div>
       {showQuestionForm && <div style={{ background: '#f8fafc', borderRadius: 10, padding: 14, marginTop: 14 }}>
         <h3 style={{ fontWeight: 800 }}>{editingQuestionId ? 'Edit Question' : 'New Question'} · English</h3>
+        {isMock && <>
+          <label style={label}>Question Subject *</label>
+          {selectedTest.mode === 'full'
+            ? <select style={input} value={qForm.subject_id} onChange={e => setQForm(p => ({ ...p, subject_id: e.target.value, topic_id: '' }))}><option value="">Select subject</option>{data.subjects.map(subject => <option key={subject.id} value={subject.id}>{subject.name}</option>)}</select>
+            : <p style={{ ...input, background: '#f8fafc' }}>{data.subjects.find(subject => subject.id === selectedTest.subject_ids?.[0])?.name || 'Selected subject'}</p>}
+          <label style={label}>Question Topic {selectedTest.mode === 'topic' ? '*' : '(optional)'}</label>
+          <select style={input} value={qForm.topic_id} onChange={e => setQForm(p => ({ ...p, topic_id: e.target.value }))}><option value="">Select topic</option>{data.topics.filter(topic => topic.subject_id === qForm.subject_id && (selectedTest.mode !== 'topic' || selectedTest.topic_ids?.includes(topic.id))).map(topic => <option key={topic.id} value={topic.id}>{topic.name}</option>)}</select>
+        </>}
         <label style={label}>Question *</label><textarea style={input} value={qForm.question} onChange={e => setQForm(p => ({ ...p, question: e.target.value }))}/>
         {['a','b','c','d'].map(letter => <div key={letter}><label style={label}>Option {letter.toUpperCase()} *</label><input style={input} value={qForm['option_'+letter]} onChange={e => setQForm(p => ({ ...p, ['option_'+letter]: e.target.value }))}/></div>)}
         <label style={label}>Correct Option</label><select style={input} value={qForm.correct_option} onChange={e => setQForm(p => ({ ...p, correct_option: e.target.value }))}>{['A','B','C','D'].map(v => <option key={v}>{v}</option>)}</select>
