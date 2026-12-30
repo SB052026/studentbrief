@@ -9,6 +9,10 @@ export function isAdminEmail(user) {
   )
 }
 
+export function isAdminIdentity(user) {
+  return Boolean(isAdminEmail(user) || user?.app_metadata?.role === 'admin')
+}
+
 export function isAdminUser(user) {
   return Boolean(
     isAdminEmail(user) &&
@@ -23,6 +27,6 @@ export function isGoogleStudentIdentity(user) {
     typeof user.email === 'string' &&
     user.email.length > 0 &&
     user.app_metadata?.provider === 'google' &&
-    !isAdminEmail(user)
+    !isAdminIdentity(user)
   )
 }
