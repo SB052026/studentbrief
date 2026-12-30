@@ -85,14 +85,13 @@ export async function updateSession(request) {
 
   const { data: { user }, error: authError } = await supabase.auth.getUser()
   const authenticatedUser = !authError && Boolean(user)
-  const adminEmailIdentity = authenticatedUser && isAdminEmail(user)
   const isAdmin = authenticatedUser && isAdminUser(user)
 
   if (isAdminLogin) {
     if (isAdmin) {
       return redirectWithCookies(redirectTo(request, ADMIN_PANEL_PATH), response)
     }
-    if (authenticatedUser) {
+    if (authenticatedUser || authError) {
       await clearLocalSession(supabase)
       return redirectWithCookies(redirectTo(request, ADMIN_LOGIN_PATH, '?error=not-authorized'), response)
     }
@@ -101,7 +100,7 @@ export async function updateSession(request) {
 
   if (isLegacyAdminRoute || isAdminPanelRoute) {
     if (!isAdmin) {
-      if (user) await clearLocalSession(supabase)
+      if (user || authError) await clearLocalSession(supabase)
       return redirectWithCookies(redirectTo(request, ADMIN_LOGIN_PATH, '?error=not-authorized'), response)
     }
 
@@ -125,7 +124,10 @@ export async function updateSession(request) {
     }
 
     if (isStudentLogin) {
-      if (!authenticatedUser) return response
+      if (!authenticatedUser) {
+        if (authError) await clearLocalSession(supabase)
+        return response
+      }
       if (!isGoogleStudentIdentity(user)) {
         await clearLocalSession(supabase)
         return redirectWithCookies(redirectTo(request, '/login', '?error=account'), response)
@@ -151,7 +153,7 @@ export async function updateSession(request) {
     }
 
     if (authError || !user || !isGoogleStudentIdentity(user)) {
-      if (user) await clearLocalSession(supabase)
+      if (user || authError) await clearLocalSession(supabase)
       return redirectWithCookies(redirectTo(request, '/login'), response)
     }
 

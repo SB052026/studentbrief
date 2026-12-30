@@ -85,7 +85,7 @@ export default function CompleteProfilePage() {
       const { data: existing, error: lookupError } = await supabase.from('users').select('id').eq('id', user.id).maybeSingle()
       if (lookupError) throw lookupError
       const query = existing
-        ? supabase.from('users').update({ name: payload.name, email: payload.email, mobile: payload.mobile, age: payload.age, education: payload.education, state: payload.state, district: payload.district, interested_jobs: payload.interested_jobs }).eq('id', user.id)
+        ? supabase.from('users').update({ name: payload.name, email: payload.email, mobile: payload.mobile, age: payload.age, education: payload.education, state: payload.state, district: payload.district, interested_jobs: payload.interested_jobs, role: 'student' }).eq('id', user.id)
         : supabase.from('users').insert(payload)
       const { error: saveError } = await query
       if (saveError) throw saveError
