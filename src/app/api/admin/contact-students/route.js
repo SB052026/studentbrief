@@ -75,6 +75,18 @@ export async function POST(request) {
     return json({ ok: true, deleted: true })
   }
 
+  const { data: targetAuthResult, error: targetAuthError } = await supabase.auth.admin.getUserById(studentId)
+  if (targetAuthError) return json({ ok: false, error: 'Could not verify the target account.' }, 500)
+  const targetAuthUser = targetAuthResult?.user
+  if (!targetAuthUser) return json({ ok: false, error: 'Student account not found.' }, 404)
+  if (
+    studentId === user.id ||
+    isAdminUser(targetAuthUser) ||
+    targetAuthUser.app_metadata?.role === 'admin'
+  ) {
+    return json({ ok: false, error: 'Cannot block or delete an admin account.' }, 403)
+  }
+
   const { data: profile, error: profileError } = await supabase.from('users')
     .select('id,is_blocked').eq('id', studentId).eq('role', 'student').maybeSingle()
   if (profileError) return json({ ok: false, error: 'Could not verify the student account.' }, 500)

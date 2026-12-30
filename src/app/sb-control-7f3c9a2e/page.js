@@ -12,10 +12,16 @@ export default function AdminAccessPage() {
   useEffect(() => {
     const params = new URLSearchParams(window.location.search)
     const reason = params.get('error')
+    const errorCode = params.get('error_code')
+
     if (reason === 'not-authorized') {
       setError('Access denied: Admin account required.')
-    } else if (reason === 'oauth') {
-      setError('Google sign-in पूरा नहीं हुआ। Supabase Auth में redirect URL और Google provider configuration जाँचें।')
+    } else if (reason === 'oauth' || reason === 'access_denied' || errorCode === 'user_banned') {
+      setError('Admin account Supabase Auth में blocked है। Authentication → Users में केवल Admin account को Unban करें।')
+    }
+
+    if (window.location.search) {
+      window.history.replaceState({}, document.title, window.location.pathname)
     }
   }, [])
 

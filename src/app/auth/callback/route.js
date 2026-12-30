@@ -14,6 +14,13 @@ export async function GET(request) {
     : ADMIN_PANEL_PATH
   const supabase = await createClient()
 
+  if (requestUrl.searchParams.has('error')) {
+    await supabase.auth.signOut({ scope: 'local' })
+    const response = NextResponse.redirect(new URL(`${ADMIN_LOGIN_PATH}?error=oauth`, requestUrl.origin))
+    response.headers.set('Cache-Control', 'private, no-store, max-age=0')
+    return response
+  }
+
   if (code) {
     const { error } = await supabase.auth.exchangeCodeForSession(code)
     if (error) {
