@@ -15,7 +15,7 @@ export default function MockTestPage() {
     async function load() {
       const { data, error: queryError } = await createClient().from('mock_tests')
         .select('id,title,exam_name,mode,duration_minutes,total_questions,languages,created_at')
-        .order('created_at', { ascending: false })
+        .eq('is_published', true).order('created_at', { ascending: false })
       if (!active) return
       if (queryError) setError('Mock Tests load nahi ho paaye.')
       setTests(data || [])
