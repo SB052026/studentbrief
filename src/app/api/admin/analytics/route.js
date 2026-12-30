@@ -8,7 +8,7 @@ export const dynamic = 'force-dynamic'
 
 const PAGE_SIZE = 1000
 const MAX_ROWS = 20000
-const SERVICES = ['Jobs', 'Results', 'Admit Cards', 'Answer Keys', 'Mock Test', 'PYQ', 'Live Test', 'Syllabus', 'Exam Pattern', 'Articles', 'Careers']
+const SERVICES = ['Jobs', 'Results', 'Admit Cards', 'Answer Keys', 'Mock Test', 'Subject Mock', 'PYQ', 'Live Test', 'Syllabus', 'Exam Pattern', 'Articles', 'Careers']
 const ACTIONS = ['All', 'Click', 'View', 'Download']
 
 function reply(body, status = 200) {
@@ -352,7 +352,7 @@ async function getDashboard(client, searchParams) {
   } : { totalClicks: '—', uniqueStudents: '—', activeLocations: '—', viewsDownloads: '—', averageRating: '—' }
 
   const locationOptions = [...new Set(currentEvents.map(row => row.location_name).concat(currentFeedback.map(row => normalizeLocation(row.location_name))))].sort()
-  const deviceOptions = [...new Set(currentEvents.map(row => row.device).concat(currentFeedback.map(row => normalizeDevice(row.device))))].sort()
+  const deviceOptions = [...new Set(['Android', 'iOS', 'Windows', 'macOS', 'Linux', 'ChromeOS', 'Unknown'].concat(currentEvents.map(row => row.device), currentFeedback.map(row => normalizeDevice(row.device))))].sort()
   const serviceOptions = [...new Set(SERVICES.concat(currentEvents.map(row => row.service), currentFeedback.map(row => row.liked_service).filter(Boolean)))].sort()
 
   const { csvEvents, csvFeedback, ...safeDashboard } = currentDashboard

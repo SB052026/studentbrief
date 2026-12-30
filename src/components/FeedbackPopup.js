@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react'
 import { usePathname } from 'next/navigation'
 import { submitPublicEvent } from '@/lib/submitPublicEvent'
 
-const SERVICE_OPTIONS = ['Jobs', 'Results', 'Admit Cards', 'Answer Keys', 'Mock Test', 'PYQ', 'Live Test', 'Syllabus', 'Exam Pattern', 'Articles', 'Careers']
+const SERVICE_OPTIONS = ['Jobs', 'Results', 'Admit Cards', 'Answer Keys', 'Mock Test', 'Subject Mock', 'PYQ', 'Live Test', 'Syllabus', 'Exam Pattern', 'Articles', 'Careers']
 
 function isAdminPath(pathname) {
   return pathname === '/admin' || pathname.startsWith('/admin/') ||
@@ -59,6 +59,7 @@ function serviceFromPath(pathname, searchParams) {
   if (resource === 'mock-test') return 'Mock Test'
   if (resource === 'exam-pattern') return 'Exam Pattern'
   if (resource === 'syllabus') return 'Syllabus'
+  if (/\/dashboard\/subject-mock|\/subject-mock/.test(pathname)) return 'Subject Mock'
   if (/\/dashboard\/mock-test|\/mock-test/.test(pathname)) return 'Mock Test'
   if (/\/dashboard\/pyp|\/pyqs/.test(pathname)) return 'PYQ'
   if (/\/live-test|\/practice-demo/.test(pathname)) return 'Live Test'
@@ -169,7 +170,8 @@ export default function FeedbackPopup() {
       {submitted ? (
         <div style={{ textAlign: 'center', padding: '.8rem' }}>
           <p style={{ color: '#172f68', fontWeight: 800, fontSize: '.95rem' }}>Thank you for your feedback!</p>
-          <button type="button" onClick={() => setShow(false)} style={{ marginTop: '12px', border: 0, background: '#f1f5f9', color: '#475569', padding: '8px 14px', borderRadius: '8px', cursor: 'pointer' }}>Close</button>
+          {rating >= 4 && <a href="https://g.page/r/CQrx6_yARiIDEAI/review" target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer" onClick={() => setShow(false)} style={{ display: 'inline-block', marginTop: '10px', background: '#172f68', color: '#fff', padding: '8px 12px', borderRadius: '8px', fontSize: '.74rem', fontWeight: 800, textDecoration: 'none' }}>Leave Google Review</a>}
+          <button type="button" onClick={() => setShow(false)} style={{ display: 'block', margin: '12px auto 0', border: 0, background: '#f1f5f9', color: '#475569', padding: '8px 14px', borderRadius: '8px', cursor: 'pointer' }}>Close</button>
         </div>
       ) : (
         <>

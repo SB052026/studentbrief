@@ -56,8 +56,7 @@ export default function AdminAnalyticsPage() {
         if (!response.ok || !payload.ok) throw new Error(payload.error || 'Analytics could not be loaded.')
         if (active) {
           setDashboard(payload.dashboard)
-          setFeedbackLimit(50)
-        }
+            }
       } catch (loadError) {
         if (active) setError(loadError.message || 'Analytics could not be loaded.')
       } finally {
@@ -87,6 +86,7 @@ export default function AdminAnalyticsPage() {
   }, [])
 
   function updateFilter(key, value) {
+    setFeedbackLimit(50)
     setFilters(current => ({ ...current, [key]: value }))
   }
 
