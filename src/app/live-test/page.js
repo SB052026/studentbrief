@@ -16,8 +16,8 @@ export default function LiveTestPage() {
  useEffect(()=>{let active=true
   fetch('/api/live-test/register',{cache:'no-store'}).then(r=>r.json()).then(data=>{
    if(!active)return
-   if(data.adminBlocked){setStatus({loading:false,isOpen:false,startAt:data.startAt,serverNow:data.serverNow,isScheduled:Boolean(data.isScheduled),blocked:false,adminBlocked:true,test:data.test});return}
-   if(data.blocked){setStatus({loading:false,isOpen:false,startAt:data.startAt,serverNow:data.serverNow,isScheduled:Boolean(data.isScheduled),blocked:true,adminBlocked:false,test:data.test});return}
+   if(data.adminBlocked){setStatus({loading:false,isOpen:false,startAt:data.startAt,serverNow:data.serverNow,isScheduled:Boolean(data.isScheduled),blocked:false,adminBlocked:true,test:data.test,durationMinutes:data.durationMinutes});return}
+   if(data.blocked){setStatus({loading:false,isOpen:false,startAt:data.startAt,serverNow:data.serverNow,isScheduled:Boolean(data.isScheduled),blocked:true,adminBlocked:false,test:data.test,durationMinutes:data.durationMinutes});return}
    if(data.registered){router.replace('/live-test/instructions');return}
    setStatus({loading:false,isOpen:Boolean(data.isOpen),startAt:data.startAt,serverNow:data.serverNow,isScheduled:Boolean(data.isScheduled),blocked:false,adminBlocked:false,test:data.test})
   }).catch(()=>{if(active){setStatus({loading:false,isOpen:false,startAt:null});setError('Registration status load nahi hua. Page reload karein.')}})
