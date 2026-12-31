@@ -7,7 +7,7 @@ const ADMIN_PANEL_PATH = `${ADMIN_LOGIN_PATH}/panel`
 const STUDENT_PROFILE_FIELDS = 'name,mobile,age,education,state,district,interested_jobs,role,is_blocked'
 const SUPABASE_REQUEST_TIMEOUT_MS = 10000
 
-function createBoundedFetch(onTimeout) {
+function createBoundedFetch(onUnavailable) {
   return async function boundedFetch(input, init = {}) {
     const requestSignal = input && typeof input === 'object' ? input.signal : undefined
     const externalSignal = init.signal || requestSignal
@@ -26,8 +26,19 @@ function createBoundedFetch(onTimeout) {
     try {
       return await fetch(input, { ...init, signal: controller.signal })
     } catch (error) {
-      if (timedOut) onTimeout?.()
-      throw error
+      if (externalSignal?.aborted && !timedOut) throw error
+
+      onUnavailable?.()
+      return new Response(
+        JSON.stringify({ message: 'Supabase authentication is temporarily unavailable.' }),
+        {
+          status: timedOut ? 504 : 503,
+          headers: {
+            'Content-Type': 'application/json; charset=utf-8',
+            'Retry-After': '10',
+          },
+        }
+      )
     } finally {
       clearTimeout(timeoutId)
       externalSignal?.removeEventListener('abort', onExternalAbort)
@@ -83,13 +94,13 @@ function redirectTo(request, pathname, query = '') {
 export async function updateSession(request) {
   let response = NextResponse.next({ request })
 
-  let authRequestTimedOut = false
+  let authRequestUnavailable = false
   const supabase = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
     {
       global: {
-        fetch: createBoundedFetch(() => { authRequestTimedOut = true }),
+        fetch: createBoundedFetch(() => { authRequestUnavailable = true }),
       },
       cookies: {
         getAll() {
@@ -117,7 +128,7 @@ export async function updateSession(request) {
   if (!isAdminLogin && !isLegacyAdminRoute && !isAdminPanelRoute && !isStudentRoute) return response
 
   const { data: { user }, error: authError } = await supabase.auth.getUser()
-  if (authRequestTimedOut) {
+  if (authRequestUnavailable) {
     const unavailable = new NextResponse(
       'Admin authentication is temporarily unavailable. Please retry in a few seconds.',
       { status: 503, headers: { 'Retry-After': '10' } }
