@@ -78,24 +78,27 @@ export default function AdminCategoriesPage() {
   const [errorMessage, setErrorMessage] = useState('')
 
   async function loadData() {
-    const supabase = createClient()
-    const [categoryResult, examResult] = await Promise.all([
-      supabase.from('job_categories').select('id, name, slug').order('name'),
-      supabase.from('exam_catalog').select('id, name, slug, category_id').eq('is_active', true).order('name'),
-    ])
-    if (categoryResult.error || examResult.error) {
-      setErrorMessage('Categories load nahi ho paaye. Admin access aur database connection check karein.')
+    setLoading(true)
+    setErrorMessage('')
+    try {
+      const supabase = createClient()
+      const [categoryResult, examResult] = await Promise.all([
+        supabase.from('job_categories').select('id, name, slug').order('name'),
+        supabase.from('exam_catalog').select('id, name, slug, category_id').eq('is_active', true).order('name'),
+      ])
+      if (categoryResult.error || examResult.error) throw categoryResult.error || examResult.error
+      const nextCategories = categoryResult.data || []
+      const categoryNames = new Map(nextCategories.map((item) => [item.id, item.name]))
+      setCategories(nextCategories)
+      setExams((examResult.data || []).map((item) => ({
+        ...item, categoryName: categoryNames.get(item.category_id) || 'Category unavailable',
+      })))
+      setSelectedCategory((current) => current || nextCategories[0]?.id || '')
+    } catch (error) {
+      setErrorMessage(error?.message || 'Categories load nahi ho paaye. Retry karein.')
+    } finally {
       setLoading(false)
-      return
     }
-    const nextCategories = categoryResult.data || []
-    const categoryNames = new Map(nextCategories.map((item) => [item.id, item.name]))
-    setCategories(nextCategories)
-    setExams((examResult.data || []).map((item) => ({
-      ...item, categoryName: categoryNames.get(item.category_id) || 'Category unavailable',
-    })))
-    setSelectedCategory((current) => current || nextCategories[0]?.id || '')
-    setLoading(false)
   }
 
   useEffect(() => { loadData() }, [])
