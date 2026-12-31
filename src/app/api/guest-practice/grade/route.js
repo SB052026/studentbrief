@@ -175,19 +175,34 @@ export async function POST(request) {
     result.question_times = questionTimes
   }
 
-  // Answer keys and explanations are returned only after this validated submission.
+  // PYQ answer review remains restricted to authenticated student accounts.
   if (kind === 'pyp') {
-    let reviewQuery = admin
-      .from('pyp_questions')
-      .select('id,correct_option,explanation,explanation_image')
-      .eq('pyp_id', testId)
-    if (subject !== undefined) reviewQuery = reviewQuery.eq('category', subject)
-    const { data: review, error: reviewError } = await reviewQuery
-    if (reviewError) {
-      console.error('PYP answer review lookup failed:', reviewError.message)
-      return jsonError('Answer review is temporarily unavailable.', 503)
+    try {
+      const sessionClient = await createServerSupabaseClient()
+      const { data: { user } } = await sessionClient.auth.getUser()
+      if (user) {
+        const { data: profile } = await sessionClient
+          .from('users')
+          .select('role')
+          .eq('id', user.id)
+          .maybeSingle()
+        if (profile?.role === 'student') {
+          let reviewQuery = admin
+            .from('pyp_questions')
+            .select('id,correct_option,explanation,explanation_image')
+            .eq('pyp_id', testId)
+          if (subject !== undefined) reviewQuery = reviewQuery.eq('category', subject)
+          const { data: review, error: reviewError } = await reviewQuery
+          if (reviewError) {
+            console.error('PYP answer review lookup failed:', reviewError.message)
+          } else {
+            result.review = review || []
+          }
+        }
+      }
+    } catch (reviewAuthError) {
+      console.error('PYP answer review authorization failed:', reviewAuthError?.message || 'Unknown error')
     }
-    result.review = review || []
   }
 
   return NextResponse.json({ ok: true, result }, {
