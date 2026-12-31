@@ -1,5 +1,5 @@
-const CACHE_NAME = 'sb-v5'
-const STATIC_CACHE = 'sb-static-v5'
+const CACHE_NAME = 'sb-v6'
+const STATIC_CACHE = 'sb-static-v6'
 
 const STATIC_ASSETS = [
   '/favicon.png',
@@ -32,11 +32,12 @@ self.addEventListener('fetch', event => {
 
   if (request.method !== 'GET') return
 
-  // Never cache navigations, authenticated Supabase responses, or private workspaces.
-  // This prevents stale public pages appearing on private admin URLs and avoids
-  // retaining user-specific API data in a shared origin cache.
+  // Never intercept navigations, Next.js runtime/build assets, authenticated
+  // Supabase responses, or private workspaces. Next.js chunks must always match
+  // the HTML/build that references them or React hydration can silently fail.
   if (
     request.mode === 'navigate' ||
+    url.pathname.startsWith('/_next/') ||
     url.hostname.includes('supabase.co') ||
     url.pathname.startsWith('/admin') ||
     url.pathname.startsWith('/sb-control-7f3c9a2e') ||
@@ -44,8 +45,9 @@ self.addEventListener('fetch', event => {
     url.pathname.startsWith('/auth')
   ) return
 
-  // Cache only versioned/static file types. HTML and API data stay network-only.
-  if (/\.(?:png|jpg|jpeg|gif|webp|svg|ico|woff2?|css|js)$/.test(url.pathname)) {
+  // Cache only public visual/font assets. Never cache executable JavaScript,
+  // stylesheets, HTML, or API responses in the service worker.
+  if (/\.(?:png|jpg|jpeg|gif|webp|svg|ico|woff2?)$/.test(url.pathname)) {
     event.respondWith(
       caches.match(request).then(cached => {
         if (cached) return cached
