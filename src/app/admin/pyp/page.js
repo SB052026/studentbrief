@@ -200,6 +200,12 @@ export default function AdminPYPPage() {
           option_d: row.option_d || '',
           correct_option: row.correct_option?.toUpperCase().trim() || 'A',
           explanation: row.explanation || null,
+          question_image: row.question_image || null,
+          option_a_image: row.option_a_image || null,
+          option_b_image: row.option_b_image || null,
+          option_c_image: row.option_c_image || null,
+          option_d_image: row.option_d_image || null,
+          explanation_image: row.explanation_image || null,
           category: row.category || '', exam: row.exam_name || row.exam || '', shift: row.shift || '', date: row.date || '', year: row.year || '',
         })
       }
