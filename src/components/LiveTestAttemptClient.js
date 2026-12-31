@@ -117,7 +117,15 @@ export default function LiveTestAttemptClient() {
         return <article key={q.id} style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 12, padding: 16 }}>
           <strong>{i + 1}. {q.question}</strong>
           {q.question_image && <img src={q.question_image} alt="Question" style={{ display: 'block', maxWidth: '100%', maxHeight: 220, width: 'auto', height: 'auto', objectFit: 'contain', marginTop: 8 }}/>}
-          {keys.map(key => { const field = 'option_' + key.toLowerCase(); return <div key={key} style={{ display: 'flex', gap: 8, alignItems: 'center', marginTop: 7, color: checked?.correct_option === key ? '#15803d' : '#475569' }}><b>{key}.</b><span>{q[field]}</span>{q[field + '_image'] && <img src={q[field + '_image']} alt={'Option '+key} style={{ maxWidth: 220, maxHeight: 120, width: 'auto', height: 'auto', objectFit: 'contain' }}/></div> })}
+          {keys.map(key => {
+            const field = 'option_' + key.toLowerCase()
+            return (
+              <div key={key} style={{ display: 'flex', gap: 8, alignItems: 'center', marginTop: 7, color: checked?.correct_option === key ? '#15803d' : '#475569' }}>
+                <b>{key}.</b><span>{q[field]}</span>
+                {q[field + '_image'] && <img src={q[field + '_image']} alt={'Option ' + key} style={{ maxWidth: 220, maxHeight: 120, width: 'auto', height: 'auto', objectFit: 'contain' }} />}
+              </div>
+            )
+          })}
           <p style={{ marginTop: 8, fontSize: 13 }}>Your answer: {answer || 'Not answered'} · Correct: {checked?.correct_option || 'Unavailable'}</p>
           {(checked?.explanation || checked?.explanation_image) && <div style={{ marginTop: 8, paddingTop: 8, borderTop: '1px solid #e2e8f0' }}>{checked.explanation && <p style={{ fontSize: 13, lineHeight: 1.6 }}>{checked.explanation}</p>}{checked.explanation_image && <img src={checked.explanation_image} alt="Explanation" style={{ display: 'block', maxWidth: '100%', maxHeight: 260, width: 'auto', height: 'auto', objectFit: 'contain', marginTop: 8 }}/>}</div>}
         </article>
