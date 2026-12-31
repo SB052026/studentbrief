@@ -30,9 +30,10 @@ export default function AdminPYPPage() {
   const [saving, setSaving] = useState(false)
   const [uploading, setUploading] = useState(false)
   const [editId, setEditId] = useState(null)
+  const [editingQuestionId, setEditingQuestionId] = useState(null)
   const [departmentIds, setDepartmentIds] = useState([])
   const [form, setForm] = useState({ exam_name: '', exam_slug: '', year: '', pdf_url: '', description: '', total_marks: '100', duration_minutes: '90', logo_url: '' })
-  const [qForm, setQForm] = useState({ question: '', option_a: '', option_b: '', option_c: '', option_d: '', category: '', exam: '', shift: '', date: '', year: '', correct_option: 'A', explanation: '', question_image: '', option_a_image: '', option_b_image: '', option_c_image: '', option_d_image: '' })
+  const [qForm, setQForm] = useState({ question: '', option_a: '', option_b: '', option_c: '', option_d: '', category: '', exam: '', shift: '', date: '', year: '', correct_option: 'A', explanation: '', question_image: '', option_a_image: '', option_b_image: '', option_c_image: '', option_d_image: '', explanation_image: '' })
 
   async function fetchData() {
     setLoading(true)
@@ -66,7 +67,8 @@ export default function AdminPYPPage() {
   }
 
   function resetQForm() {
-    setQForm({ question: '', option_a: '', option_b: '', option_c: '', option_d: '', category: '', exam: '', shift: '', date: '', year: '', correct_option: 'A', explanation: '', question_image: '', option_a_image: '', option_b_image: '', option_c_image: '', option_d_image: '' })
+    setQForm({ question: '', option_a: '', option_b: '', option_c: '', option_d: '', category: '', exam: '', shift: '', date: '', year: '', correct_option: 'A', explanation: '', question_image: '', option_a_image: '', option_b_image: '', option_c_image: '', option_d_image: '', explanation_image: '' })
+    setEditingQuestionId(null)
     setShowQForm(false)
   }
 
@@ -114,21 +116,28 @@ export default function AdminPYPPage() {
     const validationError = validatePublicImageFile(file)
     if (validationError) { alert(validationError); return }
     setUploading(true)
-    const supabase = createClient()
-    const fileName = `${Date.now()}-${file.name.replace(/[^a-z0-9.]/gi, '_')}`
-    const { error } = await supabase.storage.from('question-images').upload(fileName, file, { upsert: true })
-    if (!error) {
-      const { data } = supabase.storage.from('question-images').getPublicUrl(fileName)
-      setQForm(p => ({ ...p, [field]: data.publicUrl }))
-    }
-    setUploading(false)
+    try {
+      const formData = new FormData()
+      formData.append('file', file)
+      const response = await fetch('/api/admin/question-images', { method: 'POST', credentials: 'same-origin', cache: 'no-store', body: formData })
+      const result = await response.json().catch(() => ({}))
+      if (!response.ok || !result.ok) throw new Error(result.error || 'Image upload failed.')
+      setQForm(p => ({ ...p, [field]: result.url }))
+    } catch (error) { alert(error.message || 'Image upload failed.') }
+    finally { setUploading(false) }
+  }
+
+  function editQuestion(q) {
+    setEditingQuestionId(q.id)
+    setQForm({ ...q, explanation_image: q.explanation_image || '' })
+    setShowQForm(true)
   }
 
   async function handleSaveQuestion() {
     if (!qForm.question && !qForm.question_image) return alert('Question ya image zaroori hai!')
     setSaving(true)
     try {
-      await questionBank({ kind: 'pyp', action: 'create', parentId: selectedPYP.id, question: qForm })
+      await questionBank({ kind: 'pyp', action: editingQuestionId ? 'update' : 'create', ...(editingQuestionId ? { id: editingQuestionId } : {}), parentId: selectedPYP.id, question: qForm })
     } catch (error) { alert(error.message); setSaving(false); return }
     await fetchQuestions(selectedPYP.id)
     resetQForm()
@@ -176,7 +185,7 @@ export default function AdminPYPPage() {
           option_d: row.option_d || '',
           correct_option: row.correct_option?.toUpperCase().trim() || 'A',
           explanation: row.explanation || null,
-          category: row.category || '', exam: row.exam || '', shift: row.shift || '', date: row.date || '', year: row.year || '',
+          category: row.category || '', exam: row.exam_name || row.exam || '', shift: row.shift || '', date: row.date || '', year: row.year || '',
         })
       }
       try {
@@ -219,7 +228,7 @@ export default function AdminPYPPage() {
 
           {showQForm && (
             <div style={{ background: 'white', borderRadius: '12px', padding: '1.25rem', boxShadow: '0 2px 8px rgba(0,0,0,0.06)', marginBottom: '1.5rem' }}>
-              <h2 style={{ fontWeight: 800, color: '#1a3c8f', marginBottom: '1rem', fontSize: '1rem' }}>Naya Question</h2>
+              <h2 style={{ fontWeight: 800, color: '#1a3c8f', marginBottom: '1rem', fontSize: '1rem' }}>{editingQuestionId ? 'Edit Question' : 'Naya Question'}</h2>
 
               <label style={labelStyle}>Question</label>
               <textarea style={{ ...inputStyle, height: '70px', resize: 'vertical' }} value={qForm.question} onChange={e => setQForm(p => ({ ...p, question: e.target.value }))} placeholder="Question text (ya sirf image upload karo)" />
@@ -243,7 +252,7 @@ export default function AdminPYPPage() {
               ))}
 
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(150px,1fr))', gap: '0.6rem', margin: '0.8rem 0' }}>
-                {['category','exam','shift','date','year'].map(field => <div key={field}><label style={labelStyle}>{field[0].toUpperCase()+field.slice(1)} (Optional)</label><input style={inputStyle} value={qForm[field]} onChange={e => setQForm(p => ({ ...p, [field]: e.target.value }))} placeholder={field[0].toUpperCase()+field.slice(1)} /></div>)}
+                {['category','exam','shift','date','year'].map(field => <div key={field}><label style={labelStyle}>{field === 'exam' ? 'Exam Name' : field[0].toUpperCase()+field.slice(1)} (Optional)</label><input style={inputStyle} value={qForm[field]} onChange={e => setQForm(p => ({ ...p, [field]: e.target.value }))} placeholder={field[0].toUpperCase()+field.slice(1)} /></div>)}
               </div>
               <label style={labelStyle}>Correct Option</label>
               <select value={qForm.correct_option} onChange={e => setQForm(p => ({ ...p, correct_option: e.target.value }))} style={inputStyle}>
@@ -252,6 +261,7 @@ export default function AdminPYPPage() {
 
               <label style={labelStyle}>Explanation</label>
               <textarea style={{ ...inputStyle, height: '60px', resize: 'vertical' }} value={qForm.explanation} onChange={e => setQForm(p => ({ ...p, explanation: e.target.value }))} />
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', margin: '8px 0 14px' }}><label style={{ ...labelStyle, margin: 0 }}>Explanation Image (Optional)</label><input type="file" accept={PUBLIC_IMAGE_ACCEPT} onChange={e => uploadImage(e.target.files[0], 'explanation_image')} />{qForm.explanation_image && <><img src={qForm.explanation_image} alt="Explanation preview" style={{ maxWidth: 180, maxHeight: 110, width: 'auto', height: 'auto', objectFit: 'contain' }} /><button type="button" onClick={() => setQForm(p => ({ ...p, explanation_image: '' }))} style={btnDelete}>Remove</button></>}</div>
 
               {uploading && <p style={{ fontSize: '0.72rem', color: '#1a3c8f', fontWeight: 600, marginBottom: '0.5rem' }}> Image upload ho rahi hai...</p>}
 
@@ -273,7 +283,7 @@ export default function AdminPYPPage() {
                     {q.question_image && <img src={q.question_image} alt="Q" style={{ width: '80px', height: '60px', objectFit: 'cover', borderRadius: '6px', marginTop: '4px' }} />}
                     <p style={{ fontSize: '0.7rem', color: '#16a34a', marginTop: '4px', fontWeight: 600 }}>✓ {q.correct_option}</p>
                   </div>
-                  <button onClick={() => handleDeleteQuestion(q.id)} style={btnDelete}>Delete</button>
+                  <div style={{ display: 'flex', gap: 6 }}><button onClick={() => editQuestion(q)} style={btnEdit}>Edit</button><button onClick={() => handleDeleteQuestion(q.id)} style={btnDelete}>Delete</button></div>
                 </div>
               </div>
             ))}
