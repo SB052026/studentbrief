@@ -19,13 +19,22 @@ const MAX_ROWS = 500
 
 
 const IMAGE_FIELDS = ['question_image', 'option_a_image', 'option_b_image', 'option_c_image', 'option_d_image', 'explanation_image']
+function imageUrls(row) {
+  const urls = IMAGE_FIELDS.map(field => row?.[field]).filter(value => typeof value === 'string' && value)
+  const hindi = row?.translations?.hi
+  if (hindi && typeof hindi === 'object') {
+    for (const field of IMAGE_FIELDS) if (typeof hindi[field] === 'string' && hindi[field]) urls.push(hindi[field])
+  }
+  return [...new Set(urls)]
+}
+
 async function permanentlyDeleteReplacedImages(admin, previous, next) {
   const base = process.env.NEXT_PUBLIC_SUPABASE_URL
   if (!base || !previous) return
+  const nextUrls = new Set(imageUrls(next))
   const paths = []
-  for (const field of IMAGE_FIELDS) {
-    const oldUrl = previous[field]
-    if (!oldUrl || oldUrl === next?.[field]) continue
+  for (const oldUrl of imageUrls(previous)) {
+    if (nextUrls.has(oldUrl)) continue
     try {
       const parsed = new URL(oldUrl)
       if (parsed.origin !== new URL(base).origin) continue
@@ -81,10 +90,11 @@ function sanitizeQuestion(row, parentField, parentId, includePypMetadata = false
       if (translated === undefined) continue
       if (!translated || typeof translated !== 'object' || Array.isArray(translated)) return null
       translations[language] = {}
-      for (const field of ['question', 'option_a', 'option_b', 'option_c', 'option_d', 'explanation']) {
+      for (const field of ['question', 'option_a', 'option_b', 'option_c', 'option_d', 'explanation', ...IMAGE_FIELDS]) {
         const value = translated[field]
         if (value === undefined || value === null || value === '') continue
-        if (typeof value !== 'string' || value.length > MAX_TEXT) return null
+        if (typeof value !== 'string' || value.length > (field.endsWith('_image') ? 2048 : MAX_TEXT)) return null
+        if (field.endsWith('_image') && !/^https:\/\//i.test(value)) return null
         translations[language][field] = value
       }
     }
@@ -219,7 +229,7 @@ export async function POST(request) {
     if (!clean) return fail('Question data is invalid or exceeds the allowed size.')
     if (kind === 'mock') { const tagError = await validateMockQuestionTags(admin, body.parentId, [clean]); if (tagError) return fail(tagError) }
     delete clean[parentField]
-    const { data: previous, error: previousError } = await admin.from(table).select(IMAGE_FIELDS.join(',')).eq('id', body.id).eq(parentField, body.parentId).maybeSingle()
+    const { data: previous, error: previousError } = await admin.from(table).select([...IMAGE_FIELDS, 'translations'].join(',')).eq('id', body.id).eq(parentField, body.parentId).maybeSingle()
     if (previousError || !previous) return fail('Question could not be found.', 404)
     try { await permanentlyDeleteReplacedImages(admin, previous, clean) } catch {
       console.error('Question image cleanup failed before update.')
@@ -233,7 +243,7 @@ export async function POST(request) {
 
   if (action === 'delete') {
     if (typeof body.id !== 'string' || !UUID_RE.test(body.id)) return fail('Invalid question reference.')
-    const { data: existingQuestion } = await admin.from(table).select([parentField, ...IMAGE_FIELDS].join(',')).eq('id', body.id).maybeSingle()
+    const { data: existingQuestion } = await admin.from(table).select([parentField, ...IMAGE_FIELDS, 'translations'].join(',')).eq('id', body.id).maybeSingle()
     try { await permanentlyDeleteReplacedImages(admin, existingQuestion, null) } catch {
       console.error('Question image cleanup failed before delete.')
       return fail('Question images could not be permanently deleted; no database change was made.', 500)
@@ -249,7 +259,7 @@ export async function POST(request) {
 
   if (action === 'delete_by_parent') {
     if (typeof body.parentId !== 'string' || !UUID_RE.test(body.parentId)) return fail('Invalid paper reference.')
-    const { data: existingRows, error: lookupError } = await admin.from(table).select(IMAGE_FIELDS.join(',')).eq(parentField, body.parentId)
+    const { data: existingRows, error: lookupError } = await admin.from(table).select([...IMAGE_FIELDS, 'translations'].join(',')).eq(parentField, body.parentId)
     if (lookupError) return fail('Questions could not be verified.', 500)
     try { for (const row of (existingRows || [])) await permanentlyDeleteReplacedImages(admin, row, null) } catch {
       console.error('Question image cleanup failed before bulk delete.')
