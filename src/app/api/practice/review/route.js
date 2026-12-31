@@ -76,7 +76,7 @@ export async function POST(request) {
   })
   const { data: review, error: reviewError } = await admin
     .from('mock_questions')
-    .select('id,correct_option,explanation')
+    .select('id,correct_option,explanation,explanation_image')
     .eq('mock_test_id', attempt.test_id)
 
   if (reviewError) {
