@@ -159,6 +159,16 @@ export default function TestEngineManager({ kind }) {
     setQForm(current => ({ ...current, [field]: '' }))
   }
 
+  async function cancelQuestionForm() {
+    if (!editingQuestionId) {
+      const urls = ['question_image','option_a_image','option_b_image','option_c_image','option_d_image','explanation_image'].map(field => qForm[field]).filter(Boolean)
+      await Promise.all(urls.map(url => fetch('/api/admin/question-images', { method: 'DELETE', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url }) })))
+    }
+    setQForm({ ...blankQuestion, subject_id: kind === 'mock' && selectedTest?.mode !== 'full' ? (selectedTest?.subject_ids?.[0] || '') : '' })
+    setEditingQuestionId(null)
+    setShowQuestionForm(false)
+  }
+
   async function saveQuestion() {
     if (!selectedTest) return
     const required = ['question', 'option_a', 'option_b', 'option_c', 'option_d']
@@ -233,7 +243,7 @@ export default function TestEngineManager({ kind }) {
         <label style={label}>Explanation (optional)</label><textarea style={input} value={qForm.explanation} onChange={e => setQForm(p => ({ ...p, explanation: e.target.value }))}/>
         <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap', marginTop: 8 }}><input type="file" accept={PUBLIC_IMAGE_ACCEPT} onChange={e => uploadQuestionImage(e.target.files[0], 'explanation_image')}/>{qForm.explanation_image && <><img src={qForm.explanation_image} alt="Explanation preview" style={{ maxWidth: 220, maxHeight: 130, width: 'auto', height: 'auto', objectFit: 'contain' }}/><button type="button" style={secondary} onClick={() => removeQuestionImage('explanation_image')}>Remove image</button></>}</div>
         {selectedTest.languages?.includes('hi') && <><h3 style={{ fontWeight: 800, marginTop: 18 }}>Hindi Translation · Same Question ID</h3>{['question','option_a','option_b','option_c','option_d','explanation'].map(field => <div key={field}><label style={label}>{field === 'question' ? 'प्रश्न *' : field === 'explanation' ? 'व्याख्या' : 'विकल्प '+field.slice(-1).toUpperCase()+' *'}</label><textarea style={input} value={qForm.hi[field]} onChange={e => setQForm(p => ({ ...p, hi: { ...p.hi, [field]: e.target.value } }))}/></div>)}</>}
-        <div style={{ display: 'flex', gap: 8, marginTop: 14 }}><button style={button} disabled={saving} onClick={saveQuestion}>{saving ? 'Saving…' : 'Save Question'}</button><button style={secondary} onClick={() => setShowQuestionForm(false)}>Cancel</button></div>
+        <div style={{ display: 'flex', gap: 8, marginTop: 14 }}><button style={button} disabled={saving} onClick={saveQuestion}>{saving ? 'Saving…' : 'Save Question'}</button><button style={secondary} onClick={cancelQuestionForm}>Cancel</button></div>
       </div>}
       <div style={{ display: 'grid', gap: 8, marginTop: 14 }}>{questions.map((q, index) => <div key={q.id} style={{ border: '1px solid #e2e8f0', borderRadius: 8, padding: 11, display: 'flex', justifyContent: 'space-between', gap: 12, alignItems: 'center' }}><div><strong style={{ fontSize: 13 }}>{index + 1}. {q.question}</strong><p style={{ color: '#64748b', fontSize: 11, marginTop: 4 }}>Correct: {q.correct_option} · Hindi {q.translations?.hi?.question ? 'added' : 'not added'}</p></div><div style={{ display: 'flex', gap: 6 }}><button style={secondary} onClick={() => editQuestion(q)}>Edit</button><button style={{ ...secondary, color: '#991b1b' }} onClick={() => deleteQuestion(q.id)}>Delete</button></div></div>)}{!questions.length && <p style={{ color: '#64748b', fontSize: 13 }}>No questions yet.</p>}</div>
     </section>}
