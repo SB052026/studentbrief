@@ -26,7 +26,7 @@ async function postQuestion(payload) {
 
 export default function TestEngineManager({ kind }) {
   const isMock = kind === 'mock'
-  const [data, setData] = useState({ mockTests: [], liveTests: [], departments: [], subjects: [], topics: [], registrations: [] })
+  const [data, setData] = useState({ mockTests: [], liveTests: [], departments: [], subjects: [], topics: [] })
   const [form, setForm] = useState(blankTest)
   const [editingId, setEditingId] = useState(null)
   const [selectedTest, setSelectedTest] = useState(null)
@@ -44,13 +44,15 @@ export default function TestEngineManager({ kind }) {
     const controller = new AbortController()
     const timeoutId = setTimeout(() => controller.abort(), 12000)
     try {
-      const response = await fetch('/api/admin/test-engine', { cache: 'no-store', credentials: 'same-origin', signal: controller.signal })
+      const response = await fetch('/api/admin/test-engine?kind=' + encodeURIComponent(kind), { cache: 'no-store', credentials: 'same-origin', signal: controller.signal })
       const result = await response.json().catch(() => ({}))
       if (!response.ok || !result.ok) throw new Error(result.error || `Test data could not load (HTTP ${response.status}).`)
       setData(result)
       setMessage('')
+      return result
     } catch (error) {
       setMessage(controller.signal.aborted ? 'Test data request timed out. Retry karein.' : error.message || 'Test data could not load.')
+      return null
     } finally {
       clearTimeout(timeoutId)
       setLoading(false)
@@ -88,8 +90,12 @@ export default function TestEngineManager({ kind }) {
       const response = await fetch('/api/admin/test-engine', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) })
       const result = await response.json().catch(() => ({}))
       if (!response.ok || !result.ok) throw new Error(result.error || 'Test could not be saved.')
-      setMessage('Test saved successfully.')
-      setShowForm(false); setEditingId(null); await load()
+      setShowForm(false); setEditingId(null)
+      const refreshed = await load()
+      if (!refreshed || !(refreshed[isMock ? 'mockTests' : 'liveTests'] || []).some(test => test.id === result.id)) {
+        throw new Error('Test saved, but the refreshed list could not confirm it. Retry the list load.')
+      }
+      setMessage('Test saved and verified in the list.')
     } catch (error) { setMessage(error.message) } finally { setSaving(false) }
   }
   async function copyText(value, success) {
