@@ -148,6 +148,14 @@ export default function AdminPYPPage() {
     setQForm(p => ({ ...p, [field]: '' }))
   }
 
+  async function cancelQForm() {
+    if (!editingQuestionId) {
+      const urls = ['question_image','option_a_image','option_b_image','option_c_image','option_d_image','explanation_image'].map(field => qForm[field]).filter(Boolean)
+      await Promise.all(urls.map(url => fetch('/api/admin/question-images', { method: 'DELETE', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url }) })))
+    }
+    resetQForm()
+  }
+
   async function handleSaveQuestion() {
     if (!qForm.question && !qForm.question_image) return alert('Question ya image zaroori hai!')
     setSaving(true)
@@ -288,7 +296,7 @@ export default function AdminPYPPage() {
 
               <div style={{ display: 'flex', gap: '0.75rem' }}>
                 <button onClick={handleSaveQuestion} disabled={saving || uploading} style={{ ...btnPrimary, flex: 1 }}>{saving ? 'Saving...' : 'Save'}</button>
-                <button onClick={resetQForm} style={{ ...btnSecondary, flex: 1 }}>Cancel</button>
+                <button onClick={cancelQForm} style={{ ...btnSecondary, flex: 1 }}>Cancel</button>
               </div>
             </div>
           )}
