@@ -8,6 +8,7 @@ import { inputStyle, labelStyle, btnPrimary, btnSecondary, btnEdit, btnDelete, p
 export default function AdminSyllabusPage() {
   const [items, setItems] = useState([])
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState('')
   const [showForm, setShowForm] = useState(false)
   const [saving, setSaving] = useState(false)
   const [uploading, setUploading] = useState(false)
@@ -16,10 +17,18 @@ export default function AdminSyllabusPage() {
   const [form, setForm] = useState({ title: '', exam_name: '', department_ids: [], exam_slug: '', resource_type: 'syllabus', syllabus_link: '', description: '', content: '' })
 
   async function fetchData() {
-    const supabase = createClient()
-    const { data } = await supabase.from('syllabus').select('*').order('created_at', { ascending: false })
-    setItems(data || [])
-    setLoading(false)
+    setLoading(true)
+    setLoadError('')
+    try {
+      const supabase = createClient()
+      const { data, error } = await supabase.from('syllabus').select('*').order('created_at', { ascending: false })
+      if (error) throw error
+      setItems(data || [])
+    } catch (error) {
+      setLoadError(error?.message || 'Syllabus data load nahi ho paya.')
+    } finally {
+      setLoading(false)
+    }
   }
 
   useEffect(() => { fetchData() }, [])
@@ -166,6 +175,7 @@ export default function AdminSyllabusPage() {
         </div>
       )}
 
+      {loadError && <p role="alert" style={{ color: '#991b1b', background: '#fee2e2', padding: 10, borderRadius: 8 }}>{loadError} <button type="button" onClick={fetchData}>Retry</button></p>}
       {loading ? <div style={emptyState}>Loading...</div> : items.length > 0 ? (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
           {items.map(item => (
