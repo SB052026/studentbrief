@@ -162,7 +162,7 @@ export async function POST(request) {
     const { data: mockTest, error: mockTestError } = await admin.from('mock_tests')
       .select('mode,subject_ids,topic_ids').eq('id', testId).maybeSingle()
     if (mockTestError || !mockTest) return jsonError('Mock Test not found.', 404)
-    let reviewQuery = admin.from('mock_questions').select('id,correct_option,explanation,explanation_image').eq('mock_test_id', testId)
+    let reviewQuery = admin.from('mock_questions').select('id,correct_option,explanation,explanation_image,translations').eq('mock_test_id', testId)
     if (mockTest.mode === 'subject' && mockTest.subject_ids?.length === 1) reviewQuery = reviewQuery.eq('subject_id', mockTest.subject_ids[0])
     else if (mockTest.mode === 'topic' && mockTest.topic_ids?.length) reviewQuery = reviewQuery.in('topic_id', mockTest.topic_ids)
     else if (mockTest.mode === 'full' && mockTest.subject_ids?.length) reviewQuery = reviewQuery.in('subject_id', mockTest.subject_ids)
@@ -189,7 +189,7 @@ export async function POST(request) {
         if (profile?.role === 'student') {
           let reviewQuery = admin
             .from('pyp_questions')
-            .select('id,correct_option,explanation,explanation_image')
+            .select('id,correct_option,explanation,explanation_image,translations')
             .eq('pyp_id', testId)
           if (subject !== undefined) reviewQuery = reviewQuery.eq('category', subject)
           const { data: review, error: reviewError } = await reviewQuery
