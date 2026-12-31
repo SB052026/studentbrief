@@ -10,6 +10,7 @@ export default function LiveTestPage() {
  const [name,setName]=useState('')
  const [mobile,setMobile]=useState('')
  const [age,setAge]=useState('')
+ const [city,setCity]=useState('')
  const [status,setStatus]=useState({loading:true,isOpen:false,startAt:null,serverNow:null,isScheduled:false,blocked:false,adminBlocked:false,test:null})
  const [submitting,setSubmitting]=useState(false)
  const [error,setError]=useState('')
@@ -27,7 +28,7 @@ export default function LiveTestPage() {
   event.preventDefault();if(submitting)return
   setSubmitting(true);setError('')
   try{
-   const response=await fetch('/api/live-test/register',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,mobile,age:Number(age)})})
+   const response=await fetch('/api/live-test/register',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,mobile,city,age:Number(age)})})
    const result=await response.json().catch(()=>({}))
    if(!response.ok||!result.ok)throw new Error(result.error||'Registration failed.')
    try{localStorage.setItem('sb_live_test_registered_'+result.startAt,'1')}catch{}
@@ -49,6 +50,9 @@ export default function LiveTestPage() {
      </label>
      <label style={{display:'grid',gap:6,color:'#1e293b',fontSize:13,fontWeight:700}}>Mobile Number
       <input required type="tel" inputMode="numeric" autoComplete="tel" maxLength={14} value={mobile} onChange={e=>setMobile(e.target.value)} placeholder="10-digit mobile number" style={{width:'100%',minHeight:46,padding:'10px 12px',border:'1px solid #cbd5e1',borderRadius:8,color:'#172f68'}}/>
+     </label>
+     <label style={{display:'grid',gap:6,color:'#1e293b',fontSize:13,fontWeight:700}}>City
+      <input required minLength={2} maxLength={100} autoComplete="address-level2" value={city} onChange={e=>setCity(e.target.value)} placeholder="Enter your city" style={{width:'100%',minHeight:46,padding:'10px 12px',border:'1px solid #cbd5e1',borderRadius:8,color:'#172f68'}}/>
      </label>
      <label style={{display:'grid',gap:6,color:'#1e293b',fontSize:13,fontWeight:700}}>Age
       <select required value={age} onChange={e=>setAge(e.target.value)} style={{width:'100%',minHeight:46,padding:'10px 12px',border:'1px solid #cbd5e1',borderRadius:8,background:'#fff',color:'#172f68'}}>
