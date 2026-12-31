@@ -389,6 +389,7 @@ export default function MockTestExamPage({ params, searchParams }) {
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.8rem' }}>
             {questions.map((q, i) => {
               const isCorrect = Boolean(answers[q.id] && answers[q.id] === q.correct_option)
+              const reviewTranslation = q.translations?.[language] || {}
               const yourColor = !answers[q.id] ? '#64748b' : isCorrect ? '#f97316' : '#dc2626'
               
               return <article key={q.id} style={{ background: 'white', borderRadius: '12px', padding: '1rem', boxShadow: '0 2px 10px rgba(15,23,42,.05)' }}>
@@ -397,7 +398,7 @@ export default function MockTestExamPage({ params, searchParams }) {
                   <span style={{ flexShrink: 0, fontSize: '0.68rem', fontWeight: 800, color: '#64748b', whiteSpace: 'nowrap' }}>Time Taken: {questionTimes[q.id] || 0}s</span>
                 </div>
                 {(q.translations?.[language]?.question_image || q.question_image) && <img src={q.translations?.[language]?.question_image || q.question_image} alt="Question" style={{ display: 'block', maxWidth: '100%', maxHeight: '220px', width: 'auto', height: 'auto', objectFit: 'contain', marginTop: '0.6rem' }} />}
-                <div style={{ display: 'grid', gap: 5, marginTop: 10 }}>{(q.options || []).map(option => <div key={option.key} style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 12, color: q.correct_option === option.key ? '#15803d' : '#475569' }}><strong>{option.key}.</strong><span>{q.translations?.[language]?.['option_' + option.key.toLowerCase()] || option.value}</span>{option.img && <img src={option.img} alt={'Option '+option.key} style={{ maxWidth: 220, maxHeight: 120, width: 'auto', height: 'auto', objectFit: 'contain' }}/>}</div>)}</div>
+                <div style={{ display: 'grid', gap: 5, marginTop: 10 }}>{(q.options || []).map(option => { const image = reviewTranslation['option_' + option.key.toLowerCase() + '_image'] || option.img; return <div key={option.key} style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 12, color: q.correct_option === option.key ? '#15803d' : '#475569' }}><strong>{option.key}.</strong><span>{reviewTranslation['option_' + option.key.toLowerCase()] || option.value}</span>{image && <img src={image} alt={'Option '+option.key} style={{ maxWidth: 220, maxHeight: 120, width: 'auto', height: 'auto', objectFit: 'contain' }}/>}</div>)}</div>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem', marginTop: '0.65rem', fontSize: '0.78rem' }}>
                   <div style={{ color: yourColor, fontWeight: 700 }}>Your Answer: {getAnswerText(q, answers[q.id])}</div>
                   <div style={{ color: '#15803d', fontWeight: 700 }}>Correct Answer: {getCorrectText(q)}</div>
