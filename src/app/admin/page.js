@@ -77,31 +77,32 @@ export default function AdminDashboard() {
       return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
     }
     const refreshExpired = async () => {
-      const today = localToday()
-      const requests = await Promise.all([
-        supabase.from('jobs').select('id, title, last_date').lt('last_date', today),
-        supabase.from('results').select('id, title, result_date').lt('result_date', today),
-        supabase.from('admitcards').select('id, title, download_last_date').lt('download_last_date', today),
-        supabase.from('answerkeys').select('id, title, objection_last_date').lt('objection_last_date', today),
-      ])
-      if (!active) return
-      const labels = ['Jobs', 'Results', 'Admit Cards', 'Answer Keys']
-      const dateFields = ['last_date', 'result_date', 'download_last_date', 'objection_last_date']
-      const errors = requests.filter((item) => item.error)
-      if (errors.length) {
-        setExpiredError('Expired updates load nahi ho paaye. Admin access ya database connection check karein.')
-        setExpiredLoading(false)
-        return
+      try {
+        const today = localToday()
+        const requests = await Promise.all([
+          supabase.from('jobs').select('id, title, last_date').lt('last_date', today),
+          supabase.from('results').select('id, title, result_date').lt('result_date', today),
+          supabase.from('admitcards').select('id, title, download_last_date').lt('download_last_date', today),
+          supabase.from('answerkeys').select('id, title, objection_last_date').lt('objection_last_date', today),
+        ])
+        if (!active) return
+        const labels = ['Jobs', 'Results', 'Admit Cards', 'Answer Keys']
+        const dateFields = ['last_date', 'result_date', 'download_last_date', 'objection_last_date']
+        const errors = requests.filter((item) => item.error)
+        if (errors.length) throw errors[0].error
+        const combined = requests.flatMap((result, index) => (result.data || []).map((item) => ({
+          id: item.id,
+          service: labels[index],
+          title: item.title || 'Untitled update',
+          expiredDate: item[dateFields[index]],
+        }))).sort((a, b) => String(a.expiredDate).localeCompare(String(b.expiredDate)))
+        setExpiredItems(combined)
+        setExpiredError('')
+      } catch {
+        if (active) setExpiredError('Expired updates load nahi ho paaye. Admin access ya database connection check karein.')
+      } finally {
+        if (active) setExpiredLoading(false)
       }
-      const combined = requests.flatMap((result, index) => (result.data || []).map((item) => ({
-        id: item.id,
-        service: labels[index],
-        title: item.title || 'Untitled update',
-        expiredDate: item[dateFields[index]],
-      }))).sort((a, b) => String(a.expiredDate).localeCompare(String(b.expiredDate)))
-      setExpiredItems(combined)
-      setExpiredError('')
-      setExpiredLoading(false)
     }
     refreshExpired()
     const intervalId = setInterval(refreshExpired, 60000)
