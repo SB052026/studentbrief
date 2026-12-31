@@ -54,9 +54,11 @@ export async function POST(request){
  const name=String(body?.name||'').trim().replace(/\s+/g,' ')
  const mobile=normalizeMobile(body?.mobile)
  const age=Number(body?.age)
+ const city=String(body?.city||'').trim().replace(/\\s+/g,' ')
  if(name.length<2||name.length>100)return NextResponse.json({ok:false,error:'Name 2 se 100 characters ke beech hona chahiye.'},{status:400})
  if(!mobile)return NextResponse.json({ok:false,error:'Valid 10-digit Indian mobile number enter karein.'},{status:400})
  if(!Number.isInteger(age)||age<16||age>120)return NextResponse.json({ok:false,error:'Select a valid age.'},{status:400})
+ if(city.length<2||city.length>100)return NextResponse.json({ok:false,error:'Enter a valid city (2 to 100 characters).'}, {status:400})
 
  const origin=request.headers.get('origin')
  if(!origin||origin!==new URL(request.url).origin)return NextResponse.json({ok:false,error:'Invalid request origin.'},{status:403})
@@ -100,7 +102,7 @@ export async function POST(request){
  const token=randomBytes(32).toString('base64url')
  const tokenHash=createHash('sha256').update(token).digest('hex')
  const {error:insertError}=await serviceClient.from('live_test_registrations').insert({
-  name,mobile,age,age_verified:true,test_start_at:startAt,device_token_hash:tokenHash
+  name,mobile,city,age,age_verified:true,test_start_at:startAt,device_token_hash:tokenHash
  })
  if(insertError){
   if(insertError.code==='23505')return NextResponse.json({ok:false,error:'Is mobile number se is Live Test ke liye registration pehle se hai.'},{status:409})
