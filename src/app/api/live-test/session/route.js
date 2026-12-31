@@ -58,7 +58,7 @@ export async function GET() {
     admin.from('live_test_attempts').select('answers').eq('registration_id', registration.id).eq('live_test_id', test.id).maybeSingle(),
   ])
   if (questionsResult.error || submissionResult.error || attemptResult.error) return fail('Live Test could not be loaded.', 503)
-  const questions = questionsResult.data || []
+  const questions = (questionsResult.data || []).map(question => { const safeTranslations = { ...(question.translations || {}) }; for (const language of Object.keys(safeTranslations)) { if (safeTranslations[language] && typeof safeTranslations[language] === 'object') { const { explanation, explanation_image, correct_option, ...safe } = safeTranslations[language]; safeTranslations[language] = safe } } return { ...question, translations: safeTranslations } })
   let review = []
   if (submissionResult.data) {
     const { data: reviewRows, error: reviewError } = await admin.from('live_questions').select('id,correct_option,explanation,explanation_image,translations').eq('live_test_id', test.id).order('created_at', { ascending: true })
