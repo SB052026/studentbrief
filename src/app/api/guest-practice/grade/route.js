@@ -162,7 +162,7 @@ export async function POST(request) {
     const { data: mockTest, error: mockTestError } = await admin.from('mock_tests')
       .select('mode,subject_ids,topic_ids').eq('id', testId).maybeSingle()
     if (mockTestError || !mockTest) return jsonError('Mock Test not found.', 404)
-    let reviewQuery = admin.from('mock_questions').select('id,correct_option,explanation').eq('mock_test_id', testId)
+    let reviewQuery = admin.from('mock_questions').select('id,correct_option,explanation,explanation_image').eq('mock_test_id', testId)
     if (mockTest.mode === 'subject' && mockTest.subject_ids?.length === 1) reviewQuery = reviewQuery.eq('subject_id', mockTest.subject_ids[0])
     else if (mockTest.mode === 'topic' && mockTest.topic_ids?.length) reviewQuery = reviewQuery.in('topic_id', mockTest.topic_ids)
     else if (mockTest.mode === 'full' && mockTest.subject_ids?.length) reviewQuery = reviewQuery.in('subject_id', mockTest.subject_ids)
@@ -175,34 +175,19 @@ export async function POST(request) {
     result.question_times = questionTimes
   }
 
-  // PYP answer explanations remain restricted to signed-in student sessions.
+  // Answer keys and explanations are returned only after this validated submission.
   if (kind === 'pyp') {
-    try {
-      const sessionClient = await createServerSupabaseClient()
-      const { data: { user } } = await sessionClient.auth.getUser()
-      if (user) {
-        const { data: profile } = await sessionClient
-          .from('users')
-          .select('role')
-          .eq('id', user.id)
-          .maybeSingle()
-        if (profile?.role === 'student') {
-          let reviewQuery = admin
-            .from('pyp_questions')
-            .select('id,correct_option,explanation')
-            .eq('pyp_id', testId)
-          if (subject !== undefined) reviewQuery = reviewQuery.eq('category', subject)
-          const { data: review, error: reviewError } = await reviewQuery
-          if (reviewError) {
-            console.error('PYP answer review lookup failed:', reviewError.message)
-          } else {
-            result.review = review || []
-          }
-        }
-      }
-    } catch (reviewAuthError) {
-      console.error('PYP answer review authorization failed:', reviewAuthError?.message || 'Unknown error')
+    let reviewQuery = admin
+      .from('pyp_questions')
+      .select('id,correct_option,explanation,explanation_image')
+      .eq('pyp_id', testId)
+    if (subject !== undefined) reviewQuery = reviewQuery.eq('category', subject)
+    const { data: review, error: reviewError } = await reviewQuery
+    if (reviewError) {
+      console.error('PYP answer review lookup failed:', reviewError.message)
+      return jsonError('Answer review is temporarily unavailable.', 503)
     }
+    result.review = review || []
   }
 
   return NextResponse.json({ ok: true, result }, {
