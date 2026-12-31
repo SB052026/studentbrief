@@ -59,11 +59,17 @@ export async function GET() {
   ])
   if (questionsResult.error || submissionResult.error || attemptResult.error) return fail('Live Test could not be loaded.', 503)
   const questions = questionsResult.data || []
+  let review = []
+  if (submissionResult.data) {
+    const { data: reviewRows, error: reviewError } = await admin.from('live_questions').select('id,correct_option,explanation,explanation_image,translations').eq('live_test_id', test.id).order('created_at', { ascending: true })
+    if (reviewError) return fail('Live Test review could not be loaded.', 503)
+    review = reviewRows || []
+  }
   if (now >= endMs && !submissionResult.data) return fail('The Live Test time window has ended and no submission was recorded.', 410)
   if (!questions.length) return fail('This Live Test has no questions yet.', 409)
   return NextResponse.json({
     ok: true, test: { id: test.id, title: test.title, exam_name: test.exam_name, duration_minutes: test.duration_minutes, languages: test.languages || ['en'], instructions: test.instructions, instructions_locked: test.instructions_locked },
-    questions, answers: attemptResult.data?.answers || {}, startAt: startMs, endAt: endMs, serverNow: now, submitted: submissionResult.data || null,
+    questions, review, answers: attemptResult.data?.answers || {}, startAt: startMs, endAt: endMs, serverNow: now, submitted: submissionResult.data || null,
   }, { headers: { 'Cache-Control': 'no-store' } })
 }
 
@@ -78,7 +84,7 @@ export async function POST(request) {
   const { admin, registration, test, startMs, now } = context
   const answers = body?.answers
   if (!answers || typeof answers !== 'object' || Array.isArray(answers) || Object.keys(answers).length > 500) return fail('Invalid answer data.', 400)
-  const { data: questions, error: questionError } = await admin.from('live_questions').select('id,correct_option,explanation,translations')
+  const { data: questions, error: questionError } = await admin.from('live_questions').select('id,correct_option,explanation,explanation_image,translations')
     .eq('live_test_id', test.id)
   if (questionError || !questions?.length) return fail('Live Test answer key unavailable.', 503)
   const validIds = new Set(questions.map(q => q.id))
@@ -102,6 +108,6 @@ export async function POST(request) {
   })
   if (insertError) return fail(insertError.code === '23505' ? 'This Live Test has already been submitted.' : 'Result could not be saved.', insertError.code === '23505' ? 409 : 503)
   await admin.from('live_test_attempts').update({ answers, updated_at: new Date(now).toISOString() }).eq('registration_id', registration.id).eq('live_test_id', test.id)
-  const review = questions.map(q => ({ id: q.id, correct_option: q.correct_option, explanation: q.explanation, translations: q.translations || {} }))
+  const review = questions.map(q => ({ id: q.id, correct_option: q.correct_option, explanation: q.explanation, explanation_image: q.explanation_image, translations: q.translations || {} }))
   return NextResponse.json({ ok: true, result: { total_questions: questions.length, correct_count: correct, wrong_count: wrong, skipped_count: skipped, duration_seconds: durationSeconds }, review }, { headers: { 'Cache-Control': 'no-store' } })
 }
