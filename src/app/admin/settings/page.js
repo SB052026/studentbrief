@@ -39,18 +39,24 @@ export default function AdminSettingsPage() {
 
   async function load() {
     setLoading(true)
-    const supabase = createClient()
-    const [{ data, error: settingsError }, { data: socialRows, error: socialError }] = await Promise.all([
-      supabase.from('site_settings').select('key,value').in('key', ['slogan','logo_url','app_download_link','contact_email','contact_phone','contact_address','privacy_policy','terms_conditions','contact_us_content','about_us_content','refund_policy']),
-      supabase.from('social_media_links').select('id,platform_name,url,sort_order').order('sort_order').order('platform_name'),
-    ])
-    if (settingsError || socialError) setError('Settings could not be loaded. Check admin access and retry.')
-    const values = {}
-    for (const row of data || []) values[row.key] = row.value
-    setSettings(values)
-    setSavedSettings(values)
-    setSocials(socialRows || [])
-    setLoading(false)
+    setError('')
+    try {
+      const supabase = createClient()
+      const [settingsResult, socialResult] = await Promise.all([
+        supabase.from('site_settings').select('key,value').in('key', ['slogan','logo_url','app_download_link','contact_email','contact_phone','contact_address','privacy_policy','terms_conditions','contact_us_content','about_us_content','refund_policy']),
+        supabase.from('social_media_links').select('id,platform_name,url,sort_order').order('sort_order').order('platform_name'),
+      ])
+      if (settingsResult.error || socialResult.error) throw settingsResult.error || socialResult.error
+      const values = {}
+      for (const row of settingsResult.data || []) values[row.key] = row.value
+      setSettings(values)
+      setSavedSettings(values)
+      setSocials(socialResult.data || [])
+    } catch (loadError) {
+      setError(loadError?.message || 'Settings could not be loaded. Retry karein.')
+    } finally {
+      setLoading(false)
+    }
   }
 
   useEffect(() => { load() }, [])
