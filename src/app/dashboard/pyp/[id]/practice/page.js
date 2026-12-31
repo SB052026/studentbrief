@@ -25,6 +25,7 @@ export default function PypPracticePage({ params, searchParams }) {
   const [submitted, setSubmitted] = useState(false)
   const [score, setScore] = useState(0)
   const [selectedCategory, setSelectedCategory] = useState('General')
+  const [language, setLanguage] = useState('en')
   const [isGuest, setIsGuest] = useState(false)
   const [guestResult, setGuestResult] = useState(null)
   const [submitError, setSubmitError] = useState('')
@@ -275,11 +276,13 @@ export default function PypPracticePage({ params, searchParams }) {
     const cutOffValue = paper?.cut_off?.[selectedCategory]
     function getAnswerText(q, key) {
       if (!key) return 'Not Answered'
-      const map = { A: q.option_a, B: q.option_b, C: q.option_c, D: q.option_d }
+      const translated = q.translations?.[language] || {}
+      const map = { A: translated.option_a || q.option_a, B: translated.option_b || q.option_b, C: translated.option_c || q.option_c, D: translated.option_d || q.option_d }
       return map[key] || key
     }
     function getCorrectText(q) {
-      const map = { A: q.option_a, B: q.option_b, C: q.option_c, D: q.option_d }
+      const translated = q.translations?.[language] || {}
+      const map = { A: translated.option_a || q.option_a, B: translated.option_b || q.option_b, C: translated.option_c || q.option_c, D: translated.option_d || q.option_d }
       return map[q.correct_option] || q.correct_option || 'Unavailable'
     }
     const metrics = [
@@ -293,6 +296,7 @@ export default function PypPracticePage({ params, searchParams }) {
         <header style={{ background: '#26075F', minHeight: '56px', padding: '10px 20px', display: 'flex', alignItems: 'center', gap: '12px' }}>
           {(paper?.logo_url || siteSettings.logo_url) && <img src={paper?.logo_url || siteSettings.logo_url} alt="Logo" style={{ width: '36px', height: '36px', borderRadius: '8px', objectFit: 'cover' }} />}
           <span style={{ fontWeight: 900, color: 'white', fontSize: '1.1rem' }}>Student<span style={{ color: '#F4640B' }}>Brief</span></span>
+          {questions.some(q => q.translations?.hi) && <select value={language} onChange={e => setLanguage(e.target.value)} aria-label="Question language" style={{ padding: 7, borderRadius: 7, color: '#26075F', background: '#fff' }}><option value="en">English</option><option value="hi">हिन्दी</option></select>}
         </header>
         <main style={{ maxWidth: '900px', margin: '0 auto', padding: '1.5rem 1rem 2rem', width: '100%', boxSizing: 'border-box' }}>
           <div style={{ margin: '0 0 1.15rem', padding: '0.15rem 0' }}>
@@ -319,17 +323,17 @@ export default function PypPracticePage({ params, searchParams }) {
               const metadata = [['Category', q.category], ['Exam', q.exam], ['Shift', q.shift], ['Date', q.date], ['Year', q.year]].filter(([,v]) => v !== null && v !== undefined && String(v).trim() !== '')
               return <article key={q.id} style={{ background: 'white', borderRadius: '12px', padding: '1rem', boxShadow: '0 2px 10px rgba(15,23,42,.05)' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '1rem' }}>
-                  <p style={{ fontSize: '0.88rem', fontWeight: 800, color: '#1e293b', margin: 0, flex: 1 }}>{i + 1}. {q.question}</p>
+                  <p style={{ fontSize: '0.88rem', fontWeight: 800, color: '#1e293b', margin: 0, flex: 1 }}>{i + 1}. {q.translations?.[language]?.question || q.question}</p>
                   <span style={{ flexShrink: 0, fontSize: '0.68rem', fontWeight: 800, color: '#64748b', whiteSpace: 'nowrap' }}>Time Taken: {questionTimes[q.id] || 0}s</span>
                 </div>
-                {q.question_image && <img src={q.question_image} alt="Question" style={{ display: 'block', maxWidth: '100%', maxHeight: '220px', width: 'auto', height: 'auto', objectFit: 'contain', marginTop: '0.6rem' }} />}
-                <div style={{ display: 'grid', gap: '0.4rem', marginTop: '0.65rem' }}>{['A','B','C','D'].map(key => { const text = q['option_' + key.toLowerCase()]; const image = q['option_' + key.toLowerCase() + '_image']; return <div key={key} style={{ display: 'flex', gap: 8, alignItems: 'center', color: answers[q.id] === key ? yourColor : '#475569', fontSize: '0.78rem' }}><strong>{key}.</strong><span>{text}</span>{image && <img src={image} alt={'Option ' + key} style={{ maxWidth: 220, maxHeight: 120, width: 'auto', height: 'auto', objectFit: 'contain' }} />}</div> })}</div>
+                {(q.translations?.[language]?.question_image || q.question_image) && <img src={q.translations?.[language]?.question_image || q.question_image} alt="Question" style={{ display: 'block', maxWidth: '100%', maxHeight: '220px', width: 'auto', height: 'auto', objectFit: 'contain', marginTop: '0.6rem' }} />}
+                <div style={{ display: 'grid', gap: '0.4rem', marginTop: '0.65rem' }}>{['A','B','C','D'].map(key => { const field = 'option_' + key.toLowerCase(); const translated = q.translations?.[language] || {}; const text = translated[field] || q[field]; const image = translated[field + '_image'] || q[field + '_image']; return <div key={key} style={{ display: 'flex', gap: 8, alignItems: 'center', color: answers[q.id] === key ? yourColor : '#475569', fontSize: '0.78rem' }}><strong>{key}.</strong><span>{text}</span>{image && <img src={image} alt={'Option ' + key} style={{ maxWidth: 220, maxHeight: 120, width: 'auto', height: 'auto', objectFit: 'contain' }} />}</div> })}</div>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem', marginTop: '0.65rem', fontSize: '0.78rem' }}>
                   <div style={{ color: yourColor, fontWeight: 700 }}>Your Answer: {getAnswerText(q, answers[q.id])}</div>
                   <div style={{ color: '#15803d', fontWeight: 700 }}>Correct Answer: {getCorrectText(q)}</div>
                 </div>
                 {(() => { const source = [q.exam || paper?.exam_name, q.year || paper?.year, q.shift].filter(Boolean).join(' • '); return source ? <div style={{ display: 'inline-flex', marginTop: '0.6rem', padding: '4px 9px', borderRadius: 999, background: '#eff6ff', color: '#1e40af', fontSize: '0.68rem', fontWeight: 800 }}>{source}</div> : null })()}
-                {q.explanation && <details style={{ marginTop: '0.6rem', borderTop: '1px solid #e2e8f0', paddingTop: '0.55rem' }}><summary style={{ cursor: 'pointer', fontSize: '0.75rem', color: '#475569', fontWeight: 700 }}>Explanation</summary><p style={{ fontSize: '0.76rem', lineHeight: 1.55, color: '#475569', marginTop: '0.45rem' }}>{q.explanation}</p>{q.explanation_image && <img src={q.explanation_image} alt="Explanation" style={{ display: 'block', maxWidth: '100%', maxHeight: '240px', width: 'auto', height: 'auto', objectFit: 'contain', marginTop: 8 }} />}</details>}
+                {(q.translations?.[language]?.explanation || q.explanation || q.translations?.[language]?.explanation_image || q.explanation_image) && <details style={{ marginTop: '0.6rem', borderTop: '1px solid #e2e8f0', paddingTop: '0.55rem' }}><summary style={{ cursor: 'pointer', fontSize: '0.75rem', color: '#475569', fontWeight: 700 }}>Explanation</summary><p style={{ fontSize: '0.76rem', lineHeight: 1.55, color: '#475569', marginTop: '0.45rem' }}>{q.translations?.[language]?.explanation || q.explanation}</p>{(q.translations?.[language]?.explanation_image || q.explanation_image) && <img src={q.translations?.[language]?.explanation_image || q.explanation_image} alt="Explanation" style={{ display: 'block', maxWidth: '100%', maxHeight: '240px', width: 'auto', height: 'auto', objectFit: 'contain', marginTop: 8 }} />}</details>}
                 {metadata.length > 0 && <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem 0.7rem', marginTop: '0.55rem', fontSize: '0.66rem', color: '#64748b' }}>{metadata.filter(([label]) => !['Exam','Year','Shift'].includes(label)).map(([label,value]) => <span key={label}><strong>{label}:</strong> {value}</span>)}</div>}
               </article>
             })}
@@ -341,6 +345,7 @@ export default function PypPracticePage({ params, searchParams }) {
   }
 
   const currentQuestion = questions[currentIndex]
+  const currentTranslation = currentQuestion?.translations?.[language] || {}
 
   return (
     <div className="sb-assessment-shell sb-assessment-active sb-pyp-assessment sb-pyp-assessment-active" style={{ fontFamily: 'Poppins, sans-serif', background: '#F8F5FB', minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
@@ -443,22 +448,22 @@ export default function PypPracticePage({ params, searchParams }) {
                   <span style={{ background: '#dbeafe', color: '#1e40af', padding: '3px 10px', borderRadius: '6px', fontSize: '0.72rem', fontWeight: 700 }}>Q. {currentIndex + 1}</span>
                   {markedReview[currentQuestion.id] && <span style={{ background: '#ede9fe', color: '#7c3aed', padding: '3px 10px', borderRadius: '6px', fontSize: '0.65rem', fontWeight: 700 }}> Marked</span>}
                 </div>
-                <h2 style={{ fontWeight: 700, color: '#1e293b', fontSize: '0.95rem', lineHeight: 1.6, marginBottom: '12px' }}>{currentQuestion.question}</h2>
+                <h2 style={{ fontWeight: 700, color: '#1e293b', fontSize: '0.95rem', lineHeight: 1.6, marginBottom: '12px' }}>{currentTranslation.question || currentQuestion.question}</h2>
                 {(() => { const source = [currentQuestion.exam || paper?.exam_name, currentQuestion.year || paper?.year, currentQuestion.shift].filter(Boolean).join(' • '); return source ? <div style={{ display: 'inline-flex', marginBottom: 10, padding: '4px 9px', borderRadius: 999, background: '#eff6ff', color: '#1e40af', fontSize: '0.68rem', fontWeight: 800 }}>{source}</div> : null })()}
-                {currentQuestion.question_image && (
+                {(currentTranslation.question_image || currentQuestion.question_image) && (
                     <div style={{ background: '#f8fafc', borderRadius: '10px', padding: '12px', marginBottom: '14px', display: 'flex', justifyContent: 'center', border: '1px solid #e2e8f0' }}>
-                      <img src={currentQuestion.question_image} alt="Question" style={{ display: 'block', maxWidth: '100%', maxHeight: '220px', width: 'auto', height: 'auto', objectFit: 'contain' }} />
+                      <img src={currentTranslation.question_image || currentQuestion.question_image} alt="Question" style={{ display: 'block', maxWidth: '100%', maxHeight: '220px', width: 'auto', height: 'auto', objectFit: 'contain' }} />
                     </div>
                   )}
 
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                  {currentQuestion.options.map((option) => (
+                  {currentQuestion.options.map((option) => { const field = 'option_' + option.key.toLowerCase(); const value = currentTranslation[field] || option.value; const image = currentTranslation[field + '_image'] || option.img; return (
                     <button key={option.key} onClick={() => handleAnswer(currentQuestion.id, option.key)} style={{ textAlign: 'left', padding: '12px 14px', borderRadius: '10px', border: `2px solid ${answers[currentQuestion.id] === option.key ? '#26075F' : '#e2e8f0'}`, background: answers[currentQuestion.id] === option.key ? '#dbeafe' : 'white', color: answers[currentQuestion.id] === option.key ? '#1e40af' : '#374151', fontWeight: 600, fontSize: '0.85rem', cursor: 'pointer', fontFamily: 'Poppins, sans-serif', display: 'flex', alignItems: 'center', gap: '10px', transition: 'all 0.15s' }}>
                       <span style={{ width: '26px', height: '26px', borderRadius: '50%', background: answers[currentQuestion.id] === option.key ? '#26075F' : '#F8F5FB', color: answers[currentQuestion.id] === option.key ? 'white' : '#64748b', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: '0.75rem', flexShrink: 0 }}>{option.key}</span>
-                      <span style={{ flex: 1 }}>{option.value}</span>
-                      {option.img && <img src={option.img} alt={option.key} style={{ maxWidth: '55%', maxHeight: '120px', width: 'auto', height: 'auto', objectFit: 'contain', borderRadius: '4px' }} />}
+                      <span style={{ flex: 1 }}>{value}</span>
+                      {image && <img src={image} alt={option.key} style={{ maxWidth: '55%', maxHeight: '120px', width: 'auto', height: 'auto', objectFit: 'contain', borderRadius: '4px' }} />}
                     </button>
-                  ))}
+                  )})}
                 </div>
               </div>
 
