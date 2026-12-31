@@ -149,10 +149,10 @@ export default function AdminPYPPage() {
   }
 
   async function cancelQForm() {
-    if (!editingQuestionId) {
-      const urls = ['question_image','option_a_image','option_b_image','option_c_image','option_d_image','explanation_image'].map(field => qForm[field]).filter(Boolean)
-      await Promise.all(urls.map(url => fetch('/api/admin/question-images', { method: 'DELETE', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url }) })))
-    }
+    const original = editingQuestionId ? questions.find(item => item.id === editingQuestionId) : null
+    const urls = ['question_image','option_a_image','option_b_image','option_c_image','option_d_image','explanation_image']
+      .map(field => qForm[field] && qForm[field] !== original?.[field] ? qForm[field] : null).filter(Boolean)
+    await Promise.all(urls.map(url => fetch('/api/admin/question-images', { method: 'DELETE', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url }) })))
     resetQForm()
   }
 
