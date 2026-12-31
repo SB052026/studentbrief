@@ -24,10 +24,16 @@ export default function AdminSeoPage() {
 
   async function load() {
     setLoading(true)
-    const { data, error: queryError } = await createClient().from('page_seo').select('*').order('route_path')
-    if (queryError) setError('Could not load SEO entries.')
-    setEntries(data || [])
-    setLoading(false)
+    setError('')
+    try {
+      const { data, error: queryError } = await createClient().from('page_seo').select('*').order('route_path')
+      if (queryError) throw queryError
+      setEntries(data || [])
+    } catch (loadError) {
+      setError(loadError?.message || 'Could not load SEO entries.')
+    } finally {
+      setLoading(false)
+    }
   }
   useEffect(() => { load() }, [])
 
