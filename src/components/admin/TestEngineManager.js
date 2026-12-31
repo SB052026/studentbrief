@@ -5,7 +5,7 @@ import DepartmentMultiSelect from '@/components/admin/DepartmentMultiSelect'
 import { PUBLIC_IMAGE_ACCEPT, validatePublicImageFile } from '@/lib/imageUpload'
 
 const blankTest = { title: '', exam_name: '', exam_slug: '', mode: 'full', duration_minutes: '30', total_questions: '10', total_marks: '100', test_date: '', status: 'upcoming', languages: ['en'], subject_ids: [], topic_ids: [], department_ids: [], instructions: 'Read every question carefully. Select one answer for each question. You may change your answers before submitting. The test will submit automatically when the timer ends.', instructions_locked: true }
-const blankQuestion = { subject_id: '', topic_id: '', question: '', option_a: '', option_b: '', option_c: '', option_d: '', correct_option: 'A', explanation: '', question_image: '', option_a_image: '', option_b_image: '', option_c_image: '', option_d_image: '', explanation_image: '', hi: { question: '', option_a: '', option_b: '', option_c: '', option_d: '', explanation: '' } }
+const blankQuestion = { subject_id: '', topic_id: '', question: '', option_a: '', option_b: '', option_c: '', option_d: '', correct_option: 'A', explanation: '', question_image: '', option_a_image: '', option_b_image: '', option_c_image: '', option_d_image: '', explanation_image: '', hi: { question: '', option_a: '', option_b: '', option_c: '', option_d: '', explanation: '', question_image: '', option_a_image: '', option_b_image: '', option_c_image: '', option_d_image: '', explanation_image: '' } }
 const input = { width: '100%', padding: '10px 12px', border: '1px solid #cbd5e1', borderRadius: 8, fontSize: 14, boxSizing: 'border-box', color: '#172f68', background: '#fff' }
 const label = { display: 'block', fontSize: 12, fontWeight: 800, color: '#334155', margin: '12px 0 5px' }
 const button = { border: 0, borderRadius: 8, padding: '10px 14px', fontWeight: 800, cursor: 'pointer', background: '#172f68', color: '#fff' }
@@ -125,7 +125,7 @@ export default function TestEngineManager({ kind }) {
       subject_id: question.subject_id || '', topic_id: question.topic_id || '',
       question: question.question || '', option_a: question.option_a || '', option_b: question.option_b || '', option_c: question.option_c || '', option_d: question.option_d || '',
       correct_option: question.correct_option || 'A', explanation: question.explanation || '', question_image: question.question_image || '', option_a_image: question.option_a_image || '', option_b_image: question.option_b_image || '', option_c_image: question.option_c_image || '', option_d_image: question.option_d_image || '', explanation_image: question.explanation_image || '',
-      hi: { question: question.translations?.hi?.question || '', option_a: question.translations?.hi?.option_a || '', option_b: question.translations?.hi?.option_b || '', option_c: question.translations?.hi?.option_c || '', option_d: question.translations?.hi?.option_d || '', explanation: question.translations?.hi?.explanation || '' },
+      hi: { question: question.translations?.hi?.question || '', option_a: question.translations?.hi?.option_a || '', option_b: question.translations?.hi?.option_b || '', option_c: question.translations?.hi?.option_c || '', option_d: question.translations?.hi?.option_d || '', explanation: question.translations?.hi?.explanation || '', question_image: question.translations?.hi?.question_image || '', option_a_image: question.translations?.hi?.option_a_image || '', option_b_image: question.translations?.hi?.option_b_image || '', option_c_image: question.translations?.hi?.option_c_image || '', option_d_image: question.translations?.hi?.option_d_image || '', explanation_image: question.translations?.hi?.explanation_image || '' },
     })
     setShowQuestionForm(true)
   }
@@ -140,29 +140,40 @@ export default function TestEngineManager({ kind }) {
       const response = await fetch('/api/admin/question-images', { method: 'POST', credentials: 'same-origin', cache: 'no-store', body: formData })
       const result = await response.json().catch(() => ({}))
       if (!response.ok || !result.ok) throw new Error(result.error || 'Image upload failed.')
-      const previous = qForm[field]
+      const [language, imageField] = field.includes('.') ? field.split('.') : [null, field]
+      const previous = language ? qForm[language]?.[imageField] : qForm[imageField]
       if (!editingQuestionId && previous) {
-        await fetch('/api/admin/question-images', { method: 'DELETE', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url: previous }) })
+        const cleanup = await fetch('/api/admin/question-images', { method: 'DELETE', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url: previous }) })
+        const cleanupResult = await cleanup.json().catch(() => ({}))
+        if (!cleanup.ok || !cleanupResult.ok) throw new Error(cleanupResult.error || 'Previous image could not be permanently deleted.')
       }
-      setQForm(current => ({ ...current, [field]: result.url }))
+      setQForm(current => language
+        ? ({ ...current, [language]: { ...current[language], [imageField]: result.url } })
+        : ({ ...current, [imageField]: result.url }))
     } catch (error) { setMessage(error.message || 'Image upload failed.') }
     finally { setSaving(false) }
   }
   async function removeQuestionImage(field) {
-    const previous = qForm[field]
+    const [language, imageField] = field.includes('.') ? field.split('.') : [null, field]
+    const previous = language ? qForm[language]?.[imageField] : qForm[imageField]
     if (!previous) return
     if (!editingQuestionId) {
       const response = await fetch('/api/admin/question-images', { method: 'DELETE', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url: previous }) })
       const result = await response.json().catch(() => ({}))
       if (!response.ok || !result.ok) { setMessage(result.error || 'Image could not be deleted.'); return }
     }
-    setQForm(current => ({ ...current, [field]: '' }))
+    setQForm(current => language
+      ? ({ ...current, [language]: { ...current[language], [imageField]: '' } })
+      : ({ ...current, [imageField]: '' }))
   }
 
   async function cancelQuestionForm() {
     const original = editingQuestionId ? questions.find(item => item.id === editingQuestionId) : null
-    const urls = ['question_image','option_a_image','option_b_image','option_c_image','option_d_image','explanation_image']
-      .map(field => qForm[field] && qForm[field] !== original?.[field] ? qForm[field] : null).filter(Boolean)
+    const imageFields = ['question_image','option_a_image','option_b_image','option_c_image','option_d_image','explanation_image']
+    const urls = [
+      ...imageFields.map(field => qForm[field] && qForm[field] !== original?.[field] ? qForm[field] : null),
+      ...imageFields.map(field => qForm.hi?.[field] && qForm.hi[field] !== original?.translations?.hi?.[field] ? qForm.hi[field] : null),
+    ].filter(Boolean)
     await Promise.all(urls.map(url => fetch('/api/admin/question-images', { method: 'DELETE', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url }) })))
     setQForm({ ...blankQuestion, subject_id: kind === 'mock' && selectedTest?.mode !== 'full' ? (selectedTest?.subject_ids?.[0] || '') : '' })
     setEditingQuestionId(null)
@@ -192,6 +203,14 @@ export default function TestEngineManager({ kind }) {
       setQuestions(refreshed.questions || [])
       setMessage('Question deleted.')
     } catch (error) { setMessage(error.message) }
+  }
+
+  function renderImageControl(field, value, labelText) {
+    return <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap', marginTop: 6 }}>
+      <label style={{ ...label, margin: 0 }}>{labelText} (optional)</label>
+      <input type="file" accept={PUBLIC_IMAGE_ACCEPT} onChange={e => { uploadQuestionImage(e.target.files?.[0], field); e.target.value = '' }} />
+      {value && <><img src={value} alt={labelText + ' preview'} style={{ display: 'block', maxWidth: 220, maxHeight: 130, width: 'auto', height: 'auto', objectFit: 'contain', borderRadius: 6 }} /><button type="button" style={secondary} onClick={() => removeQuestionImage(field)}>Remove image</button></>}
+    </div>
   }
 
   const heading = isMock ? 'Mock Test Builder' : 'Live Test Manager'
@@ -237,12 +256,12 @@ export default function TestEngineManager({ kind }) {
           <select style={input} value={qForm.topic_id} onChange={e => setQForm(p => ({ ...p, topic_id: e.target.value }))}><option value="">Select topic</option>{data.topics.filter(topic => topic.subject_id === qForm.subject_id && (selectedTest.mode !== 'topic' || selectedTest.topic_ids?.includes(topic.id))).map(topic => <option key={topic.id} value={topic.id}>{topic.name}</option>)}</select>
         </>}
         <label style={label}>Question *</label><textarea style={input} value={qForm.question} onChange={e => setQForm(p => ({ ...p, question: e.target.value }))}/>
-        <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap', marginTop: 8 }}><input type="file" accept={PUBLIC_IMAGE_ACCEPT} onChange={e => uploadQuestionImage(e.target.files[0], 'question_image')}/>{qForm.question_image && <><img src={qForm.question_image} alt="Question preview" style={{ maxWidth: 220, maxHeight: 130, width: 'auto', height: 'auto', objectFit: 'contain' }}/><button type="button" style={secondary} onClick={() => removeQuestionImage('question_image')}>Remove image</button></>}</div>
-        {['a','b','c','d'].map(letter => <div key={letter}><label style={label}>Option {letter.toUpperCase()} *</label><input style={input} value={qForm['option_'+letter]} onChange={e => setQForm(p => ({ ...p, ['option_'+letter]: e.target.value }))}/><div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap', marginTop: 6 }}><input type="file" accept={PUBLIC_IMAGE_ACCEPT} onChange={e => uploadQuestionImage(e.target.files[0], 'option_'+letter+'_image')}/>{qForm['option_'+letter+'_image'] && <><img src={qForm['option_'+letter+'_image']} alt={'Option '+letter.toUpperCase()+' preview'} style={{ maxWidth: 220, maxHeight: 130, width: 'auto', height: 'auto', objectFit: 'contain' }}/><button type="button" style={secondary} onClick={() => removeQuestionImage('option_'+letter+'_image')}>Remove image</button></>}</div></div>)}
+        {renderImageControl('question_image', qForm.question_image, 'Question image')}
+        {['a','b','c','d'].map(letter => <div key={letter}><label style={label}>Option {letter.toUpperCase()} *</label><input style={input} value={qForm['option_'+letter]} onChange={e => setQForm(p => ({ ...p, ['option_'+letter]: e.target.value }))}/>{renderImageControl('option_'+letter+'_image', qForm['option_'+letter+'_image'], 'Option '+letter.toUpperCase()+' image')}</div>)}
         <label style={label}>Correct Option</label><select style={input} value={qForm.correct_option} onChange={e => setQForm(p => ({ ...p, correct_option: e.target.value }))}>{['A','B','C','D'].map(v => <option key={v}>{v}</option>)}</select>
         <label style={label}>Explanation (optional)</label><textarea style={input} value={qForm.explanation} onChange={e => setQForm(p => ({ ...p, explanation: e.target.value }))}/>
-        <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap', marginTop: 8 }}><input type="file" accept={PUBLIC_IMAGE_ACCEPT} onChange={e => uploadQuestionImage(e.target.files[0], 'explanation_image')}/>{qForm.explanation_image && <><img src={qForm.explanation_image} alt="Explanation preview" style={{ maxWidth: 220, maxHeight: 130, width: 'auto', height: 'auto', objectFit: 'contain' }}/><button type="button" style={secondary} onClick={() => removeQuestionImage('explanation_image')}>Remove image</button></>}</div>
-        {selectedTest.languages?.includes('hi') && <><h3 style={{ fontWeight: 800, marginTop: 18 }}>Hindi Translation · Same Question ID</h3>{['question','option_a','option_b','option_c','option_d','explanation'].map(field => <div key={field}><label style={label}>{field === 'question' ? 'प्रश्न *' : field === 'explanation' ? 'व्याख्या' : 'विकल्प '+field.slice(-1).toUpperCase()+' *'}</label><textarea style={input} value={qForm.hi[field]} onChange={e => setQForm(p => ({ ...p, hi: { ...p.hi, [field]: e.target.value } }))}/></div>)}</>}
+        {renderImageControl('explanation_image', qForm.explanation_image, 'Explanation image')}
+        {selectedTest.languages?.includes('hi') && <><h3 style={{ fontWeight: 800, marginTop: 18 }}>Hindi Translation · Same Question ID</h3>{['question','option_a','option_b','option_c','option_d','explanation'].map(field => <div key={field}><label style={label}>{field === 'question' ? 'प्रश्न *' : field === 'explanation' ? 'व्याख्या' : 'विकल्प '+field.slice(-1).toUpperCase()+' *'}</label><textarea style={input} value={qForm.hi[field]} onChange={e => setQForm(p => ({ ...p, hi: { ...p.hi, [field]: e.target.value } }))}/>{renderImageControl('hi.'+field+'_image', qForm.hi[field+'_image'], field === 'question' ? 'प्रश्न की image' : field === 'explanation' ? 'व्याख्या की image' : 'विकल्प '+field.slice(-1).toUpperCase()+' की image')}</div>)}</>}
         <div style={{ display: 'flex', gap: 8, marginTop: 14 }}><button style={button} disabled={saving} onClick={saveQuestion}>{saving ? 'Saving…' : 'Save Question'}</button><button style={secondary} onClick={cancelQuestionForm}>Cancel</button></div>
       </div>}
       <div style={{ display: 'grid', gap: 8, marginTop: 14 }}>{questions.map((q, index) => <div key={q.id} style={{ border: '1px solid #e2e8f0', borderRadius: 8, padding: 11, display: 'flex', justifyContent: 'space-between', gap: 10, alignItems: 'center', flexWrap: 'wrap', minWidth: 0 }}><div style={{ flex: '1 1 240px', minWidth: 0 }}><strong style={{ display: 'block', minWidth: 0, overflowWrap: 'anywhere', fontSize: 13 }}>{index + 1}. {q.question}</strong><p style={{ color: '#64748b', fontSize: 11, marginTop: 4 }}>Correct: {q.correct_option} · Hindi {q.translations?.hi?.question ? 'added' : 'not added'}</p></div><div style={{ display: 'flex', flex: '0 0 auto', flexWrap: 'wrap', justifyContent: 'flex-end', gap: 8, marginLeft: 'auto', maxWidth: '100%' }}><button style={{ ...secondary, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 'auto', minWidth: 'max-content', minHeight: 36, padding: '8px 12px', whiteSpace: 'nowrap', flexShrink: 0 }} onClick={() => editQuestion(q)}>Edit</button><button style={{ ...secondary, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 'auto', minWidth: 'max-content', minHeight: 36, padding: '8px 12px', whiteSpace: 'nowrap', flexShrink: 0, color: '#991b1b' }} onClick={() => deleteQuestion(q.id)}>Delete</button></div></div>)}{!questions.length && <p style={{ color: '#64748b', fontSize: 13 }}>No questions yet.</p>}</div>
