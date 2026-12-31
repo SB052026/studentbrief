@@ -96,14 +96,19 @@ export default function AdminJobsPage() {
   const sectionHeader = (title, key) => <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 14, width: '100%', margin: '0 0 14px', minWidth: 0 }}><h3 style={{ margin: 0, color: '#172f68', fontSize: '.98rem', lineHeight: 1.35, fontWeight: 700, letterSpacing: '-.012em', minWidth: 0 }}>{title}</h3>{visibilityToggle('Show on public page', key)}</div>
 
   async function fetchData() {
-    const supabase = createClient()
-    const [j, c, e] = await Promise.all([
-      fetchLatestUpdates(supabase, { select: '*, job_categories(name)' }),
-      supabase.from('job_categories').select('id,name,slug').order('name'),
-      supabase.from('exam_catalog').select('id,name,slug,category_id').eq('is_active', true).order('name'),
-    ])
-    if (c.error || e.error) throw c.error || e.error
-    setJobs(j); setCategories(c.data || []); setExams(e.data || []); setLoading(false)
+    setLoading(true)
+    try {
+      const supabase = createClient()
+      const [j, c, e] = await Promise.all([
+        fetchLatestUpdates(supabase, { select: '*, job_categories(name)' }),
+        supabase.from('job_categories').select('id,name,slug').order('name'),
+        supabase.from('exam_catalog').select('id,name,slug,category_id').eq('is_active', true).order('name'),
+      ])
+      if (c.error || e.error) throw c.error || e.error
+      setJobs(j); setCategories(c.data || []); setExams(e.data || [])
+    } finally {
+      setLoading(false)
+    }
   }
   useEffect(() => {
     const requestedType = new URLSearchParams(window.location.search).get('type')
