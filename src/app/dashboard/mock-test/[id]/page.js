@@ -396,13 +396,14 @@ export default function MockTestExamPage({ params, searchParams }) {
                   <p style={{ fontSize: '0.88rem', fontWeight: 800, color: '#1e293b', margin: 0, flex: 1 }}>{i + 1}. {q.translations?.[language]?.question || q.question}</p>
                   <span style={{ flexShrink: 0, fontSize: '0.68rem', fontWeight: 800, color: '#64748b', whiteSpace: 'nowrap' }}>Time Taken: {questionTimes[q.id] || 0}s</span>
                 </div>
-                {q.question_image && <img src={q.question_image} alt="Question" style={{ maxWidth: '100%', maxHeight: '140px', objectFit: 'contain', marginTop: '0.6rem' }} />}
+                {q.question_image && <img src={q.question_image} alt="Question" style={{ display: 'block', maxWidth: '100%', maxHeight: '220px', width: 'auto', height: 'auto', objectFit: 'contain', marginTop: '0.6rem' }} />}
+                <div style={{ display: 'grid', gap: 5, marginTop: 10 }}>{(q.options || []).map(option => <div key={option.key} style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 12, color: q.correct_option === option.key ? '#15803d' : '#475569' }}><strong>{option.key}.</strong><span>{q.translations?.[language]?.['option_' + option.key.toLowerCase()] || option.value}</span>{option.img && <img src={option.img} alt={'Option '+option.key} style={{ maxWidth: 220, maxHeight: 120, width: 'auto', height: 'auto', objectFit: 'contain' }}/>}</div>)}</div>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem', marginTop: '0.65rem', fontSize: '0.78rem' }}>
                   <div style={{ color: yourColor, fontWeight: 700 }}>Your Answer: {getAnswerText(q, answers[q.id])}</div>
                   <div style={{ color: '#15803d', fontWeight: 700 }}>Correct Answer: {getCorrectText(q)}</div>
                 </div>
                 
-                {(q.translations?.[language]?.explanation || q.explanation) && <details style={{ marginTop: '0.6rem', borderTop: '1px solid #e2e8f0', paddingTop: '0.55rem' }}><summary style={{ cursor: 'pointer', fontSize: '0.75rem', color: '#475569', fontWeight: 700 }}>Explanation</summary><p style={{ fontSize: '0.76rem', lineHeight: 1.55, color: '#475569', marginTop: '0.45rem' }}>{q.translations?.[language]?.explanation || q.explanation}</p></details>}
+                {(q.translations?.[language]?.explanation || q.explanation || q.explanation_image) && <details style={{ marginTop: '0.6rem', borderTop: '1px solid #e2e8f0', paddingTop: '0.55rem' }}><summary style={{ cursor: 'pointer', fontSize: '0.75rem', color: '#475569', fontWeight: 700 }}>Explanation</summary>{(q.translations?.[language]?.explanation || q.explanation) && <p style={{ fontSize: '0.76rem', lineHeight: 1.55, color: '#475569', marginTop: '0.45rem' }}>{q.translations?.[language]?.explanation || q.explanation}</p>}{q.explanation_image && <img src={q.explanation_image} alt="Explanation" style={{ display: 'block', maxWidth: '100%', maxHeight: '240px', width: 'auto', height: 'auto', objectFit: 'contain', marginTop: 8 }}/>}</details>}
               </article>
             })}
           </div>
