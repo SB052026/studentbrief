@@ -54,7 +54,7 @@ export async function POST(request){
  const name=String(body?.name||'').trim().replace(/\s+/g,' ')
  const mobile=normalizeMobile(body?.mobile)
  const age=Number(body?.age)
- const city=String(body?.city||'').trim().replace(/\\s+/g,' ')
+ const city=String(body?.city||'').trim().replace(/\s+/g,' ')
  if(name.length<2||name.length>100)return NextResponse.json({ok:false,error:'Name 2 se 100 characters ke beech hona chahiye.'},{status:400})
  if(!mobile)return NextResponse.json({ok:false,error:'Valid 10-digit Indian mobile number enter karein.'},{status:400})
  if(!Number.isInteger(age)||age<16||age>120)return NextResponse.json({ok:false,error:'Select a valid age.'},{status:400})
