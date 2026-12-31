@@ -447,7 +447,7 @@ export default function PypPracticePage({ params, searchParams }) {
                 {(() => { const source = [currentQuestion.exam || paper?.exam_name, currentQuestion.year || paper?.year, currentQuestion.shift].filter(Boolean).join(' • '); return source ? <div style={{ display: 'inline-flex', marginBottom: 10, padding: '4px 9px', borderRadius: 999, background: '#eff6ff', color: '#1e40af', fontSize: '0.68rem', fontWeight: 800 }}>{source}</div> : null })()}
                 {currentQuestion.question_image && (
                     <div style={{ background: '#f8fafc', borderRadius: '10px', padding: '12px', marginBottom: '14px', display: 'flex', justifyContent: 'center', border: '1px solid #e2e8f0' }}>
-                      <img src={currentQuestion.question_image} alt="Question" style={{ maxWidth: '100%', maxHeight: '200px', objectFit: 'contain' }} />
+                      <img src={currentQuestion.question_image} alt="Question" style={{ display: 'block', maxWidth: '100%', maxHeight: '220px', width: 'auto', height: 'auto', objectFit: 'contain' }} />
                     </div>
                   )}
 
@@ -456,7 +456,7 @@ export default function PypPracticePage({ params, searchParams }) {
                     <button key={option.key} onClick={() => handleAnswer(currentQuestion.id, option.key)} style={{ textAlign: 'left', padding: '12px 14px', borderRadius: '10px', border: `2px solid ${answers[currentQuestion.id] === option.key ? '#26075F' : '#e2e8f0'}`, background: answers[currentQuestion.id] === option.key ? '#dbeafe' : 'white', color: answers[currentQuestion.id] === option.key ? '#1e40af' : '#374151', fontWeight: 600, fontSize: '0.85rem', cursor: 'pointer', fontFamily: 'Poppins, sans-serif', display: 'flex', alignItems: 'center', gap: '10px', transition: 'all 0.15s' }}>
                       <span style={{ width: '26px', height: '26px', borderRadius: '50%', background: answers[currentQuestion.id] === option.key ? '#26075F' : '#F8F5FB', color: answers[currentQuestion.id] === option.key ? 'white' : '#64748b', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: '0.75rem', flexShrink: 0 }}>{option.key}</span>
                       <span style={{ flex: 1 }}>{option.value}</span>
-                      {option.img && <img src={option.img} alt={option.key} style={{ width: '36px', height: '28px', objectFit: 'contain', borderRadius: '4px' }} />}
+                      {option.img && <img src={option.img} alt={option.key} style={{ maxWidth: '55%', maxHeight: '120px', width: 'auto', height: 'auto', objectFit: 'contain', borderRadius: '4px' }} />}
                     </button>
                   ))}
                 </div>
