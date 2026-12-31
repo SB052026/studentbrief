@@ -5,6 +5,35 @@ import { isAdminUser, isGoogleStudentIdentity } from '@/lib/auth/admin'
 const ADMIN_LOGIN_PATH = '/sb-control-7f3c9a2e'
 const ADMIN_PANEL_PATH = `${ADMIN_LOGIN_PATH}/panel`
 const STUDENT_PROFILE_FIELDS = 'name,mobile,age,education,state,district,interested_jobs,role,is_blocked'
+const SUPABASE_REQUEST_TIMEOUT_MS = 10000
+
+function createBoundedFetch(onTimeout) {
+  return async function boundedFetch(input, init = {}) {
+    const requestSignal = input && typeof input === 'object' ? input.signal : undefined
+    const externalSignal = init.signal || requestSignal
+    const controller = new AbortController()
+    let timedOut = false
+    const onExternalAbort = () => controller.abort(externalSignal.reason)
+
+    if (externalSignal?.aborted) controller.abort(externalSignal.reason)
+    else externalSignal?.addEventListener('abort', onExternalAbort, { once: true })
+
+    const timeoutId = setTimeout(() => {
+      timedOut = true
+      controller.abort(new DOMException('Supabase request timed out', 'TimeoutError'))
+    }, SUPABASE_REQUEST_TIMEOUT_MS)
+
+    try {
+      return await fetch(input, { ...init, signal: controller.signal })
+    } catch (error) {
+      if (timedOut) onTimeout?.()
+      throw error
+    } finally {
+      clearTimeout(timeoutId)
+      externalSignal?.removeEventListener('abort', onExternalAbort)
+    }
+  }
+}
 
 function isStudentProfileComplete(profile) {
   if (!profile || profile.role !== 'student') return false
@@ -54,10 +83,14 @@ function redirectTo(request, pathname, query = '') {
 export async function updateSession(request) {
   let response = NextResponse.next({ request })
 
+  let authRequestTimedOut = false
   const supabase = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
     {
+      global: {
+        fetch: createBoundedFetch(() => { authRequestTimedOut = true }),
+      },
       cookies: {
         getAll() {
           return request.cookies.getAll()
@@ -84,6 +117,13 @@ export async function updateSession(request) {
   if (!isAdminLogin && !isLegacyAdminRoute && !isAdminPanelRoute && !isStudentRoute) return response
 
   const { data: { user }, error: authError } = await supabase.auth.getUser()
+  if (authRequestTimedOut) {
+    const unavailable = new NextResponse(
+      'Admin authentication is temporarily unavailable. Please retry in a few seconds.',
+      { status: 503, headers: { 'Retry-After': '10' } }
+    )
+    return copyCookies(response, unavailable)
+  }
   const authenticatedUser = !authError && Boolean(user)
   const isAdmin = authenticatedUser && isAdminUser(user)
 
