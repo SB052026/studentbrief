@@ -4,7 +4,6 @@ import { useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import Link from 'next/link'
 import Navbar from '@/components/layout/Navbar'
-import PDFDownload from '@/components/PDFDownload'
 import Footer from '@/components/layout/Footer'
 import EmptyState from '@/components/ui/EmptyState'
 
@@ -69,11 +68,11 @@ export default function PypPage() {
                   <span style={{ fontSize: '2rem' }}></span>
                 </div>
                 <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
-                  <Link href={`/dashboard/pyp/${paper.id}/instructions`} style={{ flex: 1, display: 'block', textAlign: 'center', background: '#172f68', color: '#172f68', padding: '9px 14px', borderRadius: 8, fontWeight: 800, fontSize: 13, textDecoration: 'none' }}>
+                  <Link href={`/dashboard/pyp/${paper.id}/instructions`} style={{ flex: 1, display: 'block', textAlign: 'center', background: '#172f68', color: '#fff', padding: '9px 14px', borderRadius: 8, fontWeight: 800, fontSize: 13, textDecoration: 'none' }}>
                      Practice करो
                   </Link>
                   {paper.file_url ? (
-                    <a href={paper.file_url} target="_blank" rel="noopener noreferrer" style={{ flex: 1, display: 'block', textAlign: 'center', background: '#f1f5f9', color: 'white', padding: '10px', borderRadius: '10px', fontWeight: 700, fontSize: '0.82rem', textDecoration: 'none' }}>
+                    <a href={paper.file_url} target="_blank" rel="noopener noreferrer" style={{ flex: 1, display: 'block', textAlign: 'center', background: '#f1f5f9', color: '#172f68', padding: '9px 14px', borderRadius: 8, fontWeight: 800, fontSize: 13, textDecoration: 'none' }}>
                        Download PDF
                     </a>
                   ) : (
