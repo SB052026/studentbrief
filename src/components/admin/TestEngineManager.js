@@ -41,12 +41,20 @@ export default function TestEngineManager({ kind }) {
 
   async function load() {
     setLoading(true)
+    const controller = new AbortController()
+    const timeoutId = setTimeout(() => controller.abort(), 12000)
     try {
-      const response = await fetch('/api/admin/test-engine', { cache: 'no-store', credentials: 'same-origin' })
-      const result = await response.json()
-      if (!response.ok || !result.ok) throw new Error(result.error || 'Test data could not load.')
+      const response = await fetch('/api/admin/test-engine', { cache: 'no-store', credentials: 'same-origin', signal: controller.signal })
+      const result = await response.json().catch(() => ({}))
+      if (!response.ok || !result.ok) throw new Error(result.error || `Test data could not load (HTTP ${response.status}).`)
       setData(result)
-    } catch (error) { setMessage(error.message) } finally { setLoading(false) }
+      setMessage('')
+    } catch (error) {
+      setMessage(controller.signal.aborted ? 'Test data request timed out. Retry karein.' : error.message || 'Test data could not load.')
+    } finally {
+      clearTimeout(timeoutId)
+      setLoading(false)
+    }
   }
   useEffect(() => { load() }, [])
 
