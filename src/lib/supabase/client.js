@@ -2,6 +2,20 @@ import { createBrowserClient } from '@supabase/ssr'
 
 const REQUEST_TIMEOUT_MS = 15000
 
+function notifySupabaseError(message) {
+  if (typeof window === 'undefined') return
+  window.dispatchEvent(new CustomEvent('studentbrief:supabase-error', {
+    detail: { message }
+  }))
+}
+
+function unavailableResponse(status, message) {
+  return new Response(JSON.stringify({ message }), {
+    status,
+    headers: { 'Content-Type': 'application/json; charset=utf-8' },
+  })
+}
+
 async function fetchWithTimeout(input, init = {}) {
   const url = typeof input === 'string' ? input : input?.url || input?.href || ''
   const shouldLimit = url.includes('/rest/v1/') || url.includes('/auth/v1/')
@@ -23,22 +37,22 @@ async function fetchWithTimeout(input, init = {}) {
 
   try {
     const response = await fetch(input, { ...init, signal: controller.signal })
-    if (!response.ok && url.includes('/rest/v1/') && typeof window !== 'undefined') {
+    if (!response.ok && url.includes('/rest/v1/')) {
       response.clone().json().then(body => {
         const detail = body?.message || body?.hint || body?.details || `HTTP ${response.status}`
-        window.dispatchEvent(new CustomEvent('studentbrief:supabase-error', {
-          detail: { message: String(detail).slice(0, 240) }
-        }))
+        notifySupabaseError(`Supabase data request failed: ${String(detail).slice(0, 200)}`)
       }).catch(() => {})
     }
     return response
   } catch (error) {
-    if (timedOut && typeof window !== 'undefined') {
-      window.dispatchEvent(new CustomEvent('studentbrief:supabase-error', {
-        detail: { message: 'Supabase response 15 seconds mein nahi aaya. Network ya database response check karein, phir Retry karein.' }
-      }))
-    }
-    throw error
+    if (externalSignal?.aborted && !timedOut) throw error
+
+    const status = timedOut ? 504 : 503
+    const message = timedOut
+      ? 'Supabase response timed out. Please retry.'
+      : 'Supabase is temporarily unreachable. Please retry.'
+    notifySupabaseError(message)
+    return unavailableResponse(status, message)
   } finally {
     clearTimeout(timeoutId)
     externalSignal?.removeEventListener('abort', onExternalAbort)
