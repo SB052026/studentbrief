@@ -205,6 +205,7 @@ export async function POST(request) {
     if (kind === 'mock') { const tagError = await validateMockQuestionTags(admin, body.parentId, cleanRows); if (tagError) return fail(tagError) }
     const { error, data } = await admin.from(table).insert(cleanRows).select('id')
     if (error) {
+      try { for (const row of cleanRows) await permanentlyDeleteReplacedImages(admin, row, null) } catch {}
       console.error('Admin question insert failed:', error.message)
       return fail('Questions could not be saved.', 500)
     }
@@ -220,12 +221,12 @@ export async function POST(request) {
     delete clean[parentField]
     const { data: previous, error: previousError } = await admin.from(table).select(IMAGE_FIELDS.join(',')).eq('id', body.id).eq(parentField, body.parentId).maybeSingle()
     if (previousError || !previous) return fail('Question could not be found.', 404)
-    const { error } = await admin.from(table).update(clean).eq('id', body.id).eq(parentField, body.parentId)
-    if (error) { console.error('Admin question update failed:', error.message); return fail('Question could not be updated.', 500) }
-    try { await permanentlyDeleteReplacedImages(admin, previous, clean) } catch (cleanupError) {
-      console.error('Question image cleanup failed after update.')
-      return fail('Question updated, but image cleanup needs admin attention.', 500)
+    try { await permanentlyDeleteReplacedImages(admin, previous, clean) } catch {
+      console.error('Question image cleanup failed before update.')
+      return fail('Old question image could not be permanently deleted; no database change was made.', 500)
     }
+    const { error } = await admin.from(table).update(clean).eq('id', body.id).eq(parentField, body.parentId)
+    if (error) { console.error('Admin question update failed:', error.message); return fail('Question could not be updated. The replaced image was already permanently deleted.', 500) }
     await invalidatePublishedParent(admin, kind, body.parentId)
     return NextResponse.json({ ok: true }, { headers: { 'Cache-Control': 'no-store' } })
   }
@@ -233,14 +234,14 @@ export async function POST(request) {
   if (action === 'delete') {
     if (typeof body.id !== 'string' || !UUID_RE.test(body.id)) return fail('Invalid question reference.')
     const { data: existingQuestion } = await admin.from(table).select([parentField, ...IMAGE_FIELDS].join(',')).eq('id', body.id).maybeSingle()
+    try { await permanentlyDeleteReplacedImages(admin, existingQuestion, null) } catch {
+      console.error('Question image cleanup failed before delete.')
+      return fail('Question images could not be permanently deleted; no database change was made.', 500)
+    }
     const { error } = await admin.from(table).delete().eq('id', body.id)
     if (error) {
       console.error('Admin question delete failed:', error.message)
-      return fail('Question could not be deleted.', 500)
-    }
-    try { await permanentlyDeleteReplacedImages(admin, existingQuestion, null) } catch {
-      console.error('Question image cleanup failed after delete.')
-      return fail('Question deleted, but image cleanup needs admin attention.', 500)
+      return fail('Question could not be deleted. Its image files were already permanently deleted.', 500)
     }
     await invalidatePublishedParent(admin, kind, existingQuestion?.[parentField])
     return NextResponse.json({ ok: true }, { headers: { 'Cache-Control': 'no-store' } })
@@ -250,14 +251,14 @@ export async function POST(request) {
     if (typeof body.parentId !== 'string' || !UUID_RE.test(body.parentId)) return fail('Invalid paper reference.')
     const { data: existingRows, error: lookupError } = await admin.from(table).select(IMAGE_FIELDS.join(',')).eq(parentField, body.parentId)
     if (lookupError) return fail('Questions could not be verified.', 500)
+    try { for (const row of (existingRows || [])) await permanentlyDeleteReplacedImages(admin, row, null) } catch {
+      console.error('Question image cleanup failed before bulk delete.')
+      return fail('Question images could not be permanently deleted; no database change was made.', 500)
+    }
     const { error } = await admin.from(table).delete().eq(parentField, body.parentId)
     if (error) {
       console.error('Admin question cleanup failed:', error.message)
-      return fail('Questions could not be deleted.', 500)
-    }
-    try { for (const row of (existingRows || [])) await permanentlyDeleteReplacedImages(admin, row, null) } catch {
-      console.error('Question image cleanup failed after bulk delete.')
-      return fail('Questions deleted, but image cleanup needs admin attention.', 500)
+      return fail('Questions could not be deleted. Their image files were already permanently deleted.', 500)
     }
     await invalidatePublishedParent(admin, kind, body.parentId)
     return NextResponse.json({ ok: true }, { headers: { 'Cache-Control': 'no-store' } })
