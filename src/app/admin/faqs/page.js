@@ -7,16 +7,25 @@ import { inputStyle, labelStyle, btnPrimary, btnSecondary, btnEdit, btnDelete, p
 export default function AdminFaqsPage() {
   const [faqs, setFaqs] = useState([])
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState('')
   const [showForm, setShowForm] = useState(false)
   const [saving, setSaving] = useState(false)
   const [editId, setEditId] = useState(null)
   const [form, setForm] = useState({ question: '', answer: '', order_no: '0', is_active: true })
 
   async function fetchFaqs() {
-    const supabase = createClient()
-    const { data } = await supabase.from('faqs').select('*').order('order_no')
-    setFaqs(data || [])
-    setLoading(false)
+    setLoading(true)
+    setLoadError('')
+    try {
+      const supabase = createClient()
+      const { data, error } = await supabase.from('faqs').select('*').order('order_no')
+      if (error) throw error
+      setFaqs(data || [])
+    } catch (error) {
+      setLoadError(error?.message || 'FAQs load nahi ho paaye.')
+    } finally {
+      setLoading(false)
+    }
   }
 
   useEffect(() => { fetchFaqs() }, [])
@@ -86,6 +95,7 @@ export default function AdminFaqsPage() {
         </div>
       )}
 
+      {loadError && <p role="alert" style={{ color: '#991b1b', background: '#fee2e2', padding: 10, borderRadius: 8 }}>{loadError} <button type="button" onClick={fetchFaqs}>Retry</button></p>}
       {loading ? <div style={emptyState}>Loading...</div> : faqs.length > 0 ? (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
           {faqs.map(faq => (
