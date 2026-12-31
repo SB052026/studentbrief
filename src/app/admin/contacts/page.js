@@ -299,7 +299,9 @@ export default function AdminContactsPage() {
       <div className="desktop-contact-layout">
         <section aria-labelledby="student-login-heading" style={cardStyle}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10, marginBottom: 14 }}>
-            <h2 id="student-login-heading" style={{ color: '#172f68', fontSize: 18, fontWeight: 900, margin: 0 }}>Student Login / Registration</h2>
+            <div style={{ display: 'grid', gap: 8, justifyItems: 'start' }}><button type="button" onClick={async () => { try { const response = await fetch('/api/admin/contact-export?source=student', { credentials: 'same-origin', cache: 'no-store' }); if (!response.ok) throw new Error('Export unavailable or access denied.'); const blob = await response.blob(); const url = URL.createObjectURL(blob); const link = document.createElement('a'); link.href = url; link.download = 'student-login.csv'; document.body.appendChild(link); link.click(); link.remove(); URL.revokeObjectURL(url); } catch (error) { alert(error.message || 'CSV export failed.'); } }} style={{ border: '1px solid #cbd5e1', background: '#fff', color: '#1e3a8a', borderRadius: 8, padding: '6px 9px', fontSize: 11, fontWeight: 800, cursor: 'pointer', whiteSpace: 'nowrap' }}>⇩ Export CSV</button>
+              <h2 id="student-login-heading" style={{ color: '#172f68', fontSize: 18, fontWeight: 900, margin: 0 }}>Student Login / Registration</h2>
+            </div>
             <span style={{ flexShrink: 0, background: '#dbeafe', color: '#1e40af', borderRadius: 999, padding: '4px 10px', fontSize: 12, fontWeight: 800 }}>
               {studentLoading ? '...' : studentProfiles.length}
             </span>
@@ -309,7 +311,9 @@ export default function AdminContactsPage() {
 
         <section aria-labelledby="live-test-heading" style={cardStyle}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10, marginBottom: 14 }}>
-            <h2 id="live-test-heading" style={{ color: '#172f68', fontSize: 18, fontWeight: 900, margin: 0 }}>Live Test Registration</h2>
+            <div style={{ display: 'grid', gap: 8, justifyItems: 'start' }}><button type="button" onClick={async () => { try { const response = await fetch('/api/admin/contact-export?source=live', { credentials: 'same-origin', cache: 'no-store' }); if (!response.ok) throw new Error('Export unavailable or access denied.'); const blob = await response.blob(); const url = URL.createObjectURL(blob); const link = document.createElement('a'); link.href = url; link.download = 'live-test-students.csv'; document.body.appendChild(link); link.click(); link.remove(); URL.revokeObjectURL(url); } catch (error) { alert(error.message || 'CSV export failed.'); } }} style={{ border: '1px solid #cbd5e1', background: '#fff', color: '#1e3a8a', borderRadius: 8, padding: '6px 9px', fontSize: 11, fontWeight: 800, cursor: 'pointer', whiteSpace: 'nowrap' }}>⇩ Export CSV</button>
+              <h2 id="live-test-heading" style={{ color: '#172f68', fontSize: 18, fontWeight: 900, margin: 0 }}>Live Test Registration</h2>
+            </div>
             <span style={{ flexShrink: 0, background: '#dcfce7', color: '#166534', borderRadius: 999, padding: '4px 10px', fontSize: 12, fontWeight: 800 }}>
               {liveLoading ? '...' : liveRegistrations.length}
             </span>
