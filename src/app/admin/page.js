@@ -125,6 +125,7 @@ export default function AdminDashboard() {
     { label: 'Result', value: stats.results, color: '#dcfce7', text: '#166534', href: '/admin/jobs?type=result' },
     { label: 'Answer Key', value: stats.answerKeys, color: '#fce7f3', text: '#9d174d', href: '/admin/jobs?type=answer_key' },
     { label: 'Mock Tests', value: stats.mockTests, color: '#ede9fe', text: '#5b21b6', href: '/admin/mock-test' },
+    { label: 'Live Test Student List', value: 'Open', color: '#dcfce7', text: '#166534', href: '/admin/live-test-students' },
     { label: 'PYP Papers', value: stats.pyp, color: '#cffafe', text: '#0e7490', href: '/admin/pyp' },
     { label: 'Questions', value: stats.questions, color: '#fce7f3', text: '#be185d', href: '/admin/mock-test' },
     { label: 'Student', value: stats.students, color: '#e0f2fe', text: '#075985' },
