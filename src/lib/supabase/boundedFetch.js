@@ -1,6 +1,6 @@
 const DEFAULT_TIMEOUT_MS = 10000
 
-export function createBoundedFetch(timeoutMs = DEFAULT_TIMEOUT_MS) {
+export function createBoundedFetch(timeoutMs = DEFAULT_TIMEOUT_MS, onUnavailable) {
   return async function boundedFetch(input, init = {}) {
     const requestSignal = input && typeof input === 'object' ? input.signal : undefined
     const signals = [...new Set([init.signal, requestSignal].filter(Boolean))]
@@ -23,12 +23,12 @@ export function createBoundedFetch(timeoutMs = DEFAULT_TIMEOUT_MS) {
       return await fetch(input, { ...init, signal: controller.signal })
     } catch (error) {
       if (!timedOut && signals.some(signal => signal.aborted)) throw error
+      const message = timedOut
+        ? 'Supabase request timed out. Please retry.'
+        : 'Supabase is temporarily unreachable. Please retry.'
+      onUnavailable?.(message)
       return new Response(
-        JSON.stringify({
-          message: timedOut
-            ? 'Supabase request timed out. Please retry.'
-            : 'Supabase is temporarily unreachable. Please retry.',
-        }),
+        JSON.stringify({ message }),
         {
           status: timedOut ? 504 : 503,
           headers: {
