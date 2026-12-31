@@ -11,11 +11,36 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-
 const FIELDS = [
   'question', 'option_a', 'option_b', 'option_c', 'option_d',
   'correct_option', 'explanation', 'question_image',
-  'option_a_image', 'option_b_image', 'option_c_image', 'option_d_image',
+  'option_a_image', 'option_b_image', 'option_c_image', 'option_d_image', 'explanation_image',
 ]
 const PYP_METADATA_FIELDS = ['category', 'exam', 'shift', 'date', 'year']
 const MAX_TEXT = 12000
 const MAX_ROWS = 500
+
+
+const IMAGE_FIELDS = ['question_image', 'option_a_image', 'option_b_image', 'option_c_image', 'option_d_image', 'explanation_image']
+async function permanentlyDeleteReplacedImages(admin, previous, next) {
+  const base = process.env.NEXT_PUBLIC_SUPABASE_URL
+  if (!base || !previous) return
+  const paths = []
+  for (const field of IMAGE_FIELDS) {
+    const oldUrl = previous[field]
+    if (!oldUrl || oldUrl === next?.[field]) continue
+    try {
+      const parsed = new URL(oldUrl)
+      if (parsed.origin !== new URL(base).origin) continue
+      const marker = '/storage/v1/object/public/question-images/'
+      const at = parsed.pathname.indexOf(marker)
+      if (at < 0) continue
+      const path = decodeURIComponent(parsed.pathname.slice(at + marker.length))
+      if (path && !path.startsWith('/') && !path.includes('..')) paths.push(path)
+    } catch {}
+  }
+  if (paths.length) {
+    const { error } = await admin.storage.from('question-images').remove([...new Set(paths)])
+    if (error) throw new Error('Question image cleanup failed.')
+  }
+}
 
 function fail(message, status = 400) {
   return NextResponse.json({ ok: false, error: message }, {
@@ -193,19 +218,29 @@ export async function POST(request) {
     if (!clean) return fail('Question data is invalid or exceeds the allowed size.')
     if (kind === 'mock') { const tagError = await validateMockQuestionTags(admin, body.parentId, [clean]); if (tagError) return fail(tagError) }
     delete clean[parentField]
+    const { data: previous, error: previousError } = await admin.from(table).select(IMAGE_FIELDS.join(',')).eq('id', body.id).eq(parentField, body.parentId).maybeSingle()
+    if (previousError || !previous) return fail('Question could not be found.', 404)
     const { error } = await admin.from(table).update(clean).eq('id', body.id).eq(parentField, body.parentId)
     if (error) { console.error('Admin question update failed:', error.message); return fail('Question could not be updated.', 500) }
+    try { await permanentlyDeleteReplacedImages(admin, previous, clean) } catch (cleanupError) {
+      console.error('Question image cleanup failed after update.')
+      return fail('Question updated, but image cleanup needs admin attention.', 500)
+    }
     await invalidatePublishedParent(admin, kind, body.parentId)
     return NextResponse.json({ ok: true }, { headers: { 'Cache-Control': 'no-store' } })
   }
 
   if (action === 'delete') {
     if (typeof body.id !== 'string' || !UUID_RE.test(body.id)) return fail('Invalid question reference.')
-    const { data: existingQuestion } = await admin.from(table).select(parentField).eq('id', body.id).maybeSingle()
+    const { data: existingQuestion } = await admin.from(table).select([parentField, ...IMAGE_FIELDS].join(',')).eq('id', body.id).maybeSingle()
     const { error } = await admin.from(table).delete().eq('id', body.id)
     if (error) {
       console.error('Admin question delete failed:', error.message)
       return fail('Question could not be deleted.', 500)
+    }
+    try { await permanentlyDeleteReplacedImages(admin, existingQuestion, null) } catch {
+      console.error('Question image cleanup failed after delete.')
+      return fail('Question deleted, but image cleanup needs admin attention.', 500)
     }
     await invalidatePublishedParent(admin, kind, existingQuestion?.[parentField])
     return NextResponse.json({ ok: true }, { headers: { 'Cache-Control': 'no-store' } })
@@ -213,10 +248,16 @@ export async function POST(request) {
 
   if (action === 'delete_by_parent') {
     if (typeof body.parentId !== 'string' || !UUID_RE.test(body.parentId)) return fail('Invalid paper reference.')
+    const { data: existingRows, error: lookupError } = await admin.from(table).select(IMAGE_FIELDS.join(',')).eq(parentField, body.parentId)
+    if (lookupError) return fail('Questions could not be verified.', 500)
     const { error } = await admin.from(table).delete().eq(parentField, body.parentId)
     if (error) {
       console.error('Admin question cleanup failed:', error.message)
       return fail('Questions could not be deleted.', 500)
+    }
+    try { for (const row of (existingRows || [])) await permanentlyDeleteReplacedImages(admin, row, null) } catch {
+      console.error('Question image cleanup failed after bulk delete.')
+      return fail('Questions deleted, but image cleanup needs admin attention.', 500)
     }
     await invalidatePublishedParent(admin, kind, body.parentId)
     return NextResponse.json({ ok: true }, { headers: { 'Cache-Control': 'no-store' } })
