@@ -3,12 +3,13 @@ import { createBrowserClient } from '@supabase/ssr'
 const REQUEST_TIMEOUT_MS = 15000
 
 async function fetchWithTimeout(input, init = {}) {
-  const url = typeof input === 'string' ? input : input?.url || ''
+  const url = typeof input === 'string' ? input : input?.url || input?.href || ''
   const shouldLimit = url.includes('/rest/v1/') || url.includes('/auth/v1/')
   if (!shouldLimit) return fetch(input, init)
 
+  const requestSignal = input && typeof input === 'object' ? input.signal : undefined
+  const externalSignal = init.signal || requestSignal
   const controller = new AbortController()
-  const externalSignal = init.signal
   let timedOut = false
   const onExternalAbort = () => controller.abort(externalSignal.reason)
 
