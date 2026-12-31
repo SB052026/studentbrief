@@ -33,7 +33,7 @@ export default function AdminPYPPage() {
   const [editingQuestionId, setEditingQuestionId] = useState(null)
   const [departmentIds, setDepartmentIds] = useState([])
   const [form, setForm] = useState({ exam_name: '', exam_slug: '', year: '', pdf_url: '', description: '', total_marks: '100', duration_minutes: '90', logo_url: '' })
-  const [qForm, setQForm] = useState({ question: '', option_a: '', option_b: '', option_c: '', option_d: '', category: '', exam: '', shift: '', date: '', year: '', correct_option: 'A', explanation: '', question_image: '', option_a_image: '', option_b_image: '', option_c_image: '', option_d_image: '', explanation_image: '' })
+  const [qForm, setQForm] = useState({ question: '', option_a: '', option_b: '', option_c: '', option_d: '', category: '', exam: '', shift: '', date: '', year: '', correct_option: 'A', explanation: '', question_image: '', option_a_image: '', option_b_image: '', option_c_image: '', option_d_image: '', explanation_image: '', hi: { question: '', option_a: '', option_b: '', option_c: '', option_d: '', explanation: '', question_image: '', option_a_image: '', option_b_image: '', option_c_image: '', option_d_image: '', explanation_image: '' } })
 
   async function fetchData() {
     setLoading(true)
@@ -67,7 +67,7 @@ export default function AdminPYPPage() {
   }
 
   function resetQForm() {
-    setQForm({ question: '', option_a: '', option_b: '', option_c: '', option_d: '', category: '', exam: '', shift: '', date: '', year: '', correct_option: 'A', explanation: '', question_image: '', option_a_image: '', option_b_image: '', option_c_image: '', option_d_image: '', explanation_image: '' })
+    setQForm({ question: '', option_a: '', option_b: '', option_c: '', option_d: '', category: '', exam: '', shift: '', date: '', year: '', correct_option: 'A', explanation: '', question_image: '', option_a_image: '', option_b_image: '', option_c_image: '', option_d_image: '', explanation_image: '', hi: { question: '', option_a: '', option_b: '', option_c: '', option_d: '', explanation: '', question_image: '', option_a_image: '', option_b_image: '', option_c_image: '', option_d_image: '', explanation_image: '' } })
     setEditingQuestionId(null)
     setShowQForm(false)
   }
@@ -122,36 +122,46 @@ export default function AdminPYPPage() {
       const response = await fetch('/api/admin/question-images', { method: 'POST', credentials: 'same-origin', cache: 'no-store', body: formData })
       const result = await response.json().catch(() => ({}))
       if (!response.ok || !result.ok) throw new Error(result.error || 'Image upload failed.')
-      const previous = qForm[field]
+      const [language, imageField] = field.includes('.') ? field.split('.') : [null, field]
+      const previous = language ? qForm[language]?.[imageField] : qForm[imageField]
       if (!editingQuestionId && previous) {
-        await fetch('/api/admin/question-images', { method: 'DELETE', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url: previous }) })
+        const cleanup = await fetch('/api/admin/question-images', { method: 'DELETE', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url: previous }) })
+        const cleanupResult = await cleanup.json().catch(() => ({}))
+        if (!cleanup.ok || !cleanupResult.ok) throw new Error(cleanupResult.error || 'Previous image could not be permanently deleted.')
       }
-      setQForm(p => ({ ...p, [field]: result.url }))
+      setQForm(p => language ? ({ ...p, [language]: { ...p[language], [imageField]: result.url } }) : ({ ...p, [imageField]: result.url }))
     } catch (error) { alert(error.message || 'Image upload failed.') }
     finally { setUploading(false) }
   }
 
   function editQuestion(q) {
     setEditingQuestionId(q.id)
-    setQForm({ ...q, explanation_image: q.explanation_image || '' })
+    setQForm({ ...q, explanation_image: q.explanation_image || '', hi: {
+      question: q.translations?.hi?.question || '', option_a: q.translations?.hi?.option_a || '', option_b: q.translations?.hi?.option_b || '', option_c: q.translations?.hi?.option_c || '', option_d: q.translations?.hi?.option_d || '', explanation: q.translations?.hi?.explanation || '',
+      question_image: q.translations?.hi?.question_image || '', option_a_image: q.translations?.hi?.option_a_image || '', option_b_image: q.translations?.hi?.option_b_image || '', option_c_image: q.translations?.hi?.option_c_image || '', option_d_image: q.translations?.hi?.option_d_image || '', explanation_image: q.translations?.hi?.explanation_image || '',
+    } })
     setShowQForm(true)
   }
 
   async function removeImage(field) {
-    const previous = qForm[field]
+    const [language, imageField] = field.includes('.') ? field.split('.') : [null, field]
+    const previous = language ? qForm[language]?.[imageField] : qForm[imageField]
     if (!previous) return
     if (!editingQuestionId) {
       const response = await fetch('/api/admin/question-images', { method: 'DELETE', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url: previous }) })
       const result = await response.json().catch(() => ({}))
       if (!response.ok || !result.ok) { alert(result.error || 'Image could not be deleted.'); return }
     }
-    setQForm(p => ({ ...p, [field]: '' }))
+    setQForm(p => language ? ({ ...p, [language]: { ...p[language], [imageField]: '' } }) : ({ ...p, [imageField]: '' }))
   }
 
   async function cancelQForm() {
     const original = editingQuestionId ? questions.find(item => item.id === editingQuestionId) : null
-    const urls = ['question_image','option_a_image','option_b_image','option_c_image','option_d_image','explanation_image']
-      .map(field => qForm[field] && qForm[field] !== original?.[field] ? qForm[field] : null).filter(Boolean)
+    const imageFields = ['question_image','option_a_image','option_b_image','option_c_image','option_d_image','explanation_image']
+    const urls = [
+      ...imageFields.map(field => qForm[field] && qForm[field] !== original?.[field] ? qForm[field] : null),
+      ...imageFields.map(field => qForm.hi?.[field] && qForm.hi[field] !== original?.translations?.hi?.[field] ? qForm.hi[field] : null),
+    ].filter(Boolean)
     await Promise.all(urls.map(url => fetch('/api/admin/question-images', { method: 'DELETE', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url }) })))
     resetQForm()
   }
@@ -160,11 +170,19 @@ export default function AdminPYPPage() {
     if (!qForm.question && !qForm.question_image) return alert('Question ya image zaroori hai!')
     setSaving(true)
     try {
-      await questionBank({ kind: 'pyp', action: editingQuestionId ? 'update' : 'create', ...(editingQuestionId ? { id: editingQuestionId } : {}), parentId: selectedPYP.id, question: qForm })
+      await questionBank({ kind: 'pyp', action: editingQuestionId ? 'update' : 'create', ...(editingQuestionId ? { id: editingQuestionId } : {}), parentId: selectedPYP.id, question: { ...qForm, translations: { hi: qForm.hi } } })
     } catch (error) { alert(error.message); setSaving(false); return }
     await fetchQuestions(selectedPYP.id)
     resetQForm()
     setSaving(false)
+  }
+
+  function renderImageControl(field, value, labelText) {
+    return <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', margin: '6px 0 10px' }}>
+      <label style={{ ...labelStyle, margin: 0 }}>{labelText} (Optional)</label>
+      <input type="file" accept={PUBLIC_IMAGE_ACCEPT} onChange={e => { uploadImage(e.target.files?.[0], field); e.target.value = '' }} style={{ fontSize: '0.72rem' }} />
+      {value && <><img src={value} alt={labelText + ' preview'} style={{ maxWidth: 220, maxHeight: 130, width: 'auto', height: 'auto', objectFit: 'contain', borderRadius: 6 }} /><button type="button" onClick={() => removeImage(field)} style={btnDelete}>Remove</button></>}
+    </div>
   }
 
   function parseCSVLine(line) {
@@ -262,21 +280,13 @@ export default function AdminPYPPage() {
               <label style={labelStyle}>Question</label>
               <textarea style={{ ...inputStyle, height: '70px', resize: 'vertical' }} value={qForm.question} onChange={e => setQForm(p => ({ ...p, question: e.target.value }))} placeholder="Question text (ya sirf image upload karo)" />
 
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '0.6rem' }}>
-                <label style={{ fontSize: '0.7rem', color: '#64748b', fontWeight: 600 }}> Question Image:</label>
-                <input type="file" accept={PUBLIC_IMAGE_ACCEPT} onChange={e => uploadImage(e.target.files[0], 'question_image')} style={{ fontSize: '0.7rem' }} />
-                {qForm.question_image && <><img src={qForm.question_image} alt="Q preview" style={{ maxWidth: 220, maxHeight: 130, width: 'auto', height: 'auto', objectFit: 'contain', borderRadius: 6 }} /><button type="button" onClick={() => removeImage('question_image')} style={btnDelete}>Remove</button></>}
-              </div>
+              {renderImageControl('question_image', qForm.question_image, 'Question Image')}
 
               {['a','b','c','d'].map(opt => (
                 <div key={opt}>
                   <label style={labelStyle}>Option {opt.toUpperCase()}</label>
                   <input style={inputStyle} value={qForm[`option_${opt}`]} onChange={e => setQForm(p => ({ ...p, [`option_${opt}`]: e.target.value }))} placeholder={`Option ${opt.toUpperCase()} text`} />
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '0.6rem' }}>
-                    <label style={{ fontSize: '0.7rem', color: '#64748b', fontWeight: 600 }}> Option {opt.toUpperCase()} Image:</label>
-                    <input type="file" accept={PUBLIC_IMAGE_ACCEPT} onChange={e => uploadImage(e.target.files[0], `option_${opt}_image`)} style={{ fontSize: '0.7rem' }} />
-                    {qForm[`option_${opt}_image`] && <><img src={qForm[`option_${opt}_image`]} alt={opt+' preview'} style={{ maxWidth: 220, maxHeight: 130, width: 'auto', height: 'auto', objectFit: 'contain', borderRadius: 6 }} /><button type="button" onClick={() => removeImage(`option_${opt}_image`)} style={btnDelete}>Remove</button></>}
-                  </div>
+                  {renderImageControl(`option_${opt}_image`, qForm[`option_${opt}_image`], 'Option '+opt.toUpperCase()+' Image')}
                 </div>
               ))}
 
@@ -290,7 +300,14 @@ export default function AdminPYPPage() {
 
               <label style={labelStyle}>Explanation</label>
               <textarea style={{ ...inputStyle, height: '60px', resize: 'vertical' }} value={qForm.explanation} onChange={e => setQForm(p => ({ ...p, explanation: e.target.value }))} />
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', margin: '8px 0 14px' }}><label style={{ ...labelStyle, margin: 0 }}>Explanation Image (Optional)</label><input type="file" accept={PUBLIC_IMAGE_ACCEPT} onChange={e => uploadImage(e.target.files[0], 'explanation_image')} />{qForm.explanation_image && <><img src={qForm.explanation_image} alt="Explanation preview" style={{ maxWidth: 180, maxHeight: 110, width: 'auto', height: 'auto', objectFit: 'contain' }} /><button type="button" onClick={() => removeImage('explanation_image')} style={btnDelete}>Remove</button></>}</div>
+              {renderImageControl('explanation_image', qForm.explanation_image, 'Explanation Image')}
+
+              <h3 style={{ fontWeight: 800, color: '#1a3c8f', margin: '16px 0 8px' }}>Hindi Translation · Optional</h3>
+              {['question','option_a','option_b','option_c','option_d','explanation'].map(field => <div key={field}>
+                <label style={labelStyle}>{field === 'question' ? 'प्रश्न' : field === 'explanation' ? 'व्याख्या' : 'विकल्प '+field.slice(-1).toUpperCase()}</label>
+                <textarea style={{ ...inputStyle, minHeight: 60, resize: 'vertical' }} value={qForm.hi[field]} onChange={e => setQForm(p => ({ ...p, hi: { ...p.hi, [field]: e.target.value } }))} />
+                {renderImageControl('hi.'+field+'_image', qForm.hi[field+'_image'], field === 'question' ? 'प्रश्न की Image' : field === 'explanation' ? 'व्याख्या की Image' : 'विकल्प '+field.slice(-1).toUpperCase()+' की Image')}
+              </div>)}
 
               {uploading && <p style={{ fontSize: '0.72rem', color: '#1a3c8f', fontWeight: 600, marginBottom: '0.5rem' }}> Image upload ho rahi hai...</p>}
 
