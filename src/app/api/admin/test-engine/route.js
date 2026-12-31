@@ -22,31 +22,47 @@ async function clients() {
   return { admin: createAdminClient(url, key, { auth: { persistSession: false, autoRefreshToken: false }, global: { fetch: createBoundedFetch() } }) }
 }
 
-export async function GET() {
+export async function GET(request) {
   const { admin, error } = await clients()
   if (error) return error
-  const [mock, live, departments, subjects, topics, mockMaps, liveMaps, liveSubjectMaps, registrations] = await Promise.all([
-    admin.from('mock_tests').select('*').order('created_at', { ascending: false }),
-    admin.from('live_tests').select('*').order('created_at', { ascending: false }),
+  const kind = new URL(request.url).searchParams.get('kind')
+  if (!['mock', 'live'].includes(kind)) return fail('Invalid test type.', 400)
+
+  const isMock = kind === 'mock'
+  const [tests, departments, subjects, topics, departmentMaps, subjectMaps] = await Promise.all([
+    isMock
+      ? admin.from('mock_tests').select('*').order('created_at', { ascending: false })
+      : admin.from('live_tests').select('*').order('created_at', { ascending: false }),
     admin.from('job_categories').select('id,name,full_name,short_name').order('name'),
     admin.from('mock_subjects').select('id,name').order('name'),
     admin.from('mock_topics').select('id,subject_id,name').order('name'),
-    admin.from('mock_test_department_map').select('mock_test_id,job_category_id'),
-    admin.from('live_test_department_map').select('live_test_id,job_category_id'),
-    admin.from('live_test_subject_map').select('live_test_id,subject_id'),
-    admin.from('live_test_registrations').select('id,name,mobile,age,registered_at,test_start_at,is_blocked').order('registered_at', { ascending: false }).limit(1000),
+    isMock
+      ? admin.from('mock_test_department_map').select('mock_test_id,job_category_id')
+      : admin.from('live_test_department_map').select('live_test_id,job_category_id'),
+    isMock
+      ? Promise.resolve({ data: [], error: null })
+      : admin.from('live_test_subject_map').select('live_test_id,subject_id'),
   ])
-  const failed = [mock, live, departments, subjects, topics, mockMaps, liveMaps, liveSubjectMaps, registrations].find(x => x.error)
-  if (failed) return fail('Test configuration could not be loaded.', 500)
-  const attach = (rows, maps, field, idField) => (rows.data || []).map(row => ({ ...row, department_ids: (maps.data || []).filter(m => m[idField] === row.id).map(m => m.job_category_id), ...(field ? { subject_map_ids: (liveSubjectMaps.data || []).filter(m => m.live_test_id === row.id).map(m => m.subject_id) } : {}) }))
+
+  if (tests.error) return fail('Test list could not be loaded. Please retry.', 500)
+  const rows = tests.data || []
+  const mapRows = departmentMaps.error ? [] : (departmentMaps.data || [])
+  const subjectsMapRows = subjectMaps.error ? [] : (subjectMaps.data || [])
+  const attach = rows.map(row => ({
+    ...row,
+    department_ids: mapRows.filter(item => item[isMock ? 'mock_test_id' : 'live_test_id'] === row.id).map(item => item.job_category_id),
+    ...(isMock ? {} : { subject_map_ids: subjectsMapRows.filter(item => item.live_test_id === row.id).map(item => item.subject_id) }),
+  }))
+
   return NextResponse.json({
     ok: true,
-    mockTests: attach(mock.data, mockMaps, false, 'mock_test_id'),
-    liveTests: attach(live.data, liveMaps, true, 'live_test_id'),
-    departments: departments.data || [], subjects: subjects.data || [], topics: topics.data || [], registrations: registrations.data || [],
-  }, { headers: { 'Cache-Control': 'no-store' } })
+    mockTests: isMock ? attach : [],
+    liveTests: isMock ? [] : attach,
+    departments: departments.error ? [] : (departments.data || []),
+    subjects: subjects.error ? [] : (subjects.data || []),
+    topics: topics.error ? [] : (topics.data || []),
+  }, { headers: { 'Cache-Control': 'private, no-store' } })
 }
-
 export async function POST(request) {
   const origin = request.headers.get('origin')
   if (!origin || origin !== new URL(request.url).origin) return fail('Invalid request origin.', 403)
