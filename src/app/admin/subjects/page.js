@@ -10,6 +10,7 @@ export default function AdminSubjectsPage() {
   const [sections, setSections] = useState([])
   const [subsections, setSubsections] = useState([])
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState('')
   const [activeTab, setActiveTab] = useState('subjects')
   const [showForm, setShowForm] = useState(false)
   const [saving, setSaving] = useState(false)
@@ -17,18 +18,28 @@ export default function AdminSubjectsPage() {
   const [form, setForm] = useState({ name: '', icon: '', color: '#1a3c8f', subject_id: '', topic_id: '', section_id: '' })
 
   async function fetchAll() {
-    const supabase = createClient()
-    const [{ data: s }, { data: t }, { data: sec }, { data: sub }] = await Promise.all([
-      supabase.from('mock_subjects').select('*').order('name'),
-      supabase.from('mock_topics').select('*, mock_subjects(name)').order('name'),
-      supabase.from('mock_sections').select('*, mock_topics(name)').order('name'),
-      supabase.from('mock_subsections').select('*, mock_sections(name)').order('name'),
-    ])
-    setSubjects(s || [])
-    setTopics(t || [])
-    setSections(sec || [])
-    setSubsections(sub || [])
-    setLoading(false)
+    setLoading(true)
+    setLoadError('')
+    try {
+      const supabase = createClient()
+      const results = await Promise.all([
+        supabase.from('mock_subjects').select('*').order('name'),
+        supabase.from('mock_topics').select('*, mock_subjects(name)').order('name'),
+        supabase.from('mock_sections').select('*, mock_topics(name)').order('name'),
+        supabase.from('mock_subsections').select('*, mock_sections(name)').order('name'),
+      ])
+      const failed = results.find(result => result.error)
+      if (failed) throw failed.error
+      const [s, t, sec, sub] = results.map(result => result.data)
+      setSubjects(s || [])
+      setTopics(t || [])
+      setSections(sec || [])
+      setSubsections(sub || [])
+    } catch (error) {
+      setLoadError(error?.message || 'Subjects data load nahi ho paya.')
+    } finally {
+      setLoading(false)
+    }
   }
 
   useEffect(() => { fetchAll() }, [])
@@ -110,6 +121,7 @@ export default function AdminSubjectsPage() {
         </div>
       )}
 
+      {loadError && <p role="alert" style={{ color: '#991b1b', background: '#fee2e2', padding: 10, borderRadius: 8 }}>{loadError} <button type="button" onClick={fetchAll}>Retry</button></p>}
       {loading ? <div style={emptyState}>Loading...</div> : currentData.length > 0 ? (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
           {currentData.map(item => (
