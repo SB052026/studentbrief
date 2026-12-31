@@ -362,6 +362,7 @@ export default function PypPracticePage({ params, searchParams }) {
           <p style={{ color: 'rgba(191,219,254,0.8)', fontSize: '0.62rem' }}>PYQ Practice · Q {currentIndex + 1}/{questions.length}</p>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+          {questions.some(q => q.translations?.hi) && <select value={language} onChange={e => setLanguage(e.target.value)} aria-label="Question language" style={{ padding: '6px 8px', borderRadius: '7px', color: '#26075F', background: '#fff', maxWidth: 112 }}><option value="en">English</option><option value="hi">हिन्दी</option></select>}
           <div style={{ background: timeLeft < 300 ? '#ef4444' : timeLeft < 600 ? '#F4640B' : 'rgba(255,255,255,0.15)', color: 'white', padding: '5px 12px', borderRadius: '8px', fontWeight: 800, fontSize: '0.85rem', border: '1px solid rgba(255,255,255,0.2)', minWidth: '70px', textAlign: 'center' }}>
              {formatTime(timeLeft)}
           </div>
