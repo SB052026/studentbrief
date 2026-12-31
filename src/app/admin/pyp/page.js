@@ -24,6 +24,7 @@ export default function AdminPYPPage() {
   const [questions, setQuestions] = useState([])
   const [selectedPYP, setSelectedPYP] = useState(null)
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState('')
   const [showForm, setShowForm] = useState(false)
   const [showQForm, setShowQForm] = useState(false)
   const [saving, setSaving] = useState(false)
@@ -34,10 +35,18 @@ export default function AdminPYPPage() {
   const [qForm, setQForm] = useState({ question: '', option_a: '', option_b: '', option_c: '', option_d: '', category: '', exam: '', shift: '', date: '', year: '', correct_option: 'A', explanation: '', question_image: '', option_a_image: '', option_b_image: '', option_c_image: '', option_d_image: '' })
 
   async function fetchData() {
-    const supabase = createClient()
-    const { data } = await supabase.from('pyp').select('*').order('created_at', { ascending: false })
-    setItems(data || [])
-    setLoading(false)
+    setLoading(true)
+    setLoadError('')
+    try {
+      const supabase = createClient()
+      const { data, error } = await supabase.from('pyp').select('*').order('created_at', { ascending: false })
+      if (error) throw error
+      setItems(data || [])
+    } catch (error) {
+      setLoadError(error?.message || 'PYP data load nahi ho paya.')
+    } finally {
+      setLoading(false)
+    }
   }
 
   async function fetchQuestions(pypId) {
@@ -317,7 +326,8 @@ export default function AdminPYPPage() {
             </div>
           )}
 
-          {loading ? <div style={emptyState}>Loading...</div> : items.length > 0 ? (
+          {loadError && <p role="alert" style={{ color: '#991b1b', background: '#fee2e2', padding: 10, borderRadius: 8 }}>{loadError} <button type="button" onClick={fetchData}>Retry</button></p>}
+      {loading ? <div style={emptyState}>Loading...</div> : items.length > 0 ? (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
               {items.map(item => (
                 <div key={item.id} style={{ background: 'white', borderRadius: '12px', padding: '1rem', boxShadow: '0 2px 8px rgba(0,0,0,0.06)' }}>
