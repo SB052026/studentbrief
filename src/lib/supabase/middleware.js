@@ -67,8 +67,14 @@ function redirectWithCookies(destination, response) {
   return copyCookies(response, NextResponse.redirect(destination))
 }
 
-function rewriteWithCookies(destination, response) {
-  return copyCookies(response, NextResponse.rewrite(destination))
+function rewriteWithCookies(destination, response, request) {
+  // Preserve the nonce and route metadata headers for the rewritten page.
+  // Without these, the CSP nonce generated in src/proxy.js is lost during
+  // the internal rewrite and Next.js client scripts cannot hydrate.
+  return copyCookies(
+    response,
+    NextResponse.rewrite(destination, { request: { headers: request.headers } })
+  )
 }
 
 async function getStudentProfile(supabase, userId) {
@@ -166,7 +172,7 @@ export async function updateSession(request) {
       adminRelativePath ? `/admin${adminRelativePath}` : '/admin',
       request.nextUrl.search
     )
-    return rewriteWithCookies(destination, response)
+    return rewriteWithCookies(destination, response, request)
   }
 
   if (isStudentRoute) {
