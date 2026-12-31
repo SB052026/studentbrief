@@ -18,6 +18,7 @@ export default function LiveTestAttemptClient() {
   const [language, setLanguage] = useState(params.get('language') || 'en')
   const [remaining, setRemaining] = useState(0)
   const [result, setResult] = useState(null)
+  const [review, setReview] = useState([])
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(true)
   const [submitting, setSubmitting] = useState(false)
@@ -39,6 +40,7 @@ export default function LiveTestAttemptClient() {
         if (payload.submitted) {
           submittedRef.current = true
           setResult(payload.submitted)
+          setReview(payload.review || [])
         }
         const available = payload.test?.languages || ['en']
         if (!available.includes(language)) setLanguage(available[0])
@@ -61,6 +63,7 @@ export default function LiveTestAttemptClient() {
       const payload = await response.json().catch(() => ({}))
       if (!response.ok || !payload.ok) throw new Error(payload.error || 'Submission failed.')
       setResult(payload.result)
+      setReview(payload.review || [])
     } catch (e) {
       submittedRef.current = false
       setError(e.message || 'Submission failed. Retry immediately.')
@@ -107,6 +110,19 @@ export default function LiveTestAttemptClient() {
       </div>
       <p style={{ color: '#64748b', fontSize: 12, marginTop: 16 }}>Your answers were submitted and scored on the server.</p>
     </section>
+    <section style={{ marginTop: 16, display: 'grid', gap: 10 }}>
+      {questions.map((q, i) => {
+        const checked = review.find(item => item.id === q.id)
+        const answer = result.answers?.[q.id] || answers[q.id]
+        return <article key={q.id} style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 12, padding: 16 }}>
+          <strong>{i + 1}. {q.question}</strong>
+          {q.question_image && <img src={q.question_image} alt="Question" style={{ display: 'block', maxWidth: '100%', maxHeight: 220, width: 'auto', height: 'auto', objectFit: 'contain', marginTop: 8 }}/>}
+          {keys.map(key => { const field = 'option_' + key.toLowerCase(); return <div key={key} style={{ display: 'flex', gap: 8, alignItems: 'center', marginTop: 7, color: checked?.correct_option === key ? '#15803d' : '#475569' }}><b>{key}.</b><span>{q[field]}</span>{q[field + '_image'] && <img src={q[field + '_image']} alt={'Option '+key} style={{ maxWidth: 220, maxHeight: 120, width: 'auto', height: 'auto', objectFit: 'contain' }}/></div> })}
+          <p style={{ marginTop: 8, fontSize: 13 }}>Your answer: {answer || 'Not answered'} · Correct: {checked?.correct_option || 'Unavailable'}</p>
+          {(checked?.explanation || checked?.explanation_image) && <div style={{ marginTop: 8, paddingTop: 8, borderTop: '1px solid #e2e8f0' }}>{checked.explanation && <p style={{ fontSize: 13, lineHeight: 1.6 }}>{checked.explanation}</p>}{checked.explanation_image && <img src={checked.explanation_image} alt="Explanation" style={{ display: 'block', maxWidth: '100%', maxHeight: 260, width: 'auto', height: 'auto', objectFit: 'contain', marginTop: 8 }}/>}</div>}
+        </article>
+      })}
+    </section>
   </main>
 
   const question = questions[index]
@@ -125,13 +141,13 @@ export default function LiveTestAttemptClient() {
     <section style={{ maxWidth: 900, margin: '14px auto', background: '#fff', border: '1px solid #e2e8f0', borderRadius: 12, padding: 18 }}>
       <div style={{ color: '#64748b', fontSize: 12, fontWeight: 800 }}>QUESTION {index + 1}</div>
       <h2 style={{ fontSize: 18, fontWeight: 800, lineHeight: 1.6, margin: '12px 0' }}>{translated.question || question?.question}</h2>
-      {question?.question_image && <img src={question.question_image} alt="" style={{ maxWidth: '100%', maxHeight: 220, objectFit: 'contain', marginBottom: 12 }}/>}
+      {question?.question_image && <img src={question.question_image} alt="" style={{ display: 'block', maxWidth: '100%', maxHeight: 220, width: 'auto', height: 'auto', objectFit: 'contain', marginBottom: 12 }}/>}
       <div style={{ display: 'grid', gap: 9 }}>{keys.map(key => {
         const field = 'option_' + key.toLowerCase()
         const value = translated[field] || question?.[field]
         const image = question?.[field + '_image']
         return <button key={key} type="button" onClick={() => setAnswers(prev => ({ ...prev, [question.id]: key }))} style={{ display: 'flex', gap: 10, alignItems: 'center', textAlign: 'left', border: selected === key ? '2px solid #172f68' : '1px solid #cbd5e1', background: selected === key ? '#eff6ff' : '#fff', color: '#172f68', borderRadius: 9, padding: 12, fontWeight: 650 }}>
-          <span style={{ width: 28, height: 28, borderRadius: 99, display: 'grid', placeItems: 'center', background: selected === key ? '#172f68' : '#e2e8f0', color: selected === key ? '#fff' : '#334155', flexShrink: 0 }}>{key}</span>{image ? <img src={image} alt={key} style={{ maxHeight: 100, maxWidth: '80%' }}/> : <span>{value}</span>}
+          <span style={{ width: 28, height: 28, borderRadius: 99, display: 'grid', placeItems: 'center', background: selected === key ? '#172f68' : '#e2e8f0', color: selected === key ? '#fff' : '#334155', flexShrink: 0 }}>{key}</span><span style={{ flex: 1 }}>{value}</span>{image && <img src={image} alt={key} style={{ maxWidth: '100%', maxHeight: 120, width: 'auto', height: 'auto', objectFit: 'contain' }}/>
         </button>
       })}</div>
     </section>
