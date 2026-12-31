@@ -37,6 +37,12 @@ async function getAdminClient() {
 }
 
 export async function GET(request) {
+  const origin = request.headers.get('origin')
+  const fetchSite = request.headers.get('sec-fetch-site')
+  if ((origin && origin !== new URL(request.url).origin) || fetchSite === 'cross-site') {
+    return NextResponse.json({ ok: false, error: 'Invalid request origin.' }, { status: 403, headers })
+  }
+
   const { admin, error } = await getAdminClient()
   if (error) return error
 
