@@ -10,13 +10,6 @@ function notifySupabaseError(message) {
   }))
 }
 
-function unavailableResponse(status, message) {
-  return new Response(JSON.stringify({ message }), {
-    status,
-    headers: { 'Content-Type': 'application/json; charset=utf-8' },
-  })
-}
-
 const boundedFetch = createBoundedFetch(REQUEST_TIMEOUT_MS, notifySupabaseError)
 
 async function fetchWithTimeout(input, init = {}) {
