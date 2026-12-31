@@ -155,7 +155,7 @@ export default function LiveTestAttemptClient() {
         const value = translated[field] || question?.[field]
         const image = question?.[field + '_image']
         return <button key={key} type="button" onClick={() => setAnswers(prev => ({ ...prev, [question.id]: key }))} style={{ display: 'flex', gap: 10, alignItems: 'center', textAlign: 'left', border: selected === key ? '2px solid #172f68' : '1px solid #cbd5e1', background: selected === key ? '#eff6ff' : '#fff', color: '#172f68', borderRadius: 9, padding: 12, fontWeight: 650 }}>
-          <span style={{ width: 28, height: 28, borderRadius: 99, display: 'grid', placeItems: 'center', background: selected === key ? '#172f68' : '#e2e8f0', color: selected === key ? '#fff' : '#334155', flexShrink: 0 }}>{key}</span><span style={{ flex: 1 }}>{value}</span>{image && <img src={image} alt={key} style={{ maxWidth: '100%', maxHeight: 120, width: 'auto', height: 'auto', objectFit: 'contain' }}/>
+          <span style={{ width: 28, height: 28, borderRadius: 99, display: 'grid', placeItems: 'center', background: selected === key ? '#172f68' : '#e2e8f0', color: selected === key ? '#fff' : '#334155', flexShrink: 0 }}>{key}</span><span style={{ flex: 1 }}>{value}</span>{image && <img src={image} alt={key} style={{ maxWidth: '100%', maxHeight: 120, width: 'auto', height: 'auto', objectFit: 'contain' }} />}
         </button>
       })}</div>
     </section>
