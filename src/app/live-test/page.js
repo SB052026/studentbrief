@@ -42,7 +42,7 @@ export default function LiveTestPage() {
       const supabase = createClient()
       const { error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
-        options: { redirectTo: 'https://www.studentbrief.in/auth/student/callback?next=%2Flive-test', queryParams: { prompt: 'select_account' } },
+        options: { redirectTo: (process.env.NODE_ENV === 'production' ? 'https://www.studentbrief.in' : window.location.origin) + '/auth/student/callback?next=%2Flive-test', queryParams: { prompt: 'select_account' } },
       })
       if (error) throw error
     } catch {
