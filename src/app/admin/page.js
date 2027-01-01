@@ -31,6 +31,12 @@ export default function AdminDashboard() {
           supabase.from('guest_mock_questions').select('*', { count: 'exact', head: true }).abortSignal(controller.signal),
           supabase.from('admin_student_counter').select('student_count').single().abortSignal(controller.signal),
         ])
+        const [registeredCountResponse, liveCountResponse] = await Promise.all([
+          fetch('/api/admin/contact-export?source=student&format=count', { credentials: 'same-origin', cache: 'no-store', signal: controller.signal }),
+          fetch('/api/admin/contact-export?source=live&format=count', { credentials: 'same-origin', cache: 'no-store', signal: controller.signal }),
+        ])
+        const registeredCountData = registeredCountResponse.ok ? await registeredCountResponse.json() : null
+        const liveCountData = liveCountResponse.ok ? await liveCountResponse.json() : null
         if (!active) return
 
         const labels = ['Jobs', 'Admit Cards', 'Results', 'Answer Keys', 'Mock Tests', 'PYP Papers', 'Questions', 'Students']
@@ -44,6 +50,8 @@ export default function AdminDashboard() {
           pyp: queries[5].count ?? 0,
           questions: queries[6].count ?? 0,
           students: queries[7].data?.student_count ?? 0,
+          registeredStudents: registeredCountData?.ok ? registeredCountData.count : null,
+          liveTestStudents: liveCountData?.ok ? liveCountData.count : null,
         })
         setLoadError(failures.length ? failures.join(' | ') : '')
       } catch (error) {
@@ -125,8 +133,8 @@ export default function AdminDashboard() {
     { label: 'Result', value: stats.results, color: '#dcfce7', text: '#166534', href: '/admin/jobs?type=result' },
     { label: 'Answer Key', value: stats.answerKeys, color: '#fce7f3', text: '#9d174d', href: '/admin/jobs?type=answer_key' },
     { label: 'Mock Tests', value: stats.mockTests, color: '#ede9fe', text: '#5b21b6', href: '/admin/mock-test' },
-    { label: 'Live Test Student List', color: '#dcfce7', text: '#166534', href: '/admin/live-test-students' },
-    { label: 'Login & Registered Student List', color: '#e0f2fe', text: '#075985', href: '/admin/login-registered-students' },
+    { label: 'Live Test Student List', value: stats.liveTestStudents, color: '#dcfce7', text: '#166534', href: '/admin/live-test-students' },
+    { label: 'Login & Registered Student List', value: stats.registeredStudents, color: '#e0f2fe', text: '#075985', href: '/admin/login-registered-students' },
     { label: 'PYP Papers', value: stats.pyp, color: '#cffafe', text: '#0e7490', href: '/admin/pyp' },
     { label: 'Questions', value: stats.questions, color: '#fce7f3', text: '#be185d', href: '/admin/mock-test' },
     { label: 'Student', value: stats.students, color: '#e0f2fe', text: '#075985' },
@@ -152,7 +160,7 @@ export default function AdminDashboard() {
             <div style={{ background: 'white', borderRadius: '12px', padding: '1rem', minHeight: 76, boxShadow: '0 2px 8px rgba(0,0,0,0.06)', display: 'flex', alignItems: 'center' }}>
               <div style={{ flex: 1, minWidth: 0 }}>
                 <p style={{ margin: 0, fontSize: '0.84rem', fontWeight: 800, color: '#334155', lineHeight: 1.35 }}>{card.label}</p>
-                {card.value !== undefined && <p style={{ margin: '7px 0 0', fontSize: '1.35rem', fontWeight: 900, color: card.text, lineHeight: 1 }}>{card.value ?? (loading ? '…' : 0)}</p>}
+                {card.value !== undefined && <p style={{ margin: '7px 0 0', fontSize: '1.35rem', fontWeight: 900, color: card.text, lineHeight: 1 }}>{card.value ?? (loading ? '…' : '—')}</p>}
               </div>
             </div>
           )
