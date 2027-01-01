@@ -73,7 +73,7 @@ export default function AdminPYPPage() {
   }
 
   function resetQForm() {
-    setQForm({ question: '', option_a: '', option_b: '', option_c: '', option_d: '', category: '', exam: '', shift: '', date: '', year: '', correct_option: 'A', explanation: '', question_image: '', option_a_image: '', option_b_image: '', option_c_image: '', option_d_image: '', explanation_image: '', hi: { question: '', option_a: '', option_b: '', option_c: '', option_d: '', explanation: '', question_image: '', option_a_image: '', option_b_image: '', option_c_image: '', option_d_image: '', explanation_image: '' } })
+    setQForm({ question: '', option_a: '', option_b: '', option_c: '', option_d: '', category: '', topic: '', exam: '', shift: '', date: '', year: '', correct_option: 'A', explanation: '', question_image: '', option_a_image: '', option_b_image: '', option_c_image: '', option_d_image: '', explanation_image: '', hi: { question: '', option_a: '', option_b: '', option_c: '', option_d: '', explanation: '', question_image: '', option_a_image: '', option_b_image: '', option_c_image: '', option_d_image: '', explanation_image: '' } })
     setEditingQuestionId(null)
     setShowQForm(false)
   }
@@ -241,7 +241,7 @@ export default function AdminPYPPage() {
           option_c_image: row.option_c_image || null,
           option_d_image: row.option_d_image || null,
           explanation_image: row.explanation_image || null,
-          category: row.category || '', exam: row.exam_name || row.exam || '', shift: row.shift || '', date: row.date || '', year: row.year || '',
+          category: row.category || '', topic: row.topic || '', exam: row.exam_name || row.exam || '', shift: row.shift || '', date: row.date || '', year: row.year || '',
         })
       }
       try {
@@ -300,7 +300,7 @@ export default function AdminPYPPage() {
               ))}
 
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(150px,1fr))', gap: '0.6rem', margin: '0.8rem 0' }}>
-                {['category','topic','exam','shift','date','year'].map(field => <div key={field}><label style={labelStyle}>{field === 'exam' ? 'Exam Name' : field[0].toUpperCase()+field.slice(1)} (Optional)</label><input style={inputStyle} value={qForm[field]} onChange={e => setQForm(p => ({ ...p, [field]: e.target.value }))} placeholder={field[0].toUpperCase()+field.slice(1)} /></div>)}
+                {['category','topic','exam','shift','date','year'].map(field => <div key={field}><label style={labelStyle}>{field === 'exam' ? 'Exam Name' : field[0].toUpperCase()+field.slice(1)} (Optional)</label>{field === 'category' && selectedPYP.subject_ids?.length ? <select style={inputStyle} value={qForm.category} onChange={e => setQForm(p => ({ ...p, category: e.target.value, topic: '' }))}><option value="">Select subject</option>{subjects.filter(subject => selectedPYP.subject_ids.includes(subject.id)).map(subject => <option key={subject.id} value={subject.name}>{subject.name}</option>)}</select> : field === 'topic' && selectedPYP.topic_ids?.length ? <select style={inputStyle} value={qForm.topic} onChange={e => setQForm(p => ({ ...p, topic: e.target.value }))}><option value="">Select topic</option>{topics.filter(topic => selectedPYP.topic_ids.includes(topic.id)).map(topic => <option key={topic.id} value={topic.name}>{topic.name}</option>)}</select> : <input style={inputStyle} value={qForm[field] || ''} onChange={e => setQForm(p => ({ ...p, [field]: e.target.value }))} placeholder={field[0].toUpperCase()+field.slice(1)} />}</div>)}
               </div>
               <label style={labelStyle}>Correct Option</label>
               <select value={qForm.correct_option} onChange={e => setQForm(p => ({ ...p, correct_option: e.target.value }))} style={inputStyle}>
