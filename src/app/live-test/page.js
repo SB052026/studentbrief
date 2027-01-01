@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation'
 import Navbar from '@/components/layout/Navbar'
 import Footer from '@/components/layout/Footer'
 import { LiveTestCountdown } from '@/components/LiveTestScheduleClient'
+import StateDistrictFields from '@/components/StateDistrictFields'
 
 export default function LiveTestPage() {
  const router=useRouter()
@@ -11,6 +12,9 @@ export default function LiveTestPage() {
  const [mobile,setMobile]=useState('')
  const [age,setAge]=useState('')
  const [city,setCity]=useState('')
+ const [state,setState]=useState('')
+ const [district,setDistrict]=useState('')
+ const [otherDistrict,setOtherDistrict]=useState('')
  const [status,setStatus]=useState({loading:true,isOpen:false,startAt:null,serverNow:null,isScheduled:false,blocked:false,adminBlocked:false,test:null})
  const [submitting,setSubmitting]=useState(false)
  const [error,setError]=useState('')
@@ -28,7 +32,8 @@ export default function LiveTestPage() {
   event.preventDefault();if(submitting)return
   setSubmitting(true);setError('')
   try{
-   const response=await fetch('/api/live-test/register',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,mobile,city,age:Number(age)})})
+   const districtValue=district==='Other'?otherDistrict.trim():district
+   const response=await fetch('/api/live-test/register',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,mobile,city,age:Number(age),state,district:districtValue})})
    const result=await response.json().catch(()=>({}))
    if(!response.ok||!result.ok)throw new Error(result.error||'Registration failed.')
    try{localStorage.setItem('sb_live_test_registered_'+result.startAt,'1')}catch{}
@@ -54,6 +59,7 @@ export default function LiveTestPage() {
      <label style={{display:'grid',gap:6,color:'#1e293b',fontSize:13,fontWeight:700}}>City
       <input required minLength={2} maxLength={100} autoComplete="address-level2" value={city} onChange={e=>setCity(e.target.value)} placeholder="Enter your city" style={{width:'100%',minHeight:46,padding:'10px 12px',border:'1px solid #cbd5e1',borderRadius:8,color:'#172f68'}}/>
      </label>
+     <StateDistrictFields state={state} district={district} otherDistrict={otherDistrict} onStateChange={value=>{setState(value);setDistrict('');setOtherDistrict('')}} onDistrictChange={setDistrict} onOtherDistrictChange={setOtherDistrict} />
      <label style={{display:'grid',gap:6,color:'#1e293b',fontSize:13,fontWeight:700}}>Age
       <select required value={age} onChange={e=>setAge(e.target.value)} style={{width:'100%',minHeight:46,padding:'10px 12px',border:'1px solid #cbd5e1',borderRadius:8,background:'#fff',color:'#172f68'}}>
        <option value="">Select age</option>
