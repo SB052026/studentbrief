@@ -2,11 +2,11 @@ import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { isAdminIdentity, isGoogleStudentIdentity } from '@/lib/auth/admin'
 
-const PROFILE_FIELDS = 'name,mobile,age,education,state,district,interested_jobs,role,is_blocked'
+const PROFILE_FIELDS = 'name,mobile,dob,age,education,state,district,interested_jobs,role,is_blocked'
 
 function hasCompleteProfile(profile) {
   if (!profile || profile.role !== 'student') return false
-  const required = ['name', 'mobile', 'education', 'state', 'district', 'interested_jobs']
+  const required = ['name', 'mobile', 'dob', 'education', 'state', 'district', 'interested_jobs']
   return required.every(field => typeof profile[field] === 'string' && profile[field].trim().length > 0)
     && Number.isInteger(Number(profile.age))
     && Number(profile.age) >= 13
@@ -66,5 +66,6 @@ export async function GET(request) {
     return redirectNoStore(new URL('/login?error=wrong-role', url.origin))
   }
 
-  return redirectNoStore(new URL(hasCompleteProfile(profile) ? '/dashboard' : '/complete-profile', url.origin))
+  const requestedNext = url.searchParams.get('next') === '/live-test' ? '/live-test' : '/dashboard'
+  return redirectNoStore(new URL(hasCompleteProfile(profile) ? requestedNext : `/complete-profile?next=${encodeURIComponent(requestedNext)}`, url.origin))
 }
