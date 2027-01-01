@@ -125,7 +125,8 @@ export default function AdminDashboard() {
     { label: 'Result', value: stats.results, color: '#dcfce7', text: '#166534', href: '/admin/jobs?type=result' },
     { label: 'Answer Key', value: stats.answerKeys, color: '#fce7f3', text: '#9d174d', href: '/admin/jobs?type=answer_key' },
     { label: 'Mock Tests', value: stats.mockTests, color: '#ede9fe', text: '#5b21b6', href: '/admin/mock-test' },
-    { label: 'Live Test Student List', value: 'Open', color: '#dcfce7', text: '#166534', href: '/admin/live-test-students' },
+    { label: 'Live Test Student List', color: '#dcfce7', text: '#166534', href: '/admin/live-test-students' },
+    { label: 'Login & Registered Student List', color: '#e0f2fe', text: '#075985', href: '/admin/login-registered-students' },
     { label: 'PYP Papers', value: stats.pyp, color: '#cffafe', text: '#0e7490', href: '/admin/pyp' },
     { label: 'Questions', value: stats.questions, color: '#fce7f3', text: '#be185d', href: '/admin/mock-test' },
     { label: 'Student', value: stats.students, color: '#e0f2fe', text: '#075985' },
@@ -148,11 +149,10 @@ export default function AdminDashboard() {
       <div className="dashboard-stat-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '0.75rem', marginBottom: '1.5rem' }}>
         {cards.map(card => {
           const content = (
-            <div style={{ background: 'white', borderRadius: '12px', padding: '1rem', boxShadow: '0 2px 8px rgba(0,0,0,0.06)', display: 'flex', alignItems: 'center', gap: '10px' }}>
-              <div style={{ width: '42px', height: '42px', borderRadius: '10px', background: card.color, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.2rem', flexShrink: 0 }}>{card.label?.trim()?.slice(0, 1)?.toUpperCase() || 'S'}</div>
-              <div style={{ flex: 1 }}>
-                <p style={{ fontSize: '0.7rem', color: '#94a3b8' }}>{card.label}</p>
-                <p style={{ fontSize: '1.4rem', fontWeight: 900, color: card.text, lineHeight: 1 }}>{card.value ?? (loading ? '…' : 0)}</p>
+            <div style={{ background: 'white', borderRadius: '12px', padding: '1rem', minHeight: 76, boxShadow: '0 2px 8px rgba(0,0,0,0.06)', display: 'flex', alignItems: 'center' }}>
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <p style={{ margin: 0, fontSize: '0.84rem', fontWeight: 800, color: '#334155', lineHeight: 1.35 }}>{card.label}</p>
+                {card.value !== undefined && <p style={{ margin: '7px 0 0', fontSize: '1.35rem', fontWeight: 900, color: card.text, lineHeight: 1 }}>{card.value ?? (loading ? '…' : 0)}</p>}
               </div>
             </div>
           )
