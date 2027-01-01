@@ -38,7 +38,7 @@ async function getPapersForCategory(supabase, categoryId, exams) {
 
   if (ids.length) {
     queries.push(supabase.from('pyp')
-      .select('id, exam_name, exam_slug, year, duration_minutes, file_url, created_at')
+      .select('id, exam_name, exam_slug, year, shift, mode, subject_ids, topic_ids, duration_minutes, file_url, created_at')
       .in('id', ids))
   }
   if (examSlugs.length) {
@@ -128,20 +128,29 @@ export async function getPyqSubjects(papers = []) {
   if (!ids.length) return []
 
   const supabase = await createServerClient()
-  const { data, error } = await supabase
-    .from('guest_pyp_questions')
-    .select('category')
-    .in('pyp_id', ids)
-    .not('category', 'is', null)
-    .limit(5000)
-
-  if (error) {
-    console.error('PYQ subject lookup failed:', error.message)
+  const selectedIds = [...new Set(papers.flatMap((paper) => Array.isArray(paper.subject_ids) ? paper.subject_ids : []))]
+  const [catalog, questionRows] = await Promise.all([
+    selectedIds.length ? supabase.from('mock_subjects').select('id,name').in('id', selectedIds) : Promise.resolve({ data: [], error: null }),
+    supabase.from('guest_pyp_questions').select('category').in('pyp_id', ids).not('category', 'is', null).limit(5000),
+  ])
+  if (catalog.error || questionRows.error) {
+    console.error('PYQ subject lookup failed:', catalog.error?.message || questionRows.error?.message)
     return []
   }
+  const names = [...(catalog.data || []).map((row) => row.name), ...(questionRows.data || []).map((row) => row.category)]
+  return [...new Set(names.map((value) => String(value || '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b))
+}
 
-  return [...new Set((data || []).map((row) => String(row.category || '').trim()).filter(Boolean))]
-    .sort((a, b) => a.localeCompare(b))
+export async function getPyqTopics(papers = [], subject) {
+  const ids = [...new Set(papers.map((paper) => paper.id).filter(Boolean))]
+  if (!ids.length || !subject) return []
+  const supabase = await createServerClient()
+  const { data, error } = await supabase.from('guest_pyp_questions').select('topic').in('pyp_id', ids).eq('category', subject).not('topic', 'is', null).limit(5000)
+  if (error) {
+    console.error('PYQ topic lookup failed:', error.message)
+    return []
+  }
+  return [...new Set((data || []).map((row) => String(row.topic || '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b))
 }
 
 export async function getPyqPapersForSubject(papers = [], subject) {
