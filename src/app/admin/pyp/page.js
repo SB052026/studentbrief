@@ -89,7 +89,7 @@ export default function AdminPYPPage() {
     if (!Number.isInteger(durationMinutes) || durationMinutes < 1 || durationMinutes > 600) { alert('Duration 1 se 600 minutes ke beech honi chahiye.'); setSaving(false); return }
     const selectedDepartments = [...new Set(departmentIds)]
     if (!selectedDepartments.length) { alert('Kam se kam ek department select karein.'); setSaving(false); return }
-    const data = { exam_name: form.exam_name.trim(), exam_slug: form.exam_slug.trim().toLowerCase().replace(/[\s-]+/g, '_') || null, year: form.year ? parseInt(form.year, 10) : null, file_url: form.pdf_url || null, duration_minutes: durationMinutes }
+    const data = { mode: form.mode, exam_name: form.exam_name.trim(), exam_slug: form.exam_slug.trim().toLowerCase().replace(/[\\s-]+/g, '_') || null, year: form.year ? parseInt(form.year, 10) : null, shift: form.shift.trim() || null, subject_ids: form.subject_ids, topic_ids: form.mode === 'topic-wise' ? form.topic_ids : form.mode === 'subject-wise' ? topics.filter(topic => topic.subject_id === form.subject_ids[0]).map(topic => topic.id) : [], file_url: form.pdf_url || null, duration_minutes: durationMinutes }
     const saveResult = editId
       ? await supabase.from('pyp').update(data).eq('id', editId).select('id').single()
       : await supabase.from('pyp').insert(data).select('id').single()
