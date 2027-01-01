@@ -95,8 +95,7 @@ export default function CompleteProfilePage() {
     const emailValid = email.length <= 254 && emailParts.length === 2
       && emailParts[0].length > 0 && emailParts[1].includes('.')
       && emailParts[1].split('.').at(-1).length >= 2
-      && !email.includes(' ') && !email.includes('\\t')
-      && !email.includes('\\n') && !email.includes('\\r')
+      && !email.split('').some((character) => character.charCodeAt(0) <= 32)
 
     if (!/^[6-9][0-9]{9}$/.test(mobile)) {
       setError('सही 10 अंकों का भारतीय mobile number डालें।')
