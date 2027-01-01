@@ -10,6 +10,7 @@ export default function PYPInstructionsPage({ params, searchParams }) {
   const [pyp, setPyp] = useState(null)
   const [examSlug, setExamSlug] = useState(null)
   const [subject, setSubject] = useState(null)
+  const [topic, setTopic] = useState(null)
   const [backHref, setBackHref] = useState('/dashboard/pyp')
   const [instructions, setInstructions] = useState('')
   const [loading, setLoading] = useState(true)
@@ -26,12 +27,14 @@ export default function PYPInstructionsPage({ params, searchParams }) {
       const { id } = resolvedParams
       const selectedExamSlug = resolvedSearchParams.exam || null
       const selectedSubject = typeof resolvedSearchParams.subject === 'string' ? resolvedSearchParams.subject.trim() : null
+      const selectedTopic = typeof resolvedSearchParams.topic === 'string' ? resolvedSearchParams.topic.trim() : null
       const requestedBack = resolvedSearchParams.back
       const safeBack = typeof requestedBack === 'string' && requestedBack.startsWith('/pyqs/') && !requestedBack.startsWith('//') && !requestedBack.includes('\\')
         ? requestedBack
         : '/dashboard/pyp'
       setExamSlug(selectedExamSlug)
       setSubject(selectedSubject || null)
+      setTopic(selectedTopic || null)
       setBackHref(safeBack)
       const supabase = createClient()
       const [{ data: pypData }, { data: instrData }] = await Promise.all([
@@ -43,6 +46,7 @@ export default function PYPInstructionsPage({ params, searchParams }) {
         .select('id', { count: 'exact', head: true })
         .eq('pyp_id', id)
       if (selectedSubject) countQuery = countQuery.eq('category', selectedSubject)
+      if (selectedTopic) countQuery = countQuery.eq('topic', selectedTopic)
       const { count: questionCount } = await countQuery
       setPyp(pypData)
       let instr = instrData?.value || ''
@@ -100,6 +104,7 @@ export default function PYPInstructionsPage({ params, searchParams }) {
     const query = new URLSearchParams()
     if (examSlug) query.set('exam', examSlug)
     if (subject) query.set('subject', subject)
+    if (topic) query.set('topic', topic)
     if (backHref.startsWith('/pyqs/')) query.set('back', backHref)
     const suffix = query.toString()
     const practiceUrl = '/dashboard/pyp/' + encodeURIComponent(id) + '/practice' + (suffix ? '?' + suffix : '')
