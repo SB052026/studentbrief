@@ -62,7 +62,12 @@ async function getSchedule(admin) {
 
 export async function GET() {
   const { user, profile, admin, profileError } = await getAuthContext()
-  if (!admin && !profileError) return NextResponse.json({ ok: true, authenticated: false, needsLogin: true, registered: false, isOpen: false, serverNow: Date.now() }, { headers: { 'Cache-Control': 'private, no-store, max-age=0' } })
+  if (!admin && !profileError) {
+    const publicAdmin = service()
+    const timing = await getSchedule(publicAdmin)
+    if (timing.error) return fail('Live Test schedule load nahi hua.', 503)
+    return NextResponse.json({ ok: true, authenticated: false, needsLogin: true, registered: false, startAt: timing.startAt, durationMinutes: timing.duration, isOpen: timing.isOpen, isScheduled: timing.validSchedule, serverNow: Date.now(), test: timing.test }, { headers: { 'Cache-Control': 'private, no-store, max-age=0' } })
+  }
   if (profileError) return fail('Student profile could not be verified.', 503)
   if (isAdminIdentity(user)) return NextResponse.json({ ok: true, adminBlocked: true, registered: false, isOpen: false, serverNow: Date.now() }, { headers: { 'Cache-Control': 'private, no-store, max-age=0' } })
   if (!validProfile(profile)) return NextResponse.json({ ok: true, authenticated: true, profileComplete: false, registered: false, isOpen: false, serverNow: Date.now() }, { headers: { 'Cache-Control': 'private, no-store, max-age=0' } })
