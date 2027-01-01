@@ -126,7 +126,7 @@ export default function PYPInstructionsPage({ params, searchParams }) {
       <Navbar />
       <main className="sb-assessment-instructions" style={{ flex: 1, maxWidth: '700px', margin: '0 auto', width: '100%', padding: '1.5rem 1rem' }}>
         <div style={{ background: 'linear-gradient(135deg, #590981, #F4640B)', borderRadius: '16px', padding: '1.25rem', marginBottom: '1rem' }}>
-          <h1 style={{ fontSize: '1.2rem', fontWeight: 900, color: 'white', marginBottom: '4px' }}>{pyp?.exam_name}{pyp?.year ? ` · ${pyp.year}` : ''}</h1>
+          <h1 style={{ fontSize: '1.2rem', fontWeight: 900, color: 'white', marginBottom: '4px' }}>{[pyp?.exam_name, pyp?.year, pyp?.shift].filter(Boolean).join(' • ')}</h1>
           <span style={{ background: 'rgba(255,255,255,0.2)', color: 'white', padding: '3px 10px', borderRadius: '9999px', fontSize: '0.72rem', fontWeight: 700 }}> Previous Year Paper</span>
           {subject && <span style={{ display: 'inline-block', marginTop: '8px', background: 'rgba(255,255,255,0.16)', color: 'white', padding: '4px 10px', borderRadius: '9999px', fontSize: '0.72rem', fontWeight: 700 }}>{subject} · Subject-wise</span>}
         </div>
