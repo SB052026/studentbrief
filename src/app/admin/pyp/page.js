@@ -426,7 +426,7 @@ export default function AdminPYPPage() {
                     <div style={{ display: 'flex', flex: '0 0 auto', flexWrap: 'wrap', justifyContent: 'flex-end', gap: 6, marginLeft: 'auto', maxWidth: '100%' }}>
                       <button onClick={() => handleEdit(item)} style={{ ...btnEdit, padding: '7px 10px', whiteSpace: 'nowrap', flexShrink: 0 }}>Edit</button>
                       <button onClick={() => handleDelete(item.id)} style={{ ...btnDelete, padding: '7px 10px', whiteSpace: 'nowrap', flexShrink: 0 }}>Delete</button>
-                      <button onClick={() => { setSelectedPYP(item); fetchQuestions(item.id) }} style={{ background: '#172f68', color: '#fff', border: 'none', padding: '7px 10px', borderRadius: 8, cursor: 'pointer', fontSize: '0.72rem', fontWeight: 700, whiteSpace: 'nowrap', flexShrink: 0 }}>Add Question</button>
+                      <button onClick={() => { setSelectedPYP(item); resetQForm(); setShowQForm(true); fetchQuestions(item.id) }} style={{ background: '#172f68', color: '#fff', border: 'none', padding: '7px 10px', borderRadius: 8, cursor: 'pointer', fontSize: '0.72rem', fontWeight: 700, whiteSpace: 'nowrap', flexShrink: 0 }}>Add Question</button>
                     </div>
                   </div>
                 </div>
