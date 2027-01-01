@@ -16,6 +16,7 @@ export default function PypPracticePage({ params, searchParams }) {
   const [pypId, setPypId] = useState(null)
   const [examSlug, setExamSlug] = useState(null)
   const [subject, setSubject] = useState(null)
+  const [topic, setTopic] = useState(null)
   const [backHref, setBackHref] = useState('/dashboard/pyp')
   const [paper, setPaper] = useState(null)
   const [questions, setQuestions] = useState([])
@@ -75,9 +76,11 @@ export default function PypPracticePage({ params, searchParams }) {
         if (!active) return
         const selectedExamSlug = resolvedSearchParams.exam || null
         const selectedSubject = typeof resolvedSearchParams.subject === 'string' ? resolvedSearchParams.subject.trim() : null
+        const selectedTopic = typeof resolvedSearchParams.topic === 'string' ? resolvedSearchParams.topic.trim() : null
         const resolvedPypId = resolvedParams.id
         setExamSlug(selectedExamSlug)
         setSubject(selectedSubject || null)
+        setTopic(selectedTopic || null)
         setBackHref(safePyqBackHref(resolvedSearchParams.back))
         setPypId(resolvedPypId)
 
@@ -112,6 +115,7 @@ export default function PypPracticePage({ params, searchParams }) {
           .select('*')
           .eq('pyp_id', resolvedPypId)
         if (selectedSubject) questionQuery = questionQuery.eq('category', selectedSubject)
+        if (selectedTopic) questionQuery = questionQuery.eq('topic', selectedTopic)
         const { data: questionsData, error: questionsError } = await questionQuery
         if (!active) return
         if (questionsError) throw questionsError
