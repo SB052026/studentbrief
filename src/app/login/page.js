@@ -10,11 +10,14 @@ export default function LoginPage() {
 
   useEffect(() => {
     const reason = new URLSearchParams(window.location.search).get('error')
-    if (reason === 'oauth') setError('Google sign-in पूरा नहीं हुआ। दोबारा कोशिश करें।')
+    if (reason === 'session-expired') setError('Session expired, please try signing in again.')
+    else if (reason === 'email-link') setError('Email link expired or invalid. Please sign in again.')
+    else if (reason === 'oauth') setError('Google sign-in पूरा नहीं हुआ। दोबारा कोशिश करें।')
     else if (reason === 'account') setError('Google account की जानकारी verify नहीं हो सकी।')
     else if (reason === 'profile') setError('Student profile जाँची नहीं जा सकी।')
     else if (reason === 'wrong-role') setError('यह account student account नहीं है। Admin login अलग से करें।')
     else if (reason === 'invalid-id') setError('Invalid ID: यह Admin account है। Student login के लिए दूसरा Google account इस्तेमाल करें।')
+    if (reason) window.history.replaceState({}, document.title, window.location.pathname)
   }, [])
 
   async function continueWithGoogle() {
@@ -26,7 +29,7 @@ export default function LoginPage() {
       const { error: authError } = await supabase.auth.signInWithOAuth({
         provider: 'google',
         options: {
-          redirectTo: `${window.location.origin}/auth/student/callback`,
+          redirectTo: 'https://www.studentbrief.in/auth/student/callback',
           queryParams: { prompt: 'select_account' },
         },
       })
