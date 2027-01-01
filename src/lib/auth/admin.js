@@ -30,3 +30,13 @@ export function isGoogleStudentIdentity(user) {
     !isAdminIdentity(user)
   )
 }
+
+export function isVerifiedStudentIdentity(user) {
+  return Boolean(
+    user?.id &&
+    typeof user.email === 'string' &&
+    user.email.length > 0 &&
+    (user.email_confirmed_at || user.confirmed_at) &&
+    !isAdminIdentity(user)
+  )
+}
