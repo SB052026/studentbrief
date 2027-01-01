@@ -29,7 +29,7 @@ export default function LoginPage() {
       const { error: authError } = await supabase.auth.signInWithOAuth({
         provider: 'google',
         options: {
-          redirectTo: 'https://www.studentbrief.in/auth/student/callback',
+          redirectTo: (process.env.NODE_ENV === 'production' ? 'https://www.studentbrief.in' : window.location.origin) + '/auth/student/callback',
           queryParams: { prompt: 'select_account' },
         },
       })
