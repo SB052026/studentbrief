@@ -106,9 +106,11 @@ export default function AdminPYPPage() {
   }
 
   async function handleDelete(id) {
-    if (!confirm('Delete karna chahte hain?')) return
-    await createClient().from('pyp').delete().eq('id', id)
-    await fetchData()
+    if (!confirm('Delete this paper and all its questions and question images permanently?')) return
+    try {
+      await questionBank({ kind: 'pyp', action: 'delete_paper', parentId: id })
+      await fetchData()
+    } catch (error) { alert(error.message || 'Paper could not be deleted.') }
   }
 
   async function handleEdit(item) {
