@@ -1,7 +1,50 @@
 import { NextRequest } from 'next/server'
 import { updateSession } from '@/lib/supabase/middleware'
 
+const CANONICAL_ORIGIN = 'https://www.studentbrief.in'
+
+function noStoreRedirect(destination) {
+  const response = NextResponse.redirect(destination)
+  response.headers.set('Cache-Control', 'private, no-store, max-age=0')
+  response.headers.set('Referrer-Policy', 'no-referrer')
+  return response
+}
+
 export async function proxy(request) {
+  const incomingUrl = new URL(request.url)
+  if (process.env.NODE_ENV === 'production' && (incomingUrl.protocol !== 'https:' || incomingUrl.hostname !== 'www.studentbrief.in')) {
+    return noStoreRedirect(new URL(incomingUrl.pathname + incomingUrl.search, CANONICAL_ORIGIN))
+  }
+
+  const errorCode = incomingUrl.searchParams.get('error_code')
+  const errorDescription = incomingUrl.searchParams.get('error_description') || ''
+  if (errorCode === 'bad_oauth_state' || (incomingUrl.searchParams.get('error') === 'invalid_request' && /oauth state not found or expired/i.test(errorDescription))) {
+    const response = noStoreRedirect(new URL('/login?error=session-expired', CANONICAL_ORIGIN))
+    request.cookies.getAll().filter(cookie => /code-verifier/i.test(cookie.name)).forEach(cookie => {
+      response.cookies.set(cookie.name, '', {
+        path: '/',
+        maxAge: 0,
+        expires: new Date(0),
+        sameSite: 'lax',
+        secure: process.env.NODE_ENV === 'production',
+      })
+    })
+    return response
+  }
+
+  if (incomingUrl.pathname === '/complete-profile' && (incomingUrl.searchParams.has('code') || incomingUrl.searchParams.has('token_hash'))) {
+    const destination = new URL('/auth/confirm', CANONICAL_ORIGIN)
+    for (const key of ['code', 'token_hash', 'type', 'next']) {
+      const value = incomingUrl.searchParams.get(key)
+      if (value) destination.searchParams.set(key, value)
+    }
+    return noStoreRedirect(destination)
+  }
+
+  if (incomingUrl.pathname === '/complete-profile' && incomingUrl.searchParams.has('error')) {
+    return noStoreRedirect(new URL('/login?error=email-link', CANONICAL_ORIGIN))
+  }
+
   const nonce = Buffer.from(crypto.randomUUID()).toString('base64')
   const contentSecurityPolicy = [
     "default-src 'self'",
