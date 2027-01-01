@@ -67,11 +67,11 @@ export default function CompleteProfilePage() {
         return
       }
       const { data: existing, error: profileError } = await supabase.from('users')
-        .select('name,mobile,dob,age,education,state,district,interested_jobs')
+        .select('name,mobile,dob,age,education,state,district,interested_jobs,role')
         .eq('id', authUser.id).maybeSingle()
       if (profileError) {
         if (active) setError('Profile load नहीं हो पाई। दोबारा कोशिश करें।')
-      } else if (existing && ['name','mobile','dob','education','state','district'].every(k => String(existing[k] ?? '').trim())) {
+      } else if (existing?.role === 'student' && ['name','mobile','dob','education','state','district'].every(k => String(existing[k] ?? '').trim())) {
         router.replace(requestedNext)
         return
       } else if (active && existing) {
