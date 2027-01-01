@@ -10,6 +10,7 @@ export async function createClient() {
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
     {
       global: { fetch: createBoundedFetch() },
+      cookieOptions: { path: '/', sameSite: 'lax', secure: process.env.NODE_ENV === 'production' },
       cookies: {
         getAll() {
           return cookieStore.getAll()
