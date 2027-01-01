@@ -28,6 +28,7 @@ function localDateString(date = new Date()) {
 
 export default function CompleteProfilePage() {
   const router = useRouter()
+  const requestedNext = typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('next') === '/live-test' ? '/live-test' : '/dashboard'
   const [form, setForm] = useState(initialForm)
   const [user, setUser] = useState(null)
   const [loading, setLoading] = useState(true)
@@ -49,7 +50,7 @@ export default function CompleteProfilePage() {
       if (profileError) {
         if (active) setError('Profile load नहीं हो पाई। दोबारा कोशिश करें।')
       } else if (existing && ['name','mobile','dob','education','state','district','interested_jobs'].every(k => String(existing[k] ?? '').trim())) {
-        router.replace('/dashboard')
+        router.replace(requestedNext)
         return
       } else if (active && existing) {
         const stateEntry = indiaLocations.states.find((item) => item.name === existing.state)
@@ -139,7 +140,7 @@ export default function CompleteProfilePage() {
         : supabase.from('users').insert(payload)
       const { error: saveError } = await query
       if (saveError) throw saveError
-      window.location.replace('/dashboard')
+      window.location.replace(requestedNext)
     } catch {
       setError('Profile save नहीं हुई। कृपया फिर कोशिश करें।')
     } finally {
