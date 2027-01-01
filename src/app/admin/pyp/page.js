@@ -21,6 +21,8 @@ async function questionBank(payload) {
 
 export default function AdminPYPPage() {
   const [items, setItems] = useState([])
+  const [subjects, setSubjects] = useState([])
+  const [topics, setTopics] = useState([])
   const [questions, setQuestions] = useState([])
   const [selectedPYP, setSelectedPYP] = useState(null)
   const [loading, setLoading] = useState(true)
@@ -32,7 +34,7 @@ export default function AdminPYPPage() {
   const [editId, setEditId] = useState(null)
   const [editingQuestionId, setEditingQuestionId] = useState(null)
   const [departmentIds, setDepartmentIds] = useState([])
-  const [form, setForm] = useState({ exam_name: '', exam_slug: '', year: '', pdf_url: '', description: '', total_marks: '100', duration_minutes: '90', logo_url: '' })
+  const [form, setForm] = useState({ mode: 'year-wise', exam_name: '', exam_slug: '', year: '', shift: '', subject_ids: [], topic_ids: [], pdf_url: '', description: '', total_marks: '100', duration_minutes: '90', logo_url: '' })
   const [qForm, setQForm] = useState({ question: '', option_a: '', option_b: '', option_c: '', option_d: '', category: '', exam: '', shift: '', date: '', year: '', correct_option: 'A', explanation: '', question_image: '', option_a_image: '', option_b_image: '', option_c_image: '', option_d_image: '', explanation_image: '', hi: { question: '', option_a: '', option_b: '', option_c: '', option_d: '', explanation: '', question_image: '', option_a_image: '', option_b_image: '', option_c_image: '', option_d_image: '', explanation_image: '' } })
 
   async function fetchData() {
@@ -43,6 +45,10 @@ export default function AdminPYPPage() {
       const { data, error } = await supabase.from('pyp').select('*').order('created_at', { ascending: false })
       if (error) throw error
       setItems(data || [])
+      const [subjectResult, topicResult] = await Promise.all([supabase.from('mock_subjects').select('id,name').order('name'), supabase.from('mock_topics').select('id,subject_id,name').order('name')])
+      if (subjectResult.error || topicResult.error) throw subjectResult.error || topicResult.error
+      setSubjects(subjectResult.data || [])
+      setTopics(topicResult.data || [])
     } catch (error) {
       setLoadError(error?.message || 'PYP data load nahi ho paya.')
     } finally {
@@ -60,7 +66,7 @@ export default function AdminPYPPage() {
   useEffect(() => { fetchData() }, [])
 
   function resetForm() {
-    setForm({ exam_name: '', exam_slug: '', year: '', pdf_url: '', description: '', total_marks: '100', duration_minutes: '90', logo_url: '' })
+    setForm({ mode: 'year-wise', exam_name: '', exam_slug: '', year: '', shift: '', subject_ids: [], topic_ids: [], pdf_url: '', description: '', total_marks: '100', duration_minutes: '90', logo_url: '' })
     setDepartmentIds([])
     setEditId(null)
     setShowForm(false)
@@ -73,7 +79,10 @@ export default function AdminPYPPage() {
   }
 
   async function handleSave() {
-    if (!form.exam_name) return alert('Exam name zaroori hai!')
+    if (!form.exam_name.trim()) return alert('Exam name zaroori hai!')
+    if (form.mode === 'year-wise' && (!form.year || !form.subject_ids.length)) return alert('Year-wise paper ke liye year aur kam se kam ek subject select karein.')
+    if (form.mode === 'subject-wise' && form.subject_ids.length !== 1) return alert('Subject-wise mode mein exactly one subject select karein.')
+    if (form.mode === 'topic-wise' && (form.subject_ids.length !== 1 || !form.topic_ids.length)) return alert('Topic-wise mode mein one subject aur kam se kam one topic select karein.')
     setSaving(true)
     const supabase = createClient()
     const durationMinutes = Number.parseInt(form.duration_minutes, 10)
@@ -106,7 +115,7 @@ export default function AdminPYPPage() {
     const { data: mappings, error } = await createClient().from('pyp_department_map').select('job_category_id').eq('pyp_id', item.id)
     if (error) { alert('Department mapping load nahi hui: ' + error.message); return }
     setDepartmentIds((mappings || []).map((row) => row.job_category_id))
-    setForm({ exam_name: item.exam_name || '', exam_slug: item.exam_slug || '', year: item.year || '', pdf_url: item.file_url || '', description: item.description || '', total_marks: String(item.total_marks || 100), duration_minutes: String(item.duration_minutes || 90), logo_url: item.logo_url || '' })
+    setForm({ mode: item.mode || 'year-wise', exam_name: item.exam_name || '', exam_slug: item.exam_slug || '', year: item.year || '', shift: item.shift || '', subject_ids: item.subject_ids || [], topic_ids: item.topic_ids || [], pdf_url: item.file_url || '', description: item.description || '', total_marks: String(item.total_marks || 100), duration_minutes: String(item.duration_minutes || 90), logo_url: item.logo_url || '' })
     setEditId(item.id)
     setShowForm(true)
   }
@@ -345,13 +354,36 @@ export default function AdminPYPPage() {
           {showForm && (
             <div style={{ background: 'white', borderRadius: '12px', padding: '1.25rem', boxShadow: '0 2px 8px rgba(0,0,0,0.06)', marginBottom: '1.5rem' }}>
               <h2 style={{ fontWeight: 800, color: '#1a3c8f', marginBottom: '1rem', fontSize: '1rem' }}>{editId ? 'Edit' : 'Naya'} PYP</h2>
+              <label style={labelStyle}>PYQ Mode *</label>
+              <select style={inputStyle} value={form.mode} onChange={e => setForm(p => ({ ...p, mode: e.target.value, subject_ids: [], topic_ids: [] }))}>
+                <option value="year-wise">Year-Wise Paper (All Subjects)</option>
+                <option value="subject-wise">Subject-Wise PYQ</option>
+                <option value="topic-wise">Topic-Wise PYQ</option>
+              </select>
               <label style={labelStyle}>Exam Name *</label>
-              <input style={inputStyle} value={form.exam_name} onChange={e => setForm(p => ({ ...p, exam_name: e.target.value }))} placeholder="e.g. SSC GD 2023" />
+              <input style={inputStyle} value={form.exam_name} onChange={e => setForm(p => ({ ...p, exam_name: e.target.value }))} placeholder="e.g. SSC CGL" />
               <label style={labelStyle}>Exam Slug (e.g. ssc_cgl)</label>
               <input style={inputStyle} value={form.exam_slug} onChange={e => setForm(p => ({ ...p, exam_slug: e.target.value }))} placeholder="ssc_cgl" />
               <DepartmentMultiSelect value={departmentIds} onChange={setDepartmentIds} />
-              <label style={labelStyle}>Year</label>
-              <input style={inputStyle} value={form.year} onChange={e => setForm(p => ({ ...p, year: e.target.value }))} placeholder="e.g. 2023" />
+              <label style={labelStyle}>Subjects *</label>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(180px,1fr))', gap: 8, border: '1px solid #e2e8f0', borderRadius: 8, padding: 10 }}>
+                {subjects.map(subject => <label key={subject.id} style={{ display: 'flex', gap: 7, alignItems: 'center', fontSize: 13 }}>
+                  <input type="checkbox" checked={form.subject_ids.includes(subject.id)} disabled={form.mode !== 'year-wise' && form.subject_ids.length > 0 && !form.subject_ids.includes(subject.id)} onChange={() => setForm(p => ({ ...p, subject_ids: p.subject_ids.includes(subject.id) ? p.subject_ids.filter(id => id !== subject.id) : (p.mode === 'year-wise' ? [...p.subject_ids, subject.id] : [subject.id]), topic_ids: [] }))} />{subject.name}
+                </label>)}
+                {!subjects.length && <span>No subjects found. Add subjects first.</span>}
+              </div>
+              {form.mode === 'topic-wise' && <>
+                <label style={labelStyle}>Topics *</label>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(180px,1fr))', gap: 8, border: '1px solid #e2e8f0', borderRadius: 8, padding: 10 }}>
+                  {topics.filter(topic => topic.subject_id === form.subject_ids[0]).map(topic => <label key={topic.id} style={{ display: 'flex', gap: 7, alignItems: 'center', fontSize: 13 }}><input type="checkbox" checked={form.topic_ids.includes(topic.id)} onChange={() => setForm(p => ({ ...p, topic_ids: p.topic_ids.includes(topic.id) ? p.topic_ids.filter(id => id !== topic.id) : [...p.topic_ids, topic.id] }))}/>{topic.name}</label>)}
+                </div>
+              </>}
+              {form.mode === 'year-wise' && <>
+                <label style={labelStyle}>Year *</label>
+                <input style={inputStyle} type="number" min="1900" max="2100" value={form.year} onChange={e => setForm(p => ({ ...p, year: e.target.value }))} placeholder="e.g. 2024" />
+              </>}
+              <label style={labelStyle}>Shift (Optional)</label>
+              <input style={inputStyle} value={form.shift} onChange={e => setForm(p => ({ ...p, shift: e.target.value }))} placeholder="e.g. Shift 1" />
               <label style={labelStyle}> Test Duration (Minutes)</label>
               <input style={inputStyle} type="number" min="1" max="600" step="1" value={form.duration_minutes} onChange={e => setForm(p => ({ ...p, duration_minutes: e.target.value }))} placeholder="90" />
               <label style={labelStyle}> Exam Logo (Optional)</label>
