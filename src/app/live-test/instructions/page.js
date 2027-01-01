@@ -18,19 +18,18 @@ export default async function LiveTestInstructionsPage() {
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
   if (!serviceKey || !supabaseUrl) redirect('/live-test')
   const admin = createSupabaseClient(supabaseUrl, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } })
-  const [{ data: schedule }, { data: registration }] = await Promise.all([
-    admin.from('live_test_schedule').select('start_at,duration_minutes,is_enabled').eq('id', 1).maybeSingle(),
-    admin.from('live_test_registrations').select('id,is_blocked').eq('user_id', user.id).eq('is_blocked', false)
-      .order('registered_at', { ascending: false }).limit(1).maybeSingle(),
-  ])
-  if (!schedule?.start_at || !schedule.is_enabled || !registration) redirect('/live-test')
+  const { data: schedule } = await admin.from('live_test_schedule').select('start_at,duration_minutes,is_enabled').eq('id', 1).maybeSingle()
+  if (!schedule?.start_at || !schedule.is_enabled) redirect('/live-test')
+  const cookieStore = await cookies()
+  const registrationToken = cookieStore.get('sb_live_test_registration')?.value
+  if (!registrationToken) redirect('/live-test')
+  const registrationHash = createHash('sha256').update(registrationToken).digest('hex')
+  const { data: registration } = await admin.from('live_test_registrations').select('id,is_blocked')
+    .eq('device_token_hash', registrationHash).eq('user_id', user.id).eq('test_start_at', schedule.start_at).eq('is_blocked', false).maybeSingle()
+  if (!registration) redirect('/live-test')
   const startAt = new Date(schedule.start_at).getTime()
   const now = Date.now()
   if (!Number.isFinite(startAt)) redirect('/live-test')
-
-  const { data: currentRegistration } = await admin.from('live_test_registrations').select('id')
-    .eq('id', registration.id).eq('test_start_at', schedule.start_at).eq('user_id', user.id).maybeSingle()
-  if (!currentRegistration) redirect('/live-test')
 
   const { data: test } = await admin.from('live_tests').select('id,title,exam_name,total_questions,languages,instructions,instructions_locked')
     .eq('test_date', schedule.start_at).eq('status', 'upcoming').maybeSingle()
