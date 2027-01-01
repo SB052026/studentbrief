@@ -34,7 +34,7 @@ export async function GET(request) {
   const rows = []
   const PAGE = 1000
   for (let from = 0; ; from += PAGE) {
-    let query = admin.from(config.table).select(config.fields.join(',')).order(config.order, { ascending: false })
+    let query = admin.from(config.table).select([...config.fields, ...(source === 'student' ? ['id'] : [])].join(',')).order(config.order, { ascending: false })
     if (source === 'student') query = query.eq('role', 'student')
     const { data, error } = await query.range(from, from + PAGE - 1)
     if (error) return response('Export failed', 500)
