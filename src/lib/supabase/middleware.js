@@ -4,7 +4,7 @@ import { isAdminUser, isGoogleStudentIdentity } from '@/lib/auth/admin'
 
 const ADMIN_LOGIN_PATH = '/sb-control-7f3c9a2e'
 const ADMIN_PANEL_PATH = `${ADMIN_LOGIN_PATH}/panel`
-const STUDENT_PROFILE_FIELDS = 'name,mobile,age,education,state,district,role,is_blocked'
+const STUDENT_PROFILE_FIELDS = 'name,mobile,dob,age,education,state,district,role,is_blocked'
 const EDUCATION_OPTIONS = new Set(['8th Class', '9th Class', '10th Class', '11th Class', '12th Class', 'Diploma', 'Undergraduate', 'Graduation', 'Postgraduate', 'Masters'])
 const SUPABASE_REQUEST_TIMEOUT_MS = 10000
 
@@ -49,7 +49,7 @@ function createBoundedFetch(onUnavailable) {
 
 function isStudentProfileComplete(profile) {
   if (!profile || profile.role !== 'student') return false
-  const required = ['name', 'mobile', 'education', 'state', 'district']
+  const required = ['name', 'mobile', 'dob', 'education', 'state', 'district']
   return required.every(field => typeof profile[field] === 'string' && profile[field].trim().length > 0)
     && EDUCATION_OPTIONS.has(profile.education)
     && Number.isInteger(Number(profile.age))
@@ -110,6 +110,7 @@ export async function updateSession(request) {
       global: {
         fetch: createBoundedFetch(() => { authRequestUnavailable = true }),
       },
+      cookieOptions: { path: '/', sameSite: 'lax', secure: process.env.NODE_ENV === 'production' },
       cookies: {
         getAll() {
           return request.cookies.getAll()
