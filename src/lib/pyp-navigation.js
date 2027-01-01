@@ -174,10 +174,25 @@ export async function getPyqPapersForSubject(papers = [], subject) {
   return papers.filter((paper) => paperIds.has(paper.id))
 }
 
-export function getPyqInstructionHref(paper, { subject, backHref } = {}) {
+export async function getPyqPapersForTopic(papers = [], subject, topic) {
+  const subjectPapers = await getPyqPapersForSubject(papers, subject)
+  const ids = subjectPapers.map((paper) => paper.id)
+  if (!ids.length || !topic) return []
+  const supabase = await createServerClient()
+  const { data, error } = await supabase.from('guest_pyp_questions').select('pyp_id').in('pyp_id', ids).eq('category', subject).eq('topic', topic).limit(5000)
+  if (error) {
+    console.error('PYQ topic paper lookup failed:', error.message)
+    return []
+  }
+  const matches = new Set((data || []).map((row) => row.pyp_id))
+  return subjectPapers.filter((paper) => matches.has(paper.id))
+}
+
+export function getPyqInstructionHref(paper, { subject, topic, backHref } = {}) {
   const query = new URLSearchParams()
   if (paper.exam_slug) query.set('exam', paper.exam_slug)
   if (subject) query.set('subject', subject)
+  if (topic) query.set('topic', topic)
   if (backHref) query.set('back', backHref)
   const suffix = query.toString()
   return `/dashboard/pyp/${encodeURIComponent(paper.id)}/instructions${suffix ? `?${suffix}` : ''}`
