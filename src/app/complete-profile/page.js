@@ -62,8 +62,8 @@ export default function CompleteProfilePage() {
     async function load() {
       const supabase = createClient()
       const { data: { user: authUser }, error: authError } = await supabase.auth.getUser()
-      if (authError || !authUser) {
-        router.replace('/login')
+      if (authError || !authUser || !(authUser.email_confirmed_at || authUser.confirmed_at)) {
+        router.replace('/login?error=email-link')
         return
       }
       const { data: existing, error: profileError } = await supabase.from('users')
