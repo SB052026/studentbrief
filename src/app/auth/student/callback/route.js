@@ -3,6 +3,7 @@ import { createClient } from '@/lib/supabase/server'
 import { isAdminIdentity, isGoogleStudentIdentity } from '@/lib/auth/admin'
 
 const PROFILE_FIELDS = 'name,mobile,dob,age,education,state,district,role,is_blocked'
+const EDUCATION_OPTIONS = new Set(['8th Class', '9th Class', '10th Class', '11th Class', '12th Class', 'Diploma', 'Undergraduate', 'Graduation', 'Postgraduate', 'Masters'])
 
 function hasCompleteProfile(profile) {
   if (!profile || profile.role !== 'student') return false
