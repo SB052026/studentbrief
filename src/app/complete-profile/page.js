@@ -91,7 +91,12 @@ export default function CompleteProfilePage() {
     const email = String(user.email || '').trim().toLowerCase()
     const dob = form.dob
     const age = getAgeFromDob(dob)
-    const emailValid = /^[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}$/.test(email)
+    const emailParts = email.split('@')
+    const emailValid = email.length <= 254 && emailParts.length === 2
+      && emailParts[0].length > 0 && emailParts[1].includes('.')
+      && emailParts[1].split('.').at(-1).length >= 2
+      && !email.includes(' ') && !email.includes('\\t')
+      && !email.includes('\\n') && !email.includes('\\r')
 
     if (!/^[6-9][0-9]{9}$/.test(mobile)) {
       setError('सही 10 अंकों का भारतीय mobile number डालें।')
