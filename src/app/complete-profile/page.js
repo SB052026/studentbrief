@@ -9,7 +9,7 @@ import indiaLocations from '@/data/india-states-districts.json'
 const initialForm = { name: '', mobile: '', dob: '', age: '', education: '', state: '', district: '', district_other: '', interested_jobs: '' }
 
 function getAgeFromDob(value) {
-  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(value || '')) return ''
+  if (!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(value || '')) return ''
   const [year, month, day] = value.split('-').map(Number)
   const birth = new Date(year, month - 1, day)
   if (birth.getFullYear() !== year || birth.getMonth() !== month - 1 || birth.getDate() !== day) return ''
@@ -86,9 +86,14 @@ export default function CompleteProfilePage() {
   async function submit(event) {
     event.preventDefault()
     if (saving || !user) return
-    const mobile = form.mobile.replace(/[\s-]/g, '')
-    const age = Number(form.age)
-    if (!/^(?:\+91)?[6-9]\d{9}$/.test(mobile)) {
+
+    const mobile = form.mobile.trim()
+    const email = String(user.email || '').trim().toLowerCase()
+    const dob = form.dob
+    const age = getAgeFromDob(dob)
+    const emailValid = /^[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}$/.test(email)
+
+    if (!/^[6-9][0-9]{9}$/.test(mobile)) {
       setError('सही 10 अंकों का भारतीय mobile number डालें।')
       return
     }
@@ -100,6 +105,7 @@ export default function CompleteProfilePage() {
       setError('सही Date of Birth चुनें। उम्र 13 से 100 वर्ष के बीच होनी चाहिए।')
       return
     }
+
     const payload = {
       id: user.id,
       name: form.name.trim().slice(0, 100),
@@ -117,6 +123,7 @@ export default function CompleteProfilePage() {
       setError('सभी जरूरी fields भरें।')
       return
     }
+
     setSaving(true)
     setError('')
     try {
@@ -124,12 +131,12 @@ export default function CompleteProfilePage() {
       const { data: existing, error: lookupError } = await supabase.from('users').select('id').eq('id', user.id).maybeSingle()
       if (lookupError) throw lookupError
       const query = existing
-        ? supabase.from('users').update({ name: payload.name, email: payload.email, mobile: payload.mobile, age: payload.age, education: payload.education, state: payload.state, district: payload.district, interested_jobs: payload.interested_jobs, role: 'student' }).eq('id', user.id)
+        ? supabase.from('users').update({ name: payload.name, email: payload.email, mobile: payload.mobile, dob: payload.dob, age: payload.age, education: payload.education, state: payload.state, district: payload.district, interested_jobs: payload.interested_jobs, role: 'student' }).eq('id', user.id)
         : supabase.from('users').insert(payload)
       const { error: saveError } = await query
       if (saveError) throw saveError
       window.location.replace('/dashboard')
-    } catch (err) {
+    } catch {
       setError('Profile save नहीं हुई। कृपया फिर कोशिश करें।')
     } finally {
       setSaving(false)
