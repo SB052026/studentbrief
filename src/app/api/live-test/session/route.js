@@ -2,6 +2,8 @@ import { createHash } from 'node:crypto'
 import { cookies } from 'next/headers'
 import { NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
+import { createClient as createSessionClient } from '@/lib/supabase/server'
+import { isGoogleStudentIdentity, isAdminIdentity } from '@/lib/auth/admin'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -11,6 +13,9 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-
 const fail = (error, status = 400) => NextResponse.json({ ok: false, error }, { status, headers: { 'Cache-Control': 'no-store' } })
 
 async function getContext(allowSubmitGrace = false, allowResultReadAfterEnd = false) {
+  const sessionClient = await createSessionClient()
+  const { data: { user }, error: authError } = await sessionClient.auth.getUser()
+  if (authError || !isGoogleStudentIdentity(user) || !user.email_confirmed_at || isAdminIdentity(user)) return { error: fail('Google student sign-in required.', 401) }
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY
   if (!url || !key) return { error: fail('Live Test service unavailable.', 503) }
@@ -36,7 +41,7 @@ async function getContext(allowSubmitGrace = false, allowResultReadAfterEnd = fa
   if (!Number.isFinite(startMs) || !Number.isInteger(duration) || duration < 1 || now < startMs) return { error: fail('The Live Test has not started yet.', 409) }
   if (now >= endMs + (allowSubmitGrace ? 15000 : 0) && !allowResultReadAfterEnd) return { error: fail('The Live Test time window has ended.', 410) }
   const { data: registration, error: registrationError } = await admin.from('live_test_registrations')
-    .select('id,name,is_blocked').eq('device_token_hash', registrationHash).eq('test_start_at', schedule.start_at).maybeSingle()
+    .select('id,name,is_blocked,user_id').eq('device_token_hash', registrationHash).eq('test_start_at', schedule.start_at).eq('user_id', user.id).maybeSingle()
   if (registrationError || !registration || registration.is_blocked) return { error: fail('Your Live Test registration is invalid or blocked.', 403) }
   const { data: test, error: testError } = await admin.from('live_tests').select('id,title,exam_name,test_date,duration_minutes,total_questions,languages,instructions,instructions_locked,subject_ids')
     .eq('test_date', schedule.start_at).eq('status', 'upcoming').maybeSingle()
