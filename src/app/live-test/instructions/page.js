@@ -9,10 +9,13 @@ import { createClient } from '@/lib/supabase/server'
 import { isGoogleStudentIdentity, isAdminIdentity } from '@/lib/auth/admin'
 
 export const dynamic = 'force-dynamic'
+function getSessionId(accessToken) { try { return JSON.parse(Buffer.from(accessToken.split('.')[1], 'base64url').toString('utf8')).session_id || null } catch { return null } }
 export default async function LiveTestInstructionsPage() {
   const supabase = await createClient()
   const { data: { user }, error: authError } = await supabase.auth.getUser()
-  if (authError || !isGoogleStudentIdentity(user) || !user.email_confirmed_at || isAdminIdentity(user)) redirect('/live-test')
+  const { data: { session } } = await supabase.auth.getSession()
+  const authSessionId = session?.access_token ? getSessionId(session.access_token) : null
+  if (authError || !authSessionId || !isGoogleStudentIdentity(user) || !user.email_confirmed_at || isAdminIdentity(user)) redirect('/live-test')
 
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
@@ -27,6 +30,12 @@ export default async function LiveTestInstructionsPage() {
   const { data: registration } = await admin.from('live_test_registrations').select('id,is_blocked')
     .eq('device_token_hash', registrationHash).eq('user_id', user.id).eq('test_start_at', schedule.start_at).eq('is_blocked', false).maybeSingle()
   if (!registration) redirect('/live-test')
+  const admissionToken = cookieStore.get('sb_live_test_admission')?.value
+  if (!admissionToken) redirect('/live-test')
+  const admissionHash = createHash('sha256').update(admissionToken).digest('hex')
+  const { data: admission } = await admin.from('live_test_admissions').select('token_hash').eq('token_hash', admissionHash)
+    .eq('user_id', user.id).eq('auth_session_id', authSessionId).gt('expires_at', new Date().toISOString()).maybeSingle()
+  if (!admission) redirect('/live-test')
   const startAt = new Date(schedule.start_at).getTime()
   const now = Date.now()
   if (!Number.isFinite(startAt)) redirect('/live-test')
