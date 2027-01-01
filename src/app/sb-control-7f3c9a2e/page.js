@@ -34,7 +34,7 @@ export default function AdminAccessPage() {
       const { error: authError } = await supabase.auth.signInWithOAuth({
         provider: 'google',
         options: {
-          redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(ADMIN_PANEL_PATH)}`,
+          redirectTo: `https://www.studentbrief.in/auth/callback?next=${encodeURIComponent(ADMIN_PANEL_PATH)}`,
           queryParams: { prompt: 'select_account' },
         },
       })
