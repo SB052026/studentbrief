@@ -213,6 +213,31 @@ export default function TestEngineManager({ kind }) {
     } catch (error) { setMessage(error.message) }
   }
 
+  async function openQuestionBuilder(test) {
+    await loadQuestions(test)
+    setShowQuestionForm(true)
+  }
+
+  async function deleteTest(test) {
+    if (!window.confirm('Permanently delete this test, its questions and all question images? Tests with existing attempts, payments or result records are protected and cannot be deleted.')) return
+    setSaving(true)
+    setMessage('')
+    try {
+      await postQuestion({ kind, action: 'delete_parent', parentId: test.id })
+      if (selectedTest?.id === test.id) {
+        setSelectedTest(null)
+        setQuestions([])
+        setShowQuestionForm(false)
+      }
+      const refreshed = await load()
+      if (refreshed && (refreshed[isMock ? 'mockTests' : 'liveTests'] || []).some(item => item.id === test.id)) {
+        throw new Error('Delete response returned, but the test is still in the refreshed list.')
+      }
+      setMessage('Test and associated question files permanently deleted.')
+    } catch (error) { setMessage(error.message || 'Test could not be deleted.') }
+    finally { setSaving(false) }
+  }
+
   function renderImageControl(field, value, labelText) {
     return <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap', marginTop: 6 }}>
       <label style={{ ...label, margin: 0 }}>{labelText} (optional)</label>
@@ -225,12 +250,12 @@ export default function TestEngineManager({ kind }) {
   return <div style={{ maxWidth: 1100, color: '#172f68' }}>
     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap', marginBottom: 18 }}>
       <div><h1 style={{ fontSize: 24, fontWeight: 900 }}>{heading}</h1><p style={{ color: '#64748b', fontSize: 13, marginTop: 4 }}>{isMock ? 'Full Test, Subject Test aur Topic-Wise Test ek hi builder se manage karein.' : 'Subjects, departments, schedule aur Live Test questions manage karein.'}</p></div>
-      <button style={button} onClick={startNew}>+ Create {isMock ? 'Mock Test' : 'Live Test'}</button>
+      <button style={{ ...button, padding: '8px 12px', whiteSpace: 'nowrap' }} onClick={startNew}>Add Test</button>
     </div>
     {!data.subjects.length && <p role="status" style={{ background: '#fff7ed', border: '1px solid #fed7aa', color: '#9a3412', borderRadius: 8, padding: 12, marginBottom: 14, fontSize: 13 }}>Subject catalogue is empty. Add subjects from the Admin Subjects page before creating a Mock or Live Test.</p>}
     {message && <p role="status" style={{ padding: 12, marginBottom: 14, borderRadius: 8, background: message.toLowerCase().includes('failed') || message.toLowerCase().includes('required') || message.toLowerCase().includes('could not') ? '#fef2f2' : '#eff6ff', color: message.toLowerCase().includes('failed') || message.toLowerCase().includes('required') || message.toLowerCase().includes('could not') ? '#991b1b' : '#1e40af', fontSize: 13 }}>{message}</p>}
     {showForm && <section style={{ background: '#fff', border: '1px solid #cbd5e1', borderRadius: 14, padding: 18, marginBottom: 18 }}>
-      <h2 style={{ fontSize: 17, fontWeight: 900, marginBottom: 12 }}>{editingId ? 'Edit' : 'Create'} {isMock ? 'Mock Test' : 'Live Test'}</h2>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, marginBottom: 12, flexWrap: 'wrap' }}><h2 style={{ fontSize: 17, fontWeight: 900 }}>{editingId ? 'Edit' : 'Create'} {isMock ? 'Mock Test' : 'Live Test'}</h2><div style={{ display: 'flex', gap: 7, alignItems: 'center' }}><button style={{ ...button, padding: '7px 12px', whiteSpace: 'nowrap' }} disabled={saving} onClick={saveTest}>{saving ? 'Saving…' : 'Save'}</button>{editingId && <button style={{ ...secondary, padding: '7px 12px', whiteSpace: 'nowrap' }} disabled={saving} onClick={() => publishTest(tests.find(test => test.id === editingId))}>{isMock ? 'Publish' : 'Publish Schedule'}</button>}</div></div>
       <label style={label}>Test Title *</label><input style={input} value={form.title} onChange={e => patch('title', e.target.value)} placeholder="e.g. SSC GD Mock Test 01"/>
       <label style={label}>Exam Name</label><input style={input} value={form.exam_name || ''} onChange={e => patch('exam_name', e.target.value)} placeholder="e.g. SSC GD"/>
       {isMock && <><label style={label}>Test Mode *</label><select style={input} value={form.mode} onChange={e => { const mode = e.target.value; setForm(p => ({ ...p, mode, subject_ids: mode === 'full' ? data.subjects.map(subject => subject.id) : [], topic_ids: [] })) }}><option value="full">Full Test (All Subjects)</option><option value="subject">Subject Test (All Topics)</option><option value="topic">Topic-Wise Test (Multiple Topics)</option></select></>}
@@ -246,10 +271,10 @@ export default function TestEngineManager({ kind }) {
       <label style={label}>Question Languages (same questions, same IDs)</label><div style={{ display: 'flex', gap: 18, padding: '8px 0' }}>{[['en','English'],['hi','Hindi']].map(([value,name]) => <label key={value} style={{ display: 'flex', gap: 7, alignItems: 'center', fontSize: 13 }}><input type="checkbox" checked={form.languages.includes(value)} onChange={() => patch('languages', form.languages.includes(value) ? form.languages.filter(x => x !== value) : [...form.languages, value])}/>{name}</label>)}</div>
       <label style={label}>Test Instructions</label><textarea style={{ ...input, minHeight: 100, resize: 'vertical' }} value={form.instructions} onChange={e => patch('instructions', e.target.value)} />
       <label style={{ display: 'flex', gap: 8, alignItems: 'center', margin: '12px 0', fontSize: 13, fontWeight: 700 }}><input type="checkbox" checked={form.instructions_locked} onChange={e => patch('instructions_locked', e.target.checked)}/>Lock instructions (default)</label>
-      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 16 }}><button style={button} disabled={saving} onClick={saveTest}>{saving ? 'Saving…' : 'Save Test'}</button><button style={secondary} onClick={() => setShowForm(false)}>Cancel</button></div>
+      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 16 }}><button style={secondary} onClick={() => { setShowForm(false); setEditingId(null) }}>Cancel</button></div>
     </section>}
     {loading ? <p style={{ color: '#64748b', padding: 20 }}>Loading tests…</p> : <div style={{ display: 'grid', gap: 10 }}>{tests.map(test => <article key={test.id} style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 12, padding: 14 }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10, flexWrap: 'wrap' }}><div><h3 style={{ fontWeight: 900 }}>{test.title}</h3><p style={{ color: '#64748b', fontSize: 12, marginTop: 4 }}>{test.exam_name || 'Exam not named'} · {test.duration_minutes} min · {test.total_questions} questions · {(test.languages || ['en']).join(' + ')}</p><p style={{ color: '#64748b', fontSize: 12, marginTop: 3 }}>{isMock ? (test.mode === 'full' ? 'Full Test' : test.mode === 'subject' ? 'Subject Test' : 'Topic-Wise Test') : new Date(test.test_date).toLocaleString() + ' · ' + (test.status || 'upcoming')} · {isMock ? (test.is_published ? 'Published' : 'Draft') : 'Instructions'} {isMock ? '' : (test.instructions_locked ? 'locked' : 'unlocked')}</p></div><div style={{ display: 'flex', gap: 7, flexWrap: 'wrap' }}><button style={secondary} onClick={() => startEdit(test)}>Edit</button><button style={{ ...secondary, background: '#166534', color: '#fff' }} disabled={saving} onClick={() => publishTest(test)}>{isMock ? (test.is_published ? 'Republish' : 'Publish') : 'Publish Schedule'}</button><button style={button} onClick={() => loadQuestions(test)}>Manage Questions</button></div></div>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10, flexWrap: 'wrap' }}><div><h3 style={{ fontWeight: 900 }}>{test.title}</h3><p style={{ color: '#64748b', fontSize: 12, marginTop: 4 }}>{test.exam_name || 'Exam not named'} · {test.duration_minutes} min · {test.total_questions} questions · {(test.languages || ['en']).join(' + ')}</p><p style={{ color: '#64748b', fontSize: 12, marginTop: 3 }}>{isMock ? (test.mode === 'full' ? 'Full Test' : test.mode === 'subject' ? 'Subject Test' : 'Topic-Wise Test') : new Date(test.test_date).toLocaleString() + ' · ' + (test.status || 'upcoming')} · {isMock ? (test.is_published ? 'Published' : 'Draft') : 'Instructions'} {isMock ? '' : (test.instructions_locked ? 'locked' : 'unlocked')}</p></div><div style={{ display: 'flex', flex: '0 0 auto', flexWrap: 'wrap', justifyContent: 'flex-end', gap: 6, marginLeft: 'auto', maxWidth: '100%' }}><button style={{ ...secondary, padding: '7px 10px', whiteSpace: 'nowrap', flexShrink: 0 }} onClick={() => startEdit(test)}>Edit</button><button style={{ ...secondary, padding: '7px 10px', whiteSpace: 'nowrap', flexShrink: 0, color: '#991b1b' }} disabled={saving} onClick={() => deleteTest(test)}>Delete</button><button style={{ ...button, padding: '7px 10px', whiteSpace: 'nowrap', flexShrink: 0 }} disabled={saving} onClick={() => openQuestionBuilder(test)}>Add Question</button></div></div>
     </article>)}{!tests.length && <p style={{ background: '#fff', padding: 20, borderRadius: 10, color: '#64748b' }}>No {isMock ? 'Mock' : 'Live'} Tests created yet.</p>}</div>}
     {selectedTest && <section style={{ background: '#fff', border: '1px solid #cbd5e1', borderRadius: 14, padding: 18, marginTop: 20 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}><div><h2 style={{ fontWeight: 900, fontSize: 17 }}>Questions: {selectedTest.title}</h2><p style={{ color: '#64748b', fontSize: 12 }}>{questions.length} questions saved</p></div><div style={{ display: 'flex', gap: 8 }}><button style={button} onClick={() => { setEditingQuestionId(null); setQForm({ ...blankQuestion, subject_id: kind === 'mock' && selectedTest.mode !== 'full' ? (selectedTest.subject_ids?.[0] || '') : '' }); setShowQuestionForm(true) }}>+ Add Question</button><button style={secondary} onClick={() => setSelectedTest(null)}>Close</button></div></div>
