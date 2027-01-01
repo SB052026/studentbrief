@@ -72,6 +72,16 @@ export async function POST(request) {
   if (error) return error
   const kind = body?.kind
   if (!['mock', 'live'].includes(kind)) return fail('Invalid test type.')
+  if (body?.action === 'enable_language') {
+    if (typeof body.id !== 'string' || !UUID.test(body.id) || body.language !== 'hi') return fail('Invalid language request.')
+    const table = kind === 'mock' ? 'mock_tests' : 'live_tests'
+    const { data: test, error: lookupError } = await admin.from(table).select('id,languages').eq('id', body.id).maybeSingle()
+    if (lookupError || !test) return fail('Test not found.', 404)
+    const languages = [...new Set([...(Array.isArray(test.languages) ? test.languages : ['en']), 'hi'])]
+    const { error: updateError } = await admin.from(table).update({ languages }).eq('id', test.id)
+    if (updateError) return fail('Hindi could not be enabled for this test.', 500)
+    return NextResponse.json({ ok: true, languages }, { headers: { 'Cache-Control': 'no-store' } })
+  }
   if (body?.action === 'publish') {
     if (typeof body.id !== 'string' || !UUID.test(body.id)) return fail('Invalid test reference.')
     if (kind === 'mock') {
