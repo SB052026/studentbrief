@@ -6,7 +6,25 @@ import { createClient } from '@/lib/supabase/client'
 import StateDistrictFields from '@/components/StateDistrictFields'
 import indiaLocations from '@/data/india-states-districts.json'
 
-const initialForm = { name: '', mobile: '', age: '', education: '', state: '', district: '', district_other: '', interested_jobs: '' }
+const initialForm = { name: '', mobile: '', dob: '', age: '', education: '', state: '', district: '', district_other: '', interested_jobs: '' }
+
+function getAgeFromDob(value) {
+  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(value || '')) return ''
+  const [year, month, day] = value.split('-').map(Number)
+  const birth = new Date(year, month - 1, day)
+  if (birth.getFullYear() !== year || birth.getMonth() !== month - 1 || birth.getDate() !== day) return ''
+  const today = new Date()
+  let age = today.getFullYear() - year
+  if (today.getMonth() < month - 1 || (today.getMonth() === month - 1 && today.getDate() < day)) age -= 1
+  return age
+}
+
+function localDateString(date = new Date()) {
+  const year = date.getFullYear()
+  const month = String(date.getMonth() + 1).padStart(2, '0')
+  const day = String(date.getDate()).padStart(2, '0')
+  return `${year}-${month}-${day}`
+}
 
 export default function CompleteProfilePage() {
   const router = useRouter()
@@ -26,11 +44,11 @@ export default function CompleteProfilePage() {
         return
       }
       const { data: existing, error: profileError } = await supabase.from('users')
-        .select('name,mobile,age,education,state,district,interested_jobs')
+        .select('name,mobile,dob,age,education,state,district,interested_jobs')
         .eq('id', authUser.id).maybeSingle()
       if (profileError) {
         if (active) setError('Profile load नहीं हो पाई। दोबारा कोशिश करें।')
-      } else if (existing && ['name','mobile','age','education','state','district','interested_jobs'].every(k => String(existing[k] ?? '').trim())) {
+      } else if (existing && ['name','mobile','dob','education','state','district','interested_jobs'].every(k => String(existing[k] ?? '').trim())) {
         router.replace('/dashboard')
         return
       } else if (active && existing) {
@@ -40,6 +58,7 @@ export default function CompleteProfilePage() {
         setForm({
           ...initialForm,
           ...existing,
+          dob: existing.dob || '',
           age: existing.age ? String(existing.age) : '',
           district: districtExists ? savedDistrict : (savedDistrict ? 'Other' : ''),
           district_other: districtExists ? '' : savedDistrict,
@@ -73,15 +92,20 @@ export default function CompleteProfilePage() {
       setError('सही 10 अंकों का भारतीय mobile number डालें।')
       return
     }
-    if (!Number.isInteger(age) || age < 13 || age > 100) {
-      setError('Age 13 से 100 के बीच होनी चाहिए।')
+    if (!emailValid) {
+      setError('Google account में valid email उपलब्ध नहीं है।')
+      return
+    }
+    if (!dob || !Number.isInteger(age) || age < 13 || age > 100 || dob > localDateString()) {
+      setError('सही Date of Birth चुनें। उम्र 13 से 100 वर्ष के बीच होनी चाहिए।')
       return
     }
     const payload = {
       id: user.id,
       name: form.name.trim().slice(0, 100),
-      email: user.email,
+      email,
       mobile,
+      dob,
       age,
       education: form.education.trim().slice(0, 100),
       state: form.state.trim().slice(0, 100),
@@ -106,7 +130,6 @@ export default function CompleteProfilePage() {
       if (saveError) throw saveError
       window.location.replace('/dashboard')
     } catch (err) {
-      console.error('Profile save failed:', err)
       setError('Profile save नहीं हुई। कृपया फिर कोशिश करें।')
     } finally {
       setSaving(false)
@@ -126,8 +149,10 @@ export default function CompleteProfilePage() {
         {error && <p role="alert" style={{ padding: 10, borderRadius: 8, background: '#fef2f2', color: '#b91c1c', fontSize: 13 }}>{error}</p>}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(220px,1fr))', gap: 14 }}>
           <label><span style={labelStyle}>Full name *</span><input required maxLength={100} autoComplete="name" style={inputStyle} value={form.name} onChange={e => update('name', e.target.value)} /></label>
-          <label><span style={labelStyle}>Mobile number *</span><input required inputMode="tel" maxLength={14} autoComplete="tel" style={inputStyle} value={form.mobile} onChange={e => update('mobile', e.target.value)} /></label>
-          <label><span style={labelStyle}>Age *</span><input required type="number" min="13" max="100" style={inputStyle} value={form.age} onChange={e => update('age', e.target.value)} /></label>
+          <label><span style={labelStyle}>Mobile number *</span><input required type="tel" inputMode="numeric" maxLength={10} minLength={10} pattern="[6-9][0-9]{9}" autoComplete="tel-national" style={inputStyle} value={form.mobile} onChange={e => update('mobile', e.target.value)} /></label>
+          <label><span style={labelStyle}>Email *</span><input required type="email" readOnly value={user?.email || ''} style={{ ...inputStyle, background: '#f8fafc' }} /></label>
+          <label><span style={labelStyle}>Date of Birth *</span><input required type="date" min="1927-01-01" max={localDateString()} style={inputStyle} value={form.dob} onChange={e => update('dob', e.target.value)} /></label>
+          <label><span style={labelStyle}>Age (calculated) *</span><input required type="number" min="13" max="100" readOnly style={{ ...inputStyle, background: '#f8fafc' }} value={getAgeFromDob(form.dob)} /></label>
           <label><span style={labelStyle}>Education qualification *</span><input required maxLength={100} style={inputStyle} placeholder="12th, Graduation, etc." value={form.education} onChange={e => update('education', e.target.value)} /></label>
           <StateDistrictFields state={form.state} district={form.district} otherDistrict={form.district_other} onStateChange={updateState} onDistrictChange={value => update('district', value)} onOtherDistrictChange={value => update('district_other', value)} inputStyle={inputStyle} labelStyle={{ display: 'block', marginBottom: 6, color: '#334155', fontSize: 13, fontWeight: 700 }} />
         </div>
