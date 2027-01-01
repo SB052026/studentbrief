@@ -1,6 +1,6 @@
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse } from 'next/server'
-import { isAdminUser, isGoogleStudentIdentity } from '@/lib/auth/admin'
+import { isAdminUser, isGoogleStudentIdentity, isVerifiedStudentIdentity } from '@/lib/auth/admin'
 
 const ADMIN_LOGIN_PATH = '/sb-control-7f3c9a2e'
 const ADMIN_PANEL_PATH = `${ADMIN_LOGIN_PATH}/panel`
@@ -209,7 +209,7 @@ export async function updateSession(request) {
       )
     }
 
-    if (authError || !user || !isGoogleStudentIdentity(user)) {
+    if (authError || !user || !isVerifiedStudentIdentity(user)) {
       if (user) await clearLocalSession(supabase)
       return redirectWithCookies(redirectTo(request, '/login'), response)
     }
