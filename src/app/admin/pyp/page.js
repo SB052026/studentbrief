@@ -108,7 +108,7 @@ export default function AdminPYPPage() {
   async function handleDelete(id) {
     if (!confirm('Delete this paper and all its questions and question images permanently?')) return
     try {
-      await questionBank({ kind: 'pyp', action: 'delete_paper', parentId: id })
+      await questionBank({ kind: 'pyp', action: 'delete_parent', parentId: id })
       await fetchData()
     } catch (error) { alert(error.message || 'Paper could not be deleted.') }
   }
@@ -350,12 +350,12 @@ export default function AdminPYPPage() {
         <div>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
             <h1 style={pageTitle}> PYP Papers</h1>
-            <button onClick={() => { resetForm(); setShowForm(true) }} style={{ background: '#f97316', color: 'white', border: 'none', padding: '8px 16px', borderRadius: '10px', cursor: 'pointer', fontSize: '0.8rem', fontWeight: 700, fontFamily: 'Poppins, sans-serif' }}>+ New</button>
+            <button onClick={() => { resetForm(); setShowForm(true) }} style={{ background: '#172f68', color: 'white', border: 'none', padding: '7px 12px', borderRadius: 8, cursor: 'pointer', fontSize: '0.78rem', fontWeight: 700, whiteSpace: 'nowrap' }}>Add Test</button>
           </div>
 
           {showForm && (
             <div style={{ background: 'white', borderRadius: '12px', padding: '1.25rem', boxShadow: '0 2px 8px rgba(0,0,0,0.06)', marginBottom: '1.5rem' }}>
-              <h2 style={{ fontWeight: 800, color: '#1a3c8f', marginBottom: '1rem', fontSize: '1rem' }}>{editId ? 'Edit' : 'Naya'} PYP</h2>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginBottom: '1rem' }}><h2 style={{ fontWeight: 800, color: '#1a3c8f', fontSize: '1rem' }}>{editId ? 'Edit' : 'New'} PYQ</h2><button type="button" onClick={handleSave} disabled={saving} style={{ ...btnPrimary, padding: '7px 12px', minWidth: 0, whiteSpace: 'nowrap' }}>{saving ? 'Saving…' : 'Save'}</button></div>
               <label style={labelStyle}>PYQ Mode *</label>
               <select style={inputStyle} value={form.mode} onChange={e => setForm(p => ({ ...p, mode: e.target.value, subject_ids: [], topic_ids: [] }))}>
                 <option value="year-wise">Year-Wise Paper (All Subjects)</option>
@@ -409,10 +409,7 @@ export default function AdminPYPPage() {
               <input style={inputStyle} type="number" value={form.total_marks} onChange={e => setForm(p => ({ ...p, total_marks: e.target.value }))} placeholder="100" />
               <label style={labelStyle}>Description</label>
               <textarea style={{ ...inputStyle, height: '60px', resize: 'vertical' }} value={form.description} onChange={e => setForm(p => ({ ...p, description: e.target.value }))} />
-              <div style={{ display: 'flex', gap: '0.75rem' }}>
-                <button onClick={handleSave} disabled={saving} style={{ ...btnPrimary, flex: 1 }}>{saving ? 'Saving...' : editId ? 'Update' : 'Save'}</button>
-                <button onClick={resetForm} style={{ ...btnSecondary, flex: 1 }}>Cancel</button>
-              </div>
+              <div style={{ display: 'flex', gap: '0.75rem' }}><button onClick={resetForm} style={{ ...btnSecondary, padding: '7px 12px' }}>Cancel</button></div>
             </div>
           )}
 
@@ -426,10 +423,10 @@ export default function AdminPYPPage() {
                       <p style={{ fontWeight: 700, color: '#1e293b', fontSize: '0.88rem' }}>{item.exam_name}</p>
                       {item.year && <p style={{ fontSize: '0.72rem', color: '#64748b' }}>Year: {item.year}</p>}
                     </div>
-                    <div style={{ display: 'flex', gap: '0.5rem' }}>
-                      <button onClick={() => { setSelectedPYP(item); fetchQuestions(item.id) }} style={{ background: '#ede9fe', color: '#5b21b6', border: 'none', padding: '6px 12px', borderRadius: '8px', cursor: 'pointer', fontSize: '0.72rem', fontWeight: 700, fontFamily: 'Poppins, sans-serif' }}>Questions</button>
-                      <button onClick={() => handleEdit(item)} style={btnEdit}>Edit</button>
-                      <button onClick={() => handleDelete(item.id)} style={btnDelete}>Delete</button>
+                    <div style={{ display: 'flex', flex: '0 0 auto', flexWrap: 'wrap', justifyContent: 'flex-end', gap: 6, marginLeft: 'auto', maxWidth: '100%' }}>
+                      <button onClick={() => handleEdit(item)} style={{ ...btnEdit, padding: '7px 10px', whiteSpace: 'nowrap', flexShrink: 0 }}>Edit</button>
+                      <button onClick={() => handleDelete(item.id)} style={{ ...btnDelete, padding: '7px 10px', whiteSpace: 'nowrap', flexShrink: 0 }}>Delete</button>
+                      <button onClick={() => { setSelectedPYP(item); fetchQuestions(item.id) }} style={{ background: '#172f68', color: '#fff', border: 'none', padding: '7px 10px', borderRadius: 8, cursor: 'pointer', fontSize: '0.72rem', fontWeight: 700, whiteSpace: 'nowrap', flexShrink: 0 }}>Add Question</button>
                     </div>
                   </div>
                 </div>
