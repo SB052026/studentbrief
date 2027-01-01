@@ -204,7 +204,7 @@ export async function POST(request) {
 
     if (kind === 'mock' || kind === 'live') {
       const guardedTables = kind === 'mock'
-        ? [{ table: 'test_engine_attempts', field: 'mock_test_id' }]
+        ? [{ table: 'test_engine_attempts', field: 'mock_test_id' }, { table: 'mock_test_attempts', field: 'test_id' }]
         : [
             { table: 'test_engine_attempts', field: 'live_test_id' },
             { table: 'live_test_submissions', field: 'live_test_id' },
