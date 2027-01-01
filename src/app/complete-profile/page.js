@@ -3,8 +3,10 @@
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
+import StateDistrictFields from '@/components/StateDistrictFields'
+import indiaLocations from '@/data/india-states-districts.json'
 
-const initialForm = { name: '', mobile: '', age: '', education: '', state: '', district: '', interested_jobs: '' }
+const initialForm = { name: '', mobile: '', age: '', education: '', state: '', district: '', district_other: '', interested_jobs: '' }
 
 export default function CompleteProfilePage() {
   const router = useRouter()
@@ -32,7 +34,16 @@ export default function CompleteProfilePage() {
         router.replace('/dashboard')
         return
       } else if (active && existing) {
-        setForm({ ...initialForm, ...existing, age: existing.age ? String(existing.age) : '' })
+        const stateEntry = indiaLocations.states.find((item) => item.name === existing.state)
+        const savedDistrict = String(existing.district || '')
+        const districtExists = stateEntry?.districts.includes(savedDistrict) && savedDistrict !== 'Other'
+        setForm({
+          ...initialForm,
+          ...existing,
+          age: existing.age ? String(existing.age) : '',
+          district: districtExists ? savedDistrict : (savedDistrict ? 'Other' : ''),
+          district_other: districtExists ? '' : savedDistrict,
+        })
       } else if (active) {
         setForm(prev => ({ ...prev, name: authUser.user_metadata?.full_name || authUser.user_metadata?.name || '', }))
       }
@@ -47,6 +58,10 @@ export default function CompleteProfilePage() {
 
   function update(field, value) {
     setForm(prev => ({ ...prev, [field]: value }))
+  }
+
+  function updateState(value) {
+    setForm(prev => ({ ...prev, state: value, district: '', district_other: '' }))
   }
 
   async function submit(event) {
@@ -70,7 +85,7 @@ export default function CompleteProfilePage() {
       age,
       education: form.education.trim().slice(0, 100),
       state: form.state.trim().slice(0, 100),
-      district: form.district.trim().slice(0, 100),
+      district: (form.district === 'Other' ? form.district_other : form.district).trim().slice(0, 100),
       interested_jobs: form.interested_jobs.trim().slice(0, 500),
       role: 'student',
     }
@@ -114,8 +129,7 @@ export default function CompleteProfilePage() {
           <label><span style={labelStyle}>Mobile number *</span><input required inputMode="tel" maxLength={14} autoComplete="tel" style={inputStyle} value={form.mobile} onChange={e => update('mobile', e.target.value)} /></label>
           <label><span style={labelStyle}>Age *</span><input required type="number" min="13" max="100" style={inputStyle} value={form.age} onChange={e => update('age', e.target.value)} /></label>
           <label><span style={labelStyle}>Education qualification *</span><input required maxLength={100} style={inputStyle} placeholder="12th, Graduation, etc." value={form.education} onChange={e => update('education', e.target.value)} /></label>
-          <label><span style={labelStyle}>State *</span><input required maxLength={100} autoComplete="address-level1" style={inputStyle} value={form.state} onChange={e => update('state', e.target.value)} /></label>
-          <label><span style={labelStyle}>District *</span><input required maxLength={100} autoComplete="address-level2" style={inputStyle} value={form.district} onChange={e => update('district', e.target.value)} /></label>
+          <StateDistrictFields state={form.state} district={form.district} otherDistrict={form.district_other} onStateChange={updateState} onDistrictChange={value => update('district', value)} onOtherDistrictChange={value => update('district_other', value)} inputStyle={inputStyle} labelStyle={{ display: 'block', marginBottom: 6, color: '#334155', fontSize: 13, fontWeight: 700 }} />
         </div>
         <label style={{ display: 'block', marginTop: 14 }}><span style={labelStyle}>Interested exams / jobs *</span><textarea required maxLength={500} rows={3} style={{ ...inputStyle, resize: 'vertical' }} placeholder="SSC, Railway, Banking..." value={form.interested_jobs} onChange={e => update('interested_jobs', e.target.value)} /></label>
         <button disabled={saving} type="submit" style={{ width: '100%', marginTop: 20, padding: 14, border: 0, borderRadius: 9, background: saving ? '#94a3b8' : '#26075F', color: '#fff', fontWeight: 800, fontSize: 15, cursor: saving ? 'wait' : 'pointer' }}>{saving ? 'Saving…' : 'Save profile and continue'}</button>
