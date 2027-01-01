@@ -8,6 +8,7 @@ import { isAdminIdentity, isGoogleStudentIdentity } from '@/lib/auth/admin'
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
 const COOKIE_NAME = 'sb_live_test_registration'
+function getSessionId(accessToken) { try { return JSON.parse(Buffer.from(accessToken.split('.')[1], 'base64url').toString('utf8')).session_id || null } catch { return null } }
 const fail = (error, status = 400) => NextResponse.json({ ok: false, error }, { status, headers: { 'Cache-Control': 'private, no-store, max-age=0' } })
 const service = () => createSupabaseClient(process.env.NEXT_PUBLIC_SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY, {
   auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
@@ -33,13 +34,15 @@ function issueRegistrationCookie(response, token, endAt) {
 async function getAuthContext() {
   const supabase = await createClient()
   const { data: { user }, error } = await supabase.auth.getUser()
-  if (error || !user || user.app_metadata?.provider !== 'google' || !user.email_confirmed_at) return { user: null, profile: null, admin: false }
+  const { data: { session } } = await supabase.auth.getSession()
+  const sessionId = session?.access_token ? getSessionId(session.access_token) : null
+  if (error || !user || !sessionId || user.app_metadata?.provider !== 'google' || !user.email_confirmed_at) return { user: null, profile: null, admin: false, sessionId: null }
   const admin = service()
   const { data: profile, error: profileError } = await admin.from('users')
     .select('id,name,email,mobile,dob,age,education,state,district,interested_jobs,city,role,is_blocked')
     .eq('id', user.id).maybeSingle()
   if (profileError) return { user, profile: null, admin: false, profileError: true }
-  return { user, profile, admin, profileError: false }
+  return { user, profile, admin, profileError: false, sessionId }
 }
 
 async function getSchedule(admin) {
@@ -61,7 +64,7 @@ async function getSchedule(admin) {
 }
 
 export async function GET() {
-  const { user, profile, admin, profileError } = await getAuthContext()
+  const { user, profile, admin, profileError, sessionId } = await getAuthContext()
   if (!admin && !profileError) {
     const publicAdmin = service()
     const timing = await getSchedule(publicAdmin)
@@ -95,11 +98,16 @@ export async function GET() {
   if (registration && now >= timing.cutoffAt) {
     const cookieStore = await cookies()
     const existingToken = cookieStore.get(COOKIE_NAME)?.value
-    if (existingToken) {
+    const admissionToken = cookieStore.get('sb_live_test_admission')?.value
+    if (existingToken && admissionToken && sessionId) {
       const existingHash = createHash('sha256').update(existingToken).digest('hex')
-      const { data: cookieRegistration } = await admin.from('live_test_registrations').select('id')
-        .eq('id', registration.id).eq('device_token_hash', existingHash).eq('user_id', user.id).maybeSingle()
-      registered = Boolean(cookieRegistration)
+      const admissionHash = createHash('sha256').update(admissionToken).digest('hex')
+      const [{ data: cookieRegistration }, { data: admission }] = await Promise.all([
+        admin.from('live_test_registrations').select('id').eq('id', registration.id).eq('device_token_hash', existingHash).eq('user_id', user.id).maybeSingle(),
+        admin.from('live_test_admissions').select('token_hash').eq('token_hash', admissionHash).eq('user_id', user.id)
+          .eq('auth_session_id', sessionId).gt('expires_at', new Date(now).toISOString()).maybeSingle(),
+      ])
+      registered = Boolean(cookieRegistration && admission)
     }
   }
   const result = { ok: true, authenticated: true, profileComplete: true, registered, startAt: timing.startAt,
