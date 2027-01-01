@@ -30,15 +30,17 @@ export default async function LiveTestInstructionsPage() {
   const { data: registration } = await admin.from('live_test_registrations').select('id,is_blocked')
     .eq('device_token_hash', registrationHash).eq('user_id', user.id).eq('test_start_at', schedule.start_at).eq('is_blocked', false).maybeSingle()
   if (!registration) redirect('/live-test')
-  const admissionToken = cookieStore.get('sb_live_test_admission')?.value
-  if (!admissionToken) redirect('/live-test')
-  const admissionHash = createHash('sha256').update(admissionToken).digest('hex')
-  const { data: admission } = await admin.from('live_test_admissions').select('token_hash').eq('token_hash', admissionHash)
-    .eq('user_id', user.id).eq('auth_session_id', authSessionId).gt('expires_at', new Date().toISOString()).maybeSingle()
-  if (!admission) redirect('/live-test')
   const startAt = new Date(schedule.start_at).getTime()
   const now = Date.now()
   if (!Number.isFinite(startAt)) redirect('/live-test')
+  if (now >= startAt - 60000) {
+    const admissionToken = cookieStore.get('sb_live_test_admission')?.value
+    if (!admissionToken) redirect('/live-test')
+    const admissionHash = createHash('sha256').update(admissionToken).digest('hex')
+    const { data: admission } = await admin.from('live_test_admissions').select('token_hash').eq('token_hash', admissionHash)
+      .eq('user_id', user.id).eq('auth_session_id', authSessionId).gt('expires_at', new Date().toISOString()).maybeSingle()
+    if (!admission) redirect('/live-test')
+  }
 
   const { data: test } = await admin.from('live_tests').select('id,title,exam_name,total_questions,languages,instructions,instructions_locked')
     .eq('test_date', schedule.start_at).eq('status', 'upcoming').maybeSingle()
