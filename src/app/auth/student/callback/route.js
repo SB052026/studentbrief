@@ -2,11 +2,11 @@ import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { isAdminIdentity, isGoogleStudentIdentity } from '@/lib/auth/admin'
 
-const PROFILE_FIELDS = 'name,mobile,dob,age,education,state,district,interested_jobs,role,is_blocked'
+const PROFILE_FIELDS = 'name,mobile,dob,age,education,state,district,role,is_blocked'
 
 function hasCompleteProfile(profile) {
   if (!profile || profile.role !== 'student') return false
-  const required = ['name', 'mobile', 'dob', 'education', 'state', 'district', 'interested_jobs']
+  const required = ['name', 'mobile', 'dob', 'education', 'state', 'district']
   return required.every(field => typeof profile[field] === 'string' && profile[field].trim().length > 0)
     && /^\d{4}-\d{2}-\d{2}$/.test(profile.dob)
     && Number.isInteger(Number(profile.age))
