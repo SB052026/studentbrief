@@ -10,12 +10,15 @@ export const dynamic = 'force-dynamic'
 const REG_COOKIE = 'sb_live_test_registration'
 const ADMISSION_COOKIE = 'sb_live_test_admission'
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
+function getSessionId(accessToken) { try { return JSON.parse(Buffer.from(accessToken.split('.')[1], 'base64url').toString('utf8')).session_id || null } catch { return null } }
 const fail = (error, status = 400) => NextResponse.json({ ok: false, error }, { status, headers: { 'Cache-Control': 'no-store' } })
 
 async function getContext(allowSubmitGrace = false, allowResultReadAfterEnd = false) {
   const sessionClient = await createSessionClient()
   const { data: { user }, error: authError } = await sessionClient.auth.getUser()
-  if (authError || !isGoogleStudentIdentity(user) || !user.email_confirmed_at || isAdminIdentity(user)) return { error: fail('Google student sign-in required.', 401) }
+  const { data: { session } } = await sessionClient.auth.getSession()
+  const authSessionId = session?.access_token ? getSessionId(session.access_token) : null
+  if (authError || !authSessionId || !isGoogleStudentIdentity(user) || !user.email_confirmed_at || isAdminIdentity(user)) return { error: fail('Google student sign-in required.', 401) }
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY
   if (!url || !key) return { error: fail('Live Test service unavailable.', 503) }
@@ -27,7 +30,7 @@ async function getContext(allowSubmitGrace = false, allowResultReadAfterEnd = fa
   const registrationHash = createHash('sha256').update(registrationToken).digest('hex')
   const admissionHash = createHash('sha256').update(admissionToken).digest('hex')
   const now = Date.now()
-  const admissionQuery = admin.from('live_test_admissions').select('token_hash,expires_at').eq('token_hash', admissionHash)
+  const admissionQuery = admin.from('live_test_admissions').select('token_hash,expires_at,user_id,auth_session_id').eq('token_hash', admissionHash).eq('user_id', user.id).eq('auth_session_id', authSessionId)
   if (!allowResultReadAfterEnd) admissionQuery.gt('expires_at', new Date(now - (allowSubmitGrace ? 15000 : 0)).toISOString())
   const [scheduleResult, admissionResult] = await Promise.all([
     admin.from('live_test_schedule').select('start_at,duration_minutes,is_enabled').eq('id', 1).maybeSingle(),
