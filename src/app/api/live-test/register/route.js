@@ -43,19 +43,21 @@ async function getAuthContext() {
 }
 
 async function getSchedule(admin) {
-  const [{ data: schedule, error }, { data: test }] = await Promise.all([
-    admin.from('live_test_schedule').select('start_at,duration_minutes,is_enabled').eq('id', 1).maybeSingle(),
-    admin.from('live_tests').select('id,title,exam_name,total_questions,languages,instructions,instructions_locked,test_date,status')
-      .eq('status', 'upcoming').order('test_date', { ascending: true }).limit(1).maybeSingle(),
-  ])
+  const { data: schedule, error } = await admin.from('live_test_schedule')
+    .select('start_at,duration_minutes,is_enabled').eq('id', 1).maybeSingle()
   if (error) return { error: true }
   const startAt = schedule?.start_at || null
   const startMs = startAt ? new Date(startAt).getTime() : NaN
   const duration = Number(schedule?.duration_minutes)
   const validSchedule = Boolean(schedule?.is_enabled && Number.isFinite(startMs) && Number.isInteger(duration) && duration >= 1 && duration <= 600)
+  const { data: test, error: testError } = validSchedule
+    ? await admin.from('live_tests').select('id,title,exam_name,total_questions,languages,instructions,instructions_locked,test_date,status')
+      .eq('test_date', startAt).eq('status', 'upcoming').maybeSingle()
+    : { data: null, error: null }
+  if (testError) return { error: true }
   const cutoffAt = validSchedule ? startMs - 60000 : NaN
-  const isOpen = Boolean(validSchedule && test && new Date(test.test_date).getTime() === startMs && Date.now() < cutoffAt)
-  return { schedule, startAt, startMs, duration, cutoffAt, validSchedule, isOpen, test: test && new Date(test.test_date).getTime() === startMs ? test : null }
+  const isOpen = Boolean(validSchedule && test && Date.now() < cutoffAt)
+  return { schedule, startAt, startMs, duration, cutoffAt, validSchedule, isOpen, test }
 }
 
 export async function GET() {
