@@ -8,6 +8,7 @@ import { isAdminIdentity, isGoogleStudentIdentity } from '@/lib/auth/admin'
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
 const COOKIE_NAME = 'sb_live_test_registration'
+const EDUCATION_OPTIONS = new Set(['8th Class', '9th Class', '10th Class', '11th Class', '12th Class', 'Diploma', 'Undergraduate', 'Graduation', 'Postgraduate', 'Masters'])
 function getSessionId(accessToken) { try { return JSON.parse(Buffer.from(accessToken.split('.')[1], 'base64url').toString('utf8')).session_id || null } catch { return null } }
 const fail = (error, status = 400) => NextResponse.json({ ok: false, error }, { status, headers: { 'Cache-Control': 'private, no-store, max-age=0' } })
 const service = () => createSupabaseClient(process.env.NEXT_PUBLIC_SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY, {
@@ -18,6 +19,7 @@ function validProfile(profile) {
   return Boolean(profile && profile.role === 'student' && profile.is_blocked !== true
     && String(profile.name || '').trim().length >= 2
     && /^[6-9][0-9]{9}$/.test(String(profile.mobile || ''))
+    && EDUCATION_OPTIONS.has(profile.education)
     && profile.dob && Number.isInteger(Number(profile.age)) && Number(profile.age) >= 13 && Number(profile.age) <= 100
     && String(profile.state || '').trim() && String(profile.district || '').trim())
 }
