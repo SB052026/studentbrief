@@ -8,6 +8,7 @@ function hasCompleteProfile(profile) {
   if (!profile || profile.role !== 'student') return false
   const required = ['name', 'mobile', 'dob', 'education', 'state', 'district', 'interested_jobs']
   return required.every(field => typeof profile[field] === 'string' && profile[field].trim().length > 0)
+    && /^\\d{4}-\\d{2}-\\d{2}$/.test(profile.dob)
     && Number.isInteger(Number(profile.age))
     && Number(profile.age) >= 13
     && Number(profile.age) <= 100
