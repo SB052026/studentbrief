@@ -125,7 +125,7 @@ export default function CompleteProfilePage() {
       return
     }
     if (!emailValid) {
-      setError('Google account में valid email उपलब्ध नहीं है।')
+      setError('Verified account में valid email उपलब्ध नहीं है।')
       return
     }
     if (!dob || !Number.isInteger(age) || age < 13 || age > 100 || dob > localDateString()) {
@@ -183,7 +183,7 @@ export default function CompleteProfilePage() {
     <main style={{ minHeight: '100vh', padding: '32px 16px', background: '#F8F5FB', fontFamily: 'Arial, sans-serif' }}>
       <form onSubmit={submit} style={{ maxWidth: 620, margin: '0 auto', padding: 26, background: '#fff', border: '1px solid #E8DFF0', borderRadius: 16 }}>
         <h1 style={{ margin: 0, color: '#26075F', fontSize: 26 }}>Complete your student profile</h1>
-        <p style={{ color: '#64748b', fontSize: 14, lineHeight: 1.6 }}>Dashboard खोलने से पहले ये जानकारी भरें। आपका Google account email: {user?.email}</p>
+        <p style={{ color: '#64748b', fontSize: 14, lineHeight: 1.6 }}>Dashboard खोलने से पहले ये जानकारी भरें। आपका verified account email: {user?.email}</p>
         {error && <p role="alert" style={{ padding: 10, borderRadius: 8, background: '#fef2f2', color: '#b91c1c', fontSize: 13 }}>{error}</p>}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(220px,1fr))', gap: 14 }}>
           <label><span style={labelStyle}>Full name *</span><input required maxLength={100} autoComplete="name" style={inputStyle} value={form.name} onChange={e => update('name', e.target.value)} /></label>
