@@ -13,7 +13,7 @@ const FIELDS = [
   'correct_option', 'explanation', 'question_image',
   'option_a_image', 'option_b_image', 'option_c_image', 'option_d_image', 'explanation_image',
 ]
-const PYP_METADATA_FIELDS = ['category', 'exam', 'shift', 'date', 'year']
+const PYP_METADATA_FIELDS = ['category', 'topic', 'exam', 'shift', 'date', 'year']
 const MAX_TEXT = 12000
 const MAX_ROWS = 500
 
