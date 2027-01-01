@@ -12,6 +12,7 @@ function noStoreRedirect(destination) {
 
 export async function proxy(request) {
   const incomingUrl = new URL(request.url)
+  const appOrigin = process.env.NODE_ENV === 'production' ? CANONICAL_ORIGIN : incomingUrl.origin
   if (process.env.NODE_ENV === 'production' && (incomingUrl.protocol !== 'https:' || incomingUrl.hostname !== 'www.studentbrief.in')) {
     return noStoreRedirect(new URL(incomingUrl.pathname + incomingUrl.search, CANONICAL_ORIGIN))
   }
@@ -19,7 +20,7 @@ export async function proxy(request) {
   const errorCode = incomingUrl.searchParams.get('error_code')
   const errorDescription = incomingUrl.searchParams.get('error_description') || ''
   if (errorCode === 'bad_oauth_state' || (incomingUrl.searchParams.get('error') === 'invalid_request' && /oauth state not found or expired/i.test(errorDescription))) {
-    const response = noStoreRedirect(new URL('/login?error=session-expired', CANONICAL_ORIGIN))
+    const response = noStoreRedirect(new URL('/login?error=session-expired', appOrigin))
     request.cookies.getAll().filter(cookie => /code-verifier/i.test(cookie.name)).forEach(cookie => {
       response.cookies.set(cookie.name, '', {
         path: '/',
@@ -33,7 +34,7 @@ export async function proxy(request) {
   }
 
   if (incomingUrl.pathname === '/complete-profile' && (incomingUrl.searchParams.has('code') || incomingUrl.searchParams.has('token_hash'))) {
-    const destination = new URL('/auth/confirm', CANONICAL_ORIGIN)
+    const destination = new URL('/auth/confirm', appOrigin)
     for (const key of ['code', 'token_hash', 'type', 'next']) {
       const value = incomingUrl.searchParams.get(key)
       if (value) destination.searchParams.set(key, value)
@@ -42,7 +43,7 @@ export async function proxy(request) {
   }
 
   if (incomingUrl.pathname === '/complete-profile' && incomingUrl.searchParams.has('error')) {
-    return noStoreRedirect(new URL('/login?error=email-link', CANONICAL_ORIGIN))
+    return noStoreRedirect(new URL('/login?error=email-link', appOrigin))
   }
 
   const nonce = Buffer.from(crypto.randomUUID()).toString('base64')
