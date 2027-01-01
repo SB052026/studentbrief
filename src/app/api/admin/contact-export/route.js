@@ -31,6 +31,13 @@ export async function GET(request) {
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY
   if (!url || !key) return response('Export service unavailable', 503)
   const admin = createAdminClient(url, key, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false }, global: { fetch: createBoundedFetch() } })
+  if (new URL(request.url).searchParams.get('format') === 'count') {
+    const { count, error } = await admin.from(config.table).select('id', { count: 'exact', head: true })
+      .then(({ count, error }) => ({ count, error }))
+    if (error) return response('Count unavailable', 500)
+    return NextResponse.json({ ok: true, count: count ?? 0 }, { headers: { 'Cache-Control': 'private, no-store, max-age=0', 'Vary': 'Cookie', 'X-Content-Type-Options': 'nosniff' } })
+  }
+
   const rows = []
   const PAGE = 1000
   for (let from = 0; ; from += PAGE) {
