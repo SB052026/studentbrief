@@ -36,7 +36,7 @@ export function createRouteClient(request) {
   function redirect(destination) {
     const target = destination instanceof URL ? destination : new URL(destination, siteOrigin)
     const response = NextResponse.redirect(target)
-    pendingCookies.forEach(cookie => response.cookies.set(cookie))
+    pendingCookies.forEach(({ name, value, options }) => response.cookies.set(name, value, options))
     response.headers.set('Cache-Control', 'private, no-store, max-age=0')
     response.headers.set('Referrer-Policy', 'no-referrer')
     return response
