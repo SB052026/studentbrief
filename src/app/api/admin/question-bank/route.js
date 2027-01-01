@@ -196,19 +196,62 @@ export async function POST(request) {
   const { table, parentField } = config
   const action = body?.action
 
-  if (action === 'delete_paper') {
-    if (kind !== 'pyp' || typeof body.parentId !== 'string' || !UUID_RE.test(body.parentId)) return fail('Invalid paper reference.')
-    const { data: paper, error: paperError } = await admin.from('pyp').select('id').eq('id', body.parentId).maybeSingle()
-    if (paperError || !paper) return fail('Paper not found.', 404)
-    const { data: existingRows, error: lookupError } = await admin.from('pyp_questions').select([...IMAGE_FIELDS, 'translations'].join(',')).eq('pyp_id', body.parentId)
-    if (lookupError) return fail('Paper questions could not be verified.', 500)
+  if (action === 'delete_parent') {
+    if (typeof body.parentId !== 'string' || !UUID_RE.test(body.parentId)) return fail('Invalid test reference.')
+    const parentTable = kind === 'mock' ? 'mock_tests' : kind === 'live' ? 'live_tests' : 'pyp'
+    const { data: parent, error: parentError } = await admin.from(parentTable).select('id' + (kind === 'live' ? ',test_date' : '')).eq('id', body.parentId).maybeSingle()
+    if (parentError || !parent) return fail('Test not found.', 404)
+
+    if (kind === 'mock' || kind === 'live') {
+      const guardedTables = kind === 'mock'
+        ? [{ table: 'test_engine_attempts', field: 'mock_test_id' }]
+        : [
+            { table: 'test_engine_attempts', field: 'live_test_id' },
+            { table: 'live_test_submissions', field: 'live_test_id' },
+            { table: 'live_test_attempts', field: 'live_test_id' },
+            { table: 'live_payments', field: 'test_id' },
+            { table: 'live_sessions', field: 'test_id' },
+            { table: 'leaderboard', field: 'test_id' },
+            { table: 'rewards', field: 'test_id' },
+          ]
+      for (const guard of guardedTables) {
+        const { count, error } = await admin.from(guard.table).select('id', { count: 'exact', head: true }).eq(guard.field, body.parentId)
+        if (error) return fail('Related test records could not be verified. No data was changed.', 503)
+        if (count) return fail('This test has existing attempts, registrations, payments or result records. Deletion is blocked to protect that data.', 409)
+      }
+    }
+
+    const { data: existingRows, error: lookupError } = await admin.from(table).select([...IMAGE_FIELDS, 'translations'].join(',')).eq(parentField, body.parentId)
+    if (lookupError) return fail('Test questions could not be verified. No data was changed.', 500)
     try {
       for (const row of existingRows || []) await permanentlyDeleteReplacedImages(admin, row, null)
     } catch {
-      return fail('Paper images could not be permanently deleted; no database rows were changed.', 500)
+      return fail('Question images could not be permanently deleted. No database rows were changed.', 500)
     }
-    const { error: deleteError } = await admin.from('pyp').delete().eq('id', body.parentId)
-    if (deleteError) return fail('Paper could not be deleted. Its question images were already permanently deleted.', 500)
+
+    const { error: questionDeleteError } = await admin.from(table).delete().eq(parentField, body.parentId)
+    if (questionDeleteError) return fail('Question rows could not be deleted. Parent test was kept.', 500)
+
+    const mapTables = kind === 'mock'
+      ? [{ table: 'mock_test_department_map', field: 'mock_test_id' }]
+      : kind === 'live'
+        ? [{ table: 'live_test_department_map', field: 'live_test_id' }, { table: 'live_test_subject_map', field: 'live_test_id' }]
+        : [{ table: 'pyp_department_map', field: 'pyp_id' }]
+    for (const map of mapTables) {
+      const { error } = await admin.from(map.table).delete().eq(map.field, body.parentId)
+      if (error) return fail('Question rows were deleted, but a test mapping could not be removed. Retry admin cleanup.', 500)
+    }
+
+    if (kind === 'live') {
+      const { data: schedule } = await admin.from('live_test_schedule').select('start_at').eq('id', 1).maybeSingle()
+      if (schedule?.start_at === parent.test_date) {
+        const { error } = await admin.from('live_test_schedule').update({ is_enabled: false, updated_at: new Date().toISOString() }).eq('id', 1)
+        if (error) return fail('Questions were deleted, but the live schedule could not be disabled. Parent test was kept.', 500)
+      }
+    }
+
+    const { error: parentDeleteError } = await admin.from(parentTable).delete().eq('id', body.parentId)
+    if (parentDeleteError) return fail('Question rows and files were deleted, but the parent test could not be deleted. Retry after resolving its database dependency.', 409)
     return NextResponse.json({ ok: true }, { headers: { 'Cache-Control': 'no-store' } })
   }
 
