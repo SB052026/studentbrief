@@ -34,11 +34,17 @@ export async function GET(request) {
   const rows = []
   const PAGE = 1000
   for (let from = 0; ; from += PAGE) {
-    const { data, error } = await admin.from(config.table).select(config.fields.join(',')).order(config.order, { ascending: false }).range(from, from + PAGE - 1)
+    let query = admin.from(config.table).select(config.fields.join(',')).order(config.order, { ascending: false })
+    if (source === 'student') query = query.eq('role', 'student')
+    const { data, error } = await query.range(from, from + PAGE - 1)
     if (error) return response('Export failed', 500)
     rows.push(...(data || []))
     if (!data || data.length < PAGE) break
     if (rows.length >= 100000) return response('Export exceeds the safe row limit', 413)
+  }
+  if (new URL(request.url).searchParams.get('format') === 'json') {
+    const students = rows.map(row => ({ id: row.id, name: row.name, mobile: row.mobile, city: row.city, age: row.age }))
+    return NextResponse.json({ ok: true, students }, { headers: { 'Cache-Control': 'private, no-store, max-age=0', 'Vary': 'Cookie', 'X-Content-Type-Options': 'nosniff' } })
   }
   const csv = [config.fields.map(cell).join(','), ...rows.map(row => config.fields.map(field => cell(row[field])).join(','))].join('\r\n')
   return response('\uFEFF' + csv, 200, { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': `attachment; filename="${source === 'student' ? 'student-login' : 'live-test-students'}.csv"` })
