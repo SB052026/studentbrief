@@ -336,7 +336,7 @@ export default function PypPracticePage({ params, searchParams }) {
                   <div style={{ color: yourColor, fontWeight: 700 }}>Your Answer: {getAnswerText(q, answers[q.id])}</div>
                   <div style={{ color: '#15803d', fontWeight: 700 }}>Correct Answer: {getCorrectText(q)}</div>
                 </div>
-                {(() => { const source = [q.exam || paper?.exam_name, q.year || paper?.year, q.shift].filter(Boolean).join(' • '); return source ? <div style={{ display: 'inline-flex', marginTop: '0.6rem', padding: '4px 9px', borderRadius: 999, background: '#eff6ff', color: '#1e40af', fontSize: '0.68rem', fontWeight: 800 }}>{source}</div> : null })()}
+                {(() => { const source = [q.exam || paper?.exam_name, q.year || paper?.year, q.shift || paper?.shift].filter(Boolean).join(' • '); return source ? <div style={{ display: 'inline-flex', marginTop: '0.6rem', padding: '4px 9px', borderRadius: 999, background: '#eff6ff', color: '#1e40af', fontSize: '0.68rem', fontWeight: 800 }}>{source}</div> : null })()}
                 {(q.translations?.[language]?.explanation || q.explanation || q.translations?.[language]?.explanation_image || q.explanation_image) && <details style={{ marginTop: '0.6rem', borderTop: '1px solid #e2e8f0', paddingTop: '0.55rem' }}><summary style={{ cursor: 'pointer', fontSize: '0.75rem', color: '#475569', fontWeight: 700 }}>Explanation</summary><p style={{ fontSize: '0.76rem', lineHeight: 1.55, color: '#475569', marginTop: '0.45rem' }}>{q.translations?.[language]?.explanation || q.explanation}</p>{(q.translations?.[language]?.explanation_image || q.explanation_image) && <img src={q.translations?.[language]?.explanation_image || q.explanation_image} alt="Explanation" style={{ display: 'block', maxWidth: '100%', maxHeight: '240px', width: 'auto', height: 'auto', objectFit: 'contain', marginTop: 8 }} />}</details>}
                 {metadata.length > 0 && <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem 0.7rem', marginTop: '0.55rem', fontSize: '0.66rem', color: '#64748b' }}>{metadata.filter(([label]) => !['Exam','Year','Shift'].includes(label)).map(([label,value]) => <span key={label}><strong>{label}:</strong> {value}</span>)}</div>}
               </article>
@@ -362,7 +362,7 @@ export default function PypPracticePage({ params, searchParams }) {
           }
         </div>
         <div style={{ textAlign: 'center', flex: 1, padding: '0 12px' }}>
-          <p style={{ color: 'white', fontWeight: 800, fontSize: '0.82rem', lineHeight: 1.2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{paper?.exam_name} {paper?.year}</p>
+          <p style={{ color: 'white', fontWeight: 800, fontSize: '0.82rem', lineHeight: 1.2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{[paper?.exam_name, paper?.year, paper?.shift].filter(Boolean).join(' • ')}</p>
           <p style={{ color: 'rgba(191,219,254,0.8)', fontSize: '0.62rem' }}>PYQ Practice · Q {currentIndex + 1}/{questions.length}</p>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
@@ -454,7 +454,7 @@ export default function PypPracticePage({ params, searchParams }) {
                   {markedReview[currentQuestion.id] && <span style={{ background: '#ede9fe', color: '#7c3aed', padding: '3px 10px', borderRadius: '6px', fontSize: '0.65rem', fontWeight: 700 }}> Marked</span>}
                 </div>
                 <h2 style={{ fontWeight: 700, color: '#1e293b', fontSize: '0.95rem', lineHeight: 1.6, marginBottom: '12px' }}>{currentTranslation.question || currentQuestion.question}</h2>
-                {(() => { const source = [currentQuestion.exam || paper?.exam_name, currentQuestion.year || paper?.year, currentQuestion.shift].filter(Boolean).join(' • '); return source ? <div style={{ display: 'inline-flex', marginBottom: 10, padding: '4px 9px', borderRadius: 999, background: '#eff6ff', color: '#1e40af', fontSize: '0.68rem', fontWeight: 800 }}>{source}</div> : null })()}
+                {(() => { const source = [currentQuestion.exam || paper?.exam_name, currentQuestion.year || paper?.year, currentQuestion.shift || paper?.shift].filter(Boolean).join(' • '); return source ? <div style={{ display: 'inline-flex', marginBottom: 10, padding: '4px 9px', borderRadius: 999, background: '#eff6ff', color: '#1e40af', fontSize: '0.68rem', fontWeight: 800 }}>{source}</div> : null })()}
                 {(currentTranslation.question_image || currentQuestion.question_image) && (
                     <div style={{ background: '#f8fafc', borderRadius: '10px', padding: '12px', marginBottom: '14px', display: 'flex', justifyContent: 'center', border: '1px solid #e2e8f0' }}>
                       <img src={currentTranslation.question_image || currentQuestion.question_image} alt="Question" style={{ display: 'block', maxWidth: '100%', maxHeight: '220px', width: 'auto', height: 'auto', objectFit: 'contain' }} />
