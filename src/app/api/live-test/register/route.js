@@ -39,7 +39,7 @@ async function getAuthContext() {
   if (error || !user || !sessionId || user.app_metadata?.provider !== 'google' || !user.email_confirmed_at) return { user: null, profile: null, admin: false, sessionId: null }
   const admin = service()
   const { data: profile, error: profileError } = await admin.from('users')
-    .select('id,name,email,mobile,dob,age,education,state,district,interested_jobs,city,role,is_blocked')
+    .select('id,name,email,mobile,dob,age,education,state,district,city,role,is_blocked')
     .eq('id', user.id).maybeSingle()
   if (profileError) return { user, profile: null, admin: false, profileError: true }
   return { user, profile, admin, profileError: false, sessionId }
