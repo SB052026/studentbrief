@@ -1,7 +1,6 @@
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse } from 'next/server'
 
-const SITE_ORIGIN = 'https://www.studentbrief.in'
 const COOKIE_OPTIONS = {
   path: '/',
   sameSite: 'lax',
@@ -9,7 +8,11 @@ const COOKIE_OPTIONS = {
 }
 
 export function createRouteClient(request) {
-  let response = NextResponse.next({ request })
+  const requestOrigin = new URL(request.url).origin
+  const siteOrigin = process.env.NODE_ENV === 'production'
+    ? 'https://www.studentbrief.in'
+    : requestOrigin
+  const pendingCookies = new Map()
   const supabase = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
@@ -21,11 +24,9 @@ export function createRouteClient(request) {
         },
         setAll(cookiesToSet) {
           cookiesToSet.forEach(({ name, value, options }) => {
-            request.cookies.set(name, value, { ...options, ...COOKIE_OPTIONS })
-          })
-          response = NextResponse.next({ request })
-          cookiesToSet.forEach(({ name, value, options }) => {
-            response.cookies.set(name, value, { ...options, ...COOKIE_OPTIONS })
+            const cookieOptions = { ...options, ...COOKIE_OPTIONS }
+            request.cookies.set(name, value, cookieOptions)
+            pendingCookies.set(name, { name, value, options: cookieOptions })
           })
         },
       },
@@ -33,12 +34,12 @@ export function createRouteClient(request) {
   )
 
   function redirect(destination) {
-    const target = destination instanceof URL ? destination : new URL(destination, SITE_ORIGIN)
-    const redirectResponse = NextResponse.redirect(target)
-    response.cookies.getAll().forEach(cookie => redirectResponse.cookies.set(cookie))
-    redirectResponse.headers.set('Cache-Control', 'private, no-store, max-age=0')
-    redirectResponse.headers.set('Referrer-Policy', 'no-referrer')
-    return redirectResponse
+    const target = destination instanceof URL ? destination : new URL(destination, siteOrigin)
+    const response = NextResponse.redirect(target)
+    pendingCookies.forEach(cookie => response.cookies.set(cookie))
+    response.headers.set('Cache-Control', 'private, no-store, max-age=0')
+    response.headers.set('Referrer-Policy', 'no-referrer')
+    return response
   }
 
   return { supabase, redirect }
