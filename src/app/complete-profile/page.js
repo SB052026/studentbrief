@@ -7,6 +7,7 @@ import StateDistrictFields from '@/components/StateDistrictFields'
 import indiaLocations from '@/data/india-states-districts.json'
 
 const initialForm = { name: '', mobile: '', dob: '', age: '', education: '', state: '', district: '', district_other: '', interested_jobs: '' }
+const EDUCATION_OPTIONS = ['8th Class', '9th Class', '10th Class', '11th Class', '12th Class', 'Diploma', 'Undergraduate', 'Graduation', 'Postgraduate', 'Masters']
 
 function getAgeFromDob(value) {
   if (!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(value || '')) return ''
@@ -34,6 +35,27 @@ export default function CompleteProfilePage() {
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
+  const [examCategories, setExamCategories] = useState([])
+  const [categoriesLoading, setCategoriesLoading] = useState(true)
+
+  useEffect(() => {
+    let active = true
+    async function loadCategories() {
+      try {
+        const supabase = createClient()
+        const { data, error: categoriesError } = await supabase.from('job_categories').select('name').order('name')
+        if (!categoriesError && active) {
+          setExamCategories((data || []).map(item => String(item.name || '').trim()).filter(Boolean))
+        }
+      } catch {
+        // Categories are optional; profile registration must remain available.
+      } finally {
+        if (active) setCategoriesLoading(false)
+      }
+    }
+    loadCategories()
+    return () => { active = false }
+  }, [])
 
   useEffect(() => {
     let active = true
@@ -49,7 +71,7 @@ export default function CompleteProfilePage() {
         .eq('id', authUser.id).maybeSingle()
       if (profileError) {
         if (active) setError('Profile load नहीं हो पाई। दोबारा कोशिश करें।')
-      } else if (existing && ['name','mobile','dob','education','state','district','interested_jobs'].every(k => String(existing[k] ?? '').trim())) {
+      } else if (existing && ['name','mobile','dob','education','state','district'].every(k => String(existing[k] ?? '').trim())) {
         router.replace(requestedNext)
         return
       } else if (active && existing) {
@@ -110,6 +132,10 @@ export default function CompleteProfilePage() {
       setError('सही Date of Birth चुनें। उम्र 13 से 100 वर्ष के बीच होनी चाहिए।')
       return
     }
+    if (!EDUCATION_OPTIONS.includes(form.education)) {
+      setError('Education qualification चुनें।')
+      return
+    }
 
     const payload = {
       id: user.id,
@@ -118,13 +144,13 @@ export default function CompleteProfilePage() {
       mobile,
       dob,
       age,
-      education: form.education.trim().slice(0, 100),
+      education: form.education,
       state: form.state.trim().slice(0, 100),
       district: (form.district === 'Other' ? form.district_other : form.district).trim().slice(0, 100),
       interested_jobs: form.interested_jobs.trim().slice(0, 500),
       role: 'student',
     }
-    if (Object.entries(payload).some(([key, value]) => ['name','mobile','education','state','district','interested_jobs'].includes(key) && !String(value).trim())) {
+    if (Object.entries(payload).some(([key, value]) => ['name','mobile','education','state','district'].includes(key) && !String(value).trim())) {
       setError('सभी जरूरी fields भरें।')
       return
     }
@@ -165,10 +191,10 @@ export default function CompleteProfilePage() {
           <label><span style={labelStyle}>Email *</span><input required type="email" readOnly value={user?.email || ''} style={{ ...inputStyle, background: '#f8fafc' }} /></label>
           <label><span style={labelStyle}>Date of Birth *</span><input required type="date" min="1927-01-01" max={localDateString()} style={inputStyle} value={form.dob} onChange={e => update('dob', e.target.value)} /></label>
           <label><span style={labelStyle}>Age (calculated) *</span><input required type="number" min="13" max="100" readOnly style={{ ...inputStyle, background: '#f8fafc' }} value={getAgeFromDob(form.dob)} /></label>
-          <label><span style={labelStyle}>Education qualification *</span><input required maxLength={100} style={inputStyle} placeholder="12th, Graduation, etc." value={form.education} onChange={e => update('education', e.target.value)} /></label>
+          <label><span style={labelStyle}>Education qualification *</span><select required style={inputStyle} value={form.education} onChange={e => update('education', e.target.value)}><option value="">Select qualification</option>{EDUCATION_OPTIONS.map(option => <option key={option} value={option}>{option}</option>)}</select></label>
           <StateDistrictFields state={form.state} district={form.district} otherDistrict={form.district_other} onStateChange={updateState} onDistrictChange={value => update('district', value)} onOtherDistrictChange={value => update('district_other', value)} inputStyle={inputStyle} labelStyle={{ display: 'block', marginBottom: 6, color: '#334155', fontSize: 13, fontWeight: 700 }} />
         </div>
-        <label style={{ display: 'block', marginTop: 14 }}><span style={labelStyle}>Interested exams / jobs *</span><textarea required maxLength={500} rows={3} style={{ ...inputStyle, resize: 'vertical' }} placeholder="SSC, Railway, Banking..." value={form.interested_jobs} onChange={e => update('interested_jobs', e.target.value)} /></label>
+        <label style={{ display: 'block', marginTop: 14 }}><span style={labelStyle}>Interested Exams</span><select style={inputStyle} value={form.interested_jobs} onChange={e => update('interested_jobs', e.target.value)} aria-describedby="interested-exams-help"><option value="">{categoriesLoading ? 'Loading exam categories…' : examCategories.length ? 'Select interested exam (optional)' : 'No exam categories available'}</option>{form.interested_jobs && !examCategories.includes(form.interested_jobs) && <option value={form.interested_jobs}>Previously saved: {form.interested_jobs}</option>}{examCategories.map(name => <option key={name} value={name}>{name}</option>)}</select><span id="interested-exams-help" style={{ display: 'block', marginTop: 5, color: '#64748b', fontSize: 12 }}>{categoriesLoading ? 'Exam categories load हो रही हैं।' : examCategories.length ? 'Options Admin Exam Categories से live आते हैं।' : 'Categories अभी उपलब्ध नहीं हैं। आप बिना चुने भी registration कर सकते हैं।'}</span></label>
         <button disabled={saving} type="submit" style={{ width: '100%', marginTop: 20, padding: 14, border: 0, borderRadius: 9, background: saving ? '#94a3b8' : '#26075F', color: '#fff', fontWeight: 800, fontSize: 15, cursor: saving ? 'wait' : 'pointer' }}>{saving ? 'Saving…' : 'Save profile and continue'}</button>
       </form>
     </main>
