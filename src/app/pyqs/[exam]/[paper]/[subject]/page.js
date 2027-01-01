@@ -1,12 +1,15 @@
 import { notFound } from 'next/navigation'
 import AssessmentPageShell from '@/components/public/AssessmentPageShell'
 import { AssessmentFrame, FlowGrid } from '@/components/public/AssessmentFlow'
-import { getPyqExamData, getPyqSubjects, getPyqTopics, getPyqPapersForSubject, getPyqPapersForTopic, getPyqInstructionHref } from '@/lib/pyp-navigation'
+import PyqYearFilters from '@/components/public/PyqYearFilters'
+import { getPyqExamData, getPyqCategories, getPyqCategoryLabel, getPyqSubjects, getPyqTopics, getPyqPapersForSubject, getPyqPapersForTopic, getPyqInstructionHref } from '@/lib/pyp-navigation'
 
 export default async function PyqPracticeModePage({ params, searchParams }) {
   const { exam: categorySlug, paper: examSlug, subject: mode } = await params
   const query = await searchParams || {}
   const selectedSubject = typeof query.subject === 'string' ? query.subject.trim() : ''
+  const selectedYear = typeof query.year === 'string' ? query.year.trim() : ''
+  const selectedShift = typeof query.shift === 'string' ? query.shift.trim() : ''
   const data = await getPyqExamData(categorySlug, examSlug)
   if (!data) notFound()
 
@@ -14,15 +17,21 @@ export default async function PyqPracticeModePage({ params, searchParams }) {
   const backHref = `${root}/${mode}`
 
   if (mode === 'year-wise') {
-    const items = data.papers.filter(paper => !paper.mode || paper.mode === 'year-wise').map((paper) => ({
+    const yearPapers = data.papers.filter(paper => (!paper.mode || paper.mode === 'year-wise') && (!selectedYear || String(paper.year || '') === selectedYear) && (!selectedShift || String(paper.shift || '') === selectedShift))
+    const { categories } = await getPyqCategories()
+    const departments = categories.map(category => ({ slug: category.slug, label: getPyqCategoryLabel(category) }))
+    const years = [...new Set(data.papers.map(paper => paper.year).filter(Boolean).map(String))].sort((a, b) => Number(b) - Number(a))
+    const shifts = [...new Set(data.papers.map(paper => paper.shift).filter(Boolean).map(String))].sort()
+    const items = yearPapers.map((paper) => ({
       title: paper.year ? String(paper.year) : paper.exam_name,
       description: [paper.exam_name, paper.shift, paper.duration_minutes ? `${paper.duration_minutes} minutes` : null].filter(Boolean).join(' · '),
       href: getPyqInstructionHref(paper, { backHref }),
     }))
     return (
       <AssessmentPageShell>
-        <AssessmentFrame demo={false} title={`${data.examName} · Year-wise`} subtitle="Select a previous-year paper to start the test." backHref={root} backLabel={data.examName}>
-          {items.length ? <FlowGrid items={items} /> : <p className="sb-empty-state">No year-wise papers are available for this exam yet.</p>}
+        <AssessmentFrame demo={false} title={`${data.examName} · Year-wise`} subtitle="Filter by department, exam, year and shift." backHref={root} backLabel={data.examName}>
+          <PyqYearFilters root={root} categorySlug={categorySlug} examSlug={examSlug} departments={departments} exams={data.exams} years={years} shifts={shifts} selectedYear={selectedYear} selectedShift={selectedShift}/>
+          {items.length ? <FlowGrid items={items} /> : <p className="sb-empty-state">No year-wise papers match these filters. Clear Year or Shift to see more papers.</p>}
         </AssessmentFrame>
       </AssessmentPageShell>
     )
