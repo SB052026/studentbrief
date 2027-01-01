@@ -1,5 +1,6 @@
 import { createHash, randomBytes } from 'node:crypto'
 import { NextResponse } from 'next/server'
+import { cookies } from 'next/headers'
 import { createClient as createSupabaseClient } from '@supabase/supabase-js'
 import { createClient } from '@/lib/supabase/server'
 import { isAdminIdentity, isGoogleStudentIdentity } from '@/lib/auth/admin'
@@ -32,7 +33,7 @@ function issueRegistrationCookie(response, token, endAt) {
 async function getAuthContext() {
   const supabase = await createClient()
   const { data: { user }, error } = await supabase.auth.getUser()
-  if (error || !isGoogleStudentIdentity(user) || !user.email_confirmed_at) return { user: null, profile: null, admin: false }
+  if (error || !user || user.app_metadata?.provider !== 'google' || !user.email_confirmed_at) return { user: null, profile: null, admin: false }
   const admin = service()
   const { data: profile, error: profileError } = await admin.from('users')
     .select('id,name,email,mobile,dob,age,education,state,district,interested_jobs,city,role,is_blocked')
@@ -72,18 +73,31 @@ export async function GET() {
   if (registration?.is_blocked) return NextResponse.json({ ok: true, authenticated: true, profileComplete: true, blocked: true, registered: false, startAt: timing.startAt, isOpen: timing.isOpen, serverNow: Date.now(), test: timing.test }, { headers: { 'Cache-Control': 'private, no-store, max-age=0' } })
 
   const now = Date.now()
-  const result = { ok: true, authenticated: true, profileComplete: true, registered: Boolean(registration), startAt: timing.startAt,
-    durationMinutes: timing.duration, cutoffAt: Number.isFinite(timing.cutoffAt) ? timing.cutoffAt : null,
-    isOpen: timing.isOpen, isScheduled: timing.validSchedule, serverNow: now, test: timing.test }
-  if (registration) {
+  let registered = false
+  if (registration && now < timing.cutoffAt) {
     const token = randomBytes(32).toString('base64url')
     const tokenHash = createHash('sha256').update(token).digest('hex')
     const { error: rotateError } = await admin.from('live_test_registrations').update({ device_token_hash: tokenHash })
       .eq('id', registration.id).eq('user_id', user.id)
     if (rotateError) return fail('Secure registration session could not be restored.', 503)
-    const response = NextResponse.json(result)
-    return issueRegistrationCookie(response, token, timing.startMs + timing.duration * 60000)
+    registered = true
+    const result = { ok: true, authenticated: true, profileComplete: true, registered, startAt: timing.startAt,
+      durationMinutes: timing.duration, cutoffAt: timing.cutoffAt, isOpen: timing.isOpen, isScheduled: timing.validSchedule, serverNow: now, test: timing.test }
+    return issueRegistrationCookie(NextResponse.json(result), token, timing.startMs + timing.duration * 60000)
   }
+  if (registration && now >= timing.cutoffAt) {
+    const cookieStore = await cookies()
+    const existingToken = cookieStore.get(COOKIE_NAME)?.value
+    if (existingToken) {
+      const existingHash = createHash('sha256').update(existingToken).digest('hex')
+      const { data: cookieRegistration } = await admin.from('live_test_registrations').select('id')
+        .eq('id', registration.id).eq('device_token_hash', existingHash).eq('user_id', user.id).maybeSingle()
+      registered = Boolean(cookieRegistration)
+    }
+  }
+  const result = { ok: true, authenticated: true, profileComplete: true, registered, startAt: timing.startAt,
+    durationMinutes: timing.duration, cutoffAt: Number.isFinite(timing.cutoffAt) ? timing.cutoffAt : null,
+    isOpen: timing.isOpen, isScheduled: timing.validSchedule, serverNow: now, test: timing.test }
   return NextResponse.json(result, { headers: { 'Cache-Control': 'private, no-store, max-age=0' } })
 }
 
