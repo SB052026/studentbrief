@@ -133,11 +133,11 @@ export async function getPyqSubjects(papers = []) {
     selectedIds.length ? supabase.from('mock_subjects').select('id,name').in('id', selectedIds) : Promise.resolve({ data: [], error: null }),
     supabase.from('guest_pyp_questions').select('category').in('pyp_id', ids).not('category', 'is', null).limit(5000),
   ])
-  if (catalog.error || questionRows.error) {
-    console.error('PYQ subject lookup failed:', catalog.error?.message || questionRows.error?.message)
+  if (questionRows.error) {
+    console.error('PYQ subject lookup failed:', questionRows.error.message)
     return []
   }
-  const names = [...(catalog.data || []).map((row) => row.name), ...(questionRows.data || []).map((row) => row.category)]
+  const names = [...(!catalog.error ? (catalog.data || []).map((row) => row.name) : []), ...(questionRows.data || []).map((row) => row.category)]
   return [...new Set(names.map((value) => String(value || '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b))
 }
 
