@@ -35,7 +35,7 @@ export default function AdminPYPPage() {
   const [editingQuestionId, setEditingQuestionId] = useState(null)
   const [departmentIds, setDepartmentIds] = useState([])
   const [form, setForm] = useState({ mode: 'year-wise', exam_name: '', exam_slug: '', year: '', shift: '', subject_ids: [], topic_ids: [], pdf_url: '', description: '', total_marks: '100', duration_minutes: '90', logo_url: '' })
-  const [qForm, setQForm] = useState({ question: '', option_a: '', option_b: '', option_c: '', option_d: '', category: '', exam: '', shift: '', date: '', year: '', correct_option: 'A', explanation: '', question_image: '', option_a_image: '', option_b_image: '', option_c_image: '', option_d_image: '', explanation_image: '', hi: { question: '', option_a: '', option_b: '', option_c: '', option_d: '', explanation: '', question_image: '', option_a_image: '', option_b_image: '', option_c_image: '', option_d_image: '', explanation_image: '' } })
+  const [qForm, setQForm] = useState({ question: '', option_a: '', option_b: '', option_c: '', option_d: '', category: '', topic: '', exam: '', shift: '', date: '', year: '', correct_option: 'A', explanation: '', question_image: '', option_a_image: '', option_b_image: '', option_c_image: '', option_d_image: '', explanation_image: '', hi: { question: '', option_a: '', option_b: '', option_c: '', option_d: '', explanation: '', question_image: '', option_a_image: '', option_b_image: '', option_c_image: '', option_d_image: '', explanation_image: '' } })
 
   async function fetchData() {
     setLoading(true)
@@ -300,7 +300,7 @@ export default function AdminPYPPage() {
               ))}
 
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(150px,1fr))', gap: '0.6rem', margin: '0.8rem 0' }}>
-                {['category','exam','shift','date','year'].map(field => <div key={field}><label style={labelStyle}>{field === 'exam' ? 'Exam Name' : field[0].toUpperCase()+field.slice(1)} (Optional)</label><input style={inputStyle} value={qForm[field]} onChange={e => setQForm(p => ({ ...p, [field]: e.target.value }))} placeholder={field[0].toUpperCase()+field.slice(1)} /></div>)}
+                {['category','topic','exam','shift','date','year'].map(field => <div key={field}><label style={labelStyle}>{field === 'exam' ? 'Exam Name' : field[0].toUpperCase()+field.slice(1)} (Optional)</label><input style={inputStyle} value={qForm[field]} onChange={e => setQForm(p => ({ ...p, [field]: e.target.value }))} placeholder={field[0].toUpperCase()+field.slice(1)} /></div>)}
               </div>
               <label style={labelStyle}>Correct Option</label>
               <select value={qForm.correct_option} onChange={e => setQForm(p => ({ ...p, correct_option: e.target.value }))} style={inputStyle}>
