@@ -196,6 +196,22 @@ export async function POST(request) {
   const { table, parentField } = config
   const action = body?.action
 
+  if (action === 'delete_paper') {
+    if (kind !== 'pyp' || typeof body.parentId !== 'string' || !UUID_RE.test(body.parentId)) return fail('Invalid paper reference.')
+    const { data: paper, error: paperError } = await admin.from('pyp').select('id').eq('id', body.parentId).maybeSingle()
+    if (paperError || !paper) return fail('Paper not found.', 404)
+    const { data: existingRows, error: lookupError } = await admin.from('pyp_questions').select([...IMAGE_FIELDS, 'translations'].join(',')).eq('pyp_id', body.parentId)
+    if (lookupError) return fail('Paper questions could not be verified.', 500)
+    try {
+      for (const row of existingRows || []) await permanentlyDeleteReplacedImages(admin, row, null)
+    } catch {
+      return fail('Paper images could not be permanently deleted; no database rows were changed.', 500)
+    }
+    const { error: deleteError } = await admin.from('pyp').delete().eq('id', body.parentId)
+    if (deleteError) return fail('Paper could not be deleted. Its question images were already permanently deleted.', 500)
+    return NextResponse.json({ ok: true }, { headers: { 'Cache-Control': 'no-store' } })
+  }
+
   if (action === 'list') {
     if (typeof body.parentId !== 'string' || !UUID_RE.test(body.parentId)) return fail('Invalid paper reference.')
     const { data, error } = await admin.from(table).select('*').eq(parentField, body.parentId).order('created_at')
