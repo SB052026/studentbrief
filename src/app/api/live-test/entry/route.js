@@ -8,11 +8,14 @@ import { isAdminIdentity, isGoogleStudentIdentity } from '@/lib/auth/admin'
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
 const COOKIE_NAME = 'sb_live_test_admission'
+function getSessionId(accessToken) { try { return JSON.parse(Buffer.from(accessToken.split('.')[1], 'base64url').toString('utf8')).session_id || null } catch { return null } }
 
 export async function POST() {
   const supabase = await createClient()
   const { data: { user }, error: authError } = await supabase.auth.getUser()
-  if (authError || !isGoogleStudentIdentity(user) || !user.email_confirmed_at) return NextResponse.json({ ok: false, error: 'Google student sign-in required.' }, { status: 401 })
+  const { data: { session } } = await supabase.auth.getSession()
+  const authSessionId = session?.access_token ? getSessionId(session.access_token) : null
+  if (authError || !authSessionId || !isGoogleStudentIdentity(user) || !user.email_confirmed_at) return NextResponse.json({ ok: false, error: 'Google student sign-in required.' }, { status: 401 })
   if (isAdminIdentity(user)) return NextResponse.json({ ok: false, error: 'Admin accounts cannot enter the Live Test waiting room.' }, { status: 403 })
 
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL
@@ -38,7 +41,7 @@ export async function POST() {
 
   const token = randomBytes(32).toString('base64url')
   const tokenHash = createHash('sha256').update(token).digest('hex')
-  const { error: insertError } = await admin.from('live_test_admissions').insert({ token_hash: tokenHash, expires_at: new Date(endAt).toISOString() })
+  const { error: insertError } = await admin.from('live_test_admissions').insert({ token_hash: tokenHash, user_id: user.id, auth_session_id: authSessionId, expires_at: new Date(endAt).toISOString() })
   if (insertError) return NextResponse.json({ ok: false, error: 'Secure waiting-room entry could not be created.' }, { status: 503 })
   const response = NextResponse.json({ ok: true, startAt, endAt, serverNow: now }, { headers: { 'Cache-Control': 'private, no-store, max-age=0' } })
   response.cookies.set(COOKIE_NAME, token, { httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax', path: '/', expires: new Date(endAt + 7 * 86400000), maxAge: 7 * 86400 })
