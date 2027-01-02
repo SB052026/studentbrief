@@ -188,7 +188,8 @@ export default function StudentDashboardPage() {
 
       {error && <div role="alert" style={{ ...card, color: '#9a3412', borderColor: '#fed7aa', background: '#fff7ed', fontSize: 12 }}>{error}</div>}
 
-      <div className="student-dashboard-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 352px), 1fr))', alignItems: 'start', gap: 16, minWidth: 0 }}>
+      <style jsx>{`.student-dashboard-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } @media (max-width: 767px) { .student-dashboard-grid { grid-template-columns: minmax(0, 1fr); } }`}</style>
+      <div className="student-dashboard-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', alignItems: 'start', gap: 16, minWidth: 0 }}>
       <section style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(208px,1fr))', gap: 16 }}>
         {[
           ['Total Attempted', attempts.length, 'Mock Tests + PYQs', 'book'],
