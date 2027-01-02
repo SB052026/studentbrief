@@ -131,8 +131,9 @@ export async function updateSession(request) {
   const isAdminPanelRoute = pathname === ADMIN_PANEL_PATH || pathname.startsWith(ADMIN_PANEL_PATH + '/')
   const isStudentLogin = pathname === '/login'
   const isStudentProfileRoute = pathname === '/complete-profile'
+  const isStudentProfileApiRoute = pathname === '/api/auth/student-profile'
   const isStudentDashboardRoute = pathname === '/dashboard' || pathname.startsWith('/dashboard/')
-  const isStudentRoute = isStudentLogin || isStudentProfileRoute || isStudentDashboardRoute
+  const isStudentRoute = isStudentLogin || isStudentProfileRoute || isStudentProfileApiRoute || isStudentDashboardRoute
 
   if (!isAdminLogin && !isLegacyAdminRoute && !isAdminPanelRoute && !isStudentRoute) return response
 
@@ -179,6 +180,10 @@ export async function updateSession(request) {
   }
 
   if (isStudentRoute) {
+    // The profile API is also passed through this proxy so refreshed auth
+    // cookies reach the Route Handler. Leave API error formatting to the handler.
+    if (isStudentProfileApiRoute) return response
+
     if (isAdmin) {
       return redirectWithCookies(redirectTo(request, ADMIN_PANEL_PATH), response)
     }
