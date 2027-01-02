@@ -51,6 +51,7 @@ export default function LoginPage() {
           {loading ? 'Google पर भेज रहे हैं…' : 'Continue with Google'}
         </button>
         <p style={{ marginTop: 16, color: '#64748b', fontSize: 12, lineHeight: 1.5 }}>हम OTP नहीं भेजते। Google account से authentication होता है।</p>
+        <p style={{ margin: '18px 0 0', textAlign: 'center', color: '#64748b', fontSize: 13 }}>नए student हैं? <Link href="/register" style={{ color: '#26075F', fontWeight: 800 }}>Register करें</Link></p>
       </section>
     </main>
   )
