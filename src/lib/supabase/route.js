@@ -33,14 +33,21 @@ export function createRouteClient(request) {
     }
   )
 
-  function redirect(destination) {
-    const target = destination instanceof URL ? destination : new URL(destination, siteOrigin)
-    const response = NextResponse.redirect(target)
+  function applyPendingCookies(response) {
     pendingCookies.forEach(({ name, value, options }) => response.cookies.set(name, value, options))
     response.headers.set('Cache-Control', 'private, no-store, max-age=0')
     response.headers.set('Referrer-Policy', 'no-referrer')
     return response
   }
 
-  return { supabase, redirect }
+  function redirect(destination) {
+    const target = destination instanceof URL ? destination : new URL(destination, siteOrigin)
+    return applyPendingCookies(NextResponse.redirect(target))
+  }
+
+  function json(payload, init = {}) {
+    return applyPendingCookies(NextResponse.json(payload, init))
+  }
+
+  return { supabase, redirect, json }
 }
