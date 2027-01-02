@@ -64,20 +64,10 @@ export default function CompleteProfilePage() {
       try {
         setLoading(true)
         setError('')
-        // Wait for Supabase browser initialization first. This also consumes
-        // legacy email-link #access_token fragments that the server cannot see.
-        const supabase = createClient()
-        const { data: { session }, error: sessionError } = await supabase.auth.getSession()
-        if (sessionError || !session?.user) {
-          window.location.replace('/login?error=session-expired')
-          return
-        }
-        const { data: { user: verifiedUser }, error: verifiedUserError } = await supabase.auth.getUser()
-        if (verifiedUserError || !verifiedUser?.id) {
-          window.location.replace('/login?error=session-expired')
-          return
-        }
-        const response = await fetch('/api/auth/student-profile', { method: 'GET', cache: 'no-store', credentials: 'include' })
+        // The server profile endpoint is the single auth authority. It reads
+        // Supabase SSR cookies and validates the identity with auth.getUser().
+        // Do not gate this request on a separate browser-side session snapshot.
+        const response = await fetch('/api/auth/student-profile', { method: 'GET', cache: 'no-store', credentials: 'same-origin' })
         const result = await response.json().catch(() => ({}))
         if (!response.ok || !result?.ok || !result.user?.id) {
           if (response.status === 401) {
