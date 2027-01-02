@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import Footer from '@/components/layout/Footer'
+import StudentFloatingDock from '@/components/layout/StudentFloatingDock'
 
 export const dynamic = 'force-dynamic'
 
@@ -30,7 +31,7 @@ export default async function StudentAttemptResultPage({ params }) {
   const score = Number(attempt.marks_obtained || attempt.correct_count || 0)
   const maximum = Number(attempt.max_marks || attempt.total_questions || 0)
 
-  return <div className="page-wrapper" style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', background: '#f5f7fb', fontFamily: 'var(--font-poppins), Poppins, sans-serif' }}>
+  return <div className="page-wrapper sb-student-result" style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', background: '#f5f7fb', fontFamily: 'var(--font-poppins), Poppins, sans-serif' }}>
     <main style={{ width: 'min(100% - 32px, 760px)', margin: '0 auto', padding: '32px 0', flex: 1 }}>
       <Link href="/dashboard" style={{ color: '#244260', fontSize: 12, fontWeight: 700, textDecoration: 'none' }}>← Dashboard</Link>
       <section style={{ marginTop: 24, background: '#fff', border: '1px solid #dfe6ee', borderRadius: 16, padding: 24, boxShadow: '0 4px 16px rgba(20,43,73,.05)' }}>
@@ -42,6 +43,7 @@ export default async function StudentAttemptResultPage({ params }) {
         </div>
       </section>
     </main>
+    <StudentFloatingDock />
     <Footer />
   </div>
 }
