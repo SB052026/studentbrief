@@ -292,7 +292,7 @@ export default function StudentDashboardPage() {
       </section>
       </div>
     </main>
-    <StudentFloatingDock />
+    {dbUser?.role === 'student' ? <StudentFloatingDock /> : null}
     <Footer />
   </div>
 }
