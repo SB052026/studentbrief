@@ -9,7 +9,7 @@ function hasCompleteProfile(profile) {
   const required = ['name', 'mobile', 'dob', 'education', 'state', 'district']
   return required.every(field => typeof profile[field] === 'string' && profile[field].trim().length > 0)
     && EDUCATION_OPTIONS.has(profile.education)
-    && /^\\d{4}-\\d{2}-\\d{2}$/.test(profile.dob)
+    && /^\d{4}-\d{2}-\d{2}$/.test(profile.dob)
     && Number.isInteger(Number(profile.age))
     && Number(profile.age) >= 13
     && Number(profile.age) <= 100
