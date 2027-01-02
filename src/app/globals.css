@@ -1096,3 +1096,207 @@ button, a, input, select, textarea {
 .assessment-flow-arrow {
   display: none !important;
 }
+
+
+/* Student-only Light Steel system, floating dock and tactile motion */
+:root {
+  --sb-steel-0: #F8F9FA;
+  --sb-steel-1: #E9ECEF;
+  --sb-steel-2: #DEE2E6;
+  --sb-steel-3: #CED4DA;
+  --sb-steel-4: #ADB5BD;
+  --sb-steel-5: #6C757D;
+  --sb-steel-6: #495057;
+  --sb-steel-7: #343A40;
+  --sb-steel-8: #212529;
+}
+body.sb-student-experience,
+body:has(.sb-student-entry) {
+  background: var(--sb-steel-0) !important;
+  color: var(--sb-steel-8);
+}
+body.sb-student-experience .page-wrapper,
+body.sb-student-experience .student-dashboard-shell,
+body:has(.sb-student-entry) .sb-student-entry {
+  background: var(--sb-steel-0) !important;
+  color: var(--sb-steel-8) !important;
+}
+body.sb-student-experience h1,
+body.sb-student-experience h2,
+body.sb-student-experience h3,
+body.sb-student-experience .section-title,
+body:has(.sb-student-entry) .sb-student-entry h1 {
+  color: var(--sb-steel-8) !important;
+}
+body.sb-student-experience .page-wrapper a:not(.sb-dock-link),
+body:has(.sb-student-entry) .sb-student-entry a {
+  color: var(--sb-steel-6);
+}
+body.sb-student-experience .student-dashboard-shell > header,
+body.sb-student-experience .sb-assessment-instructions > div:first-child {
+  background: var(--sb-steel-7) !important;
+  border-color: var(--sb-steel-3) !important;
+  box-shadow: none !important;
+}
+body.sb-student-experience .student-dashboard-shell section,
+body.sb-student-experience .student-dashboard-shell article,
+body.sb-student-experience .sb-assessment-list article,
+body.sb-student-experience .sb-assessment-instructions > div:not(:first-child),
+body.sb-student-experience .sb-assessment-active .sb-question-stage > div:nth-child(2) > div:first-child {
+  border-color: var(--sb-steel-3) !important;
+  box-shadow: 0 2px 10px rgba(33,37,41,.045) !important;
+}
+body.sb-student-experience .btn-primary,
+body.sb-student-experience .sb-assessment-instructions > button,
+body:has(.sb-student-entry) .sb-student-entry button[type="submit"],
+body:has(.sb-student-entry) .sb-student-entry button:not(:disabled) {
+  background: var(--sb-steel-8) !important;
+  color: var(--sb-steel-0) !important;
+  border-color: var(--sb-steel-8) !important;
+}
+body.sb-student-experience nav:not(.sb-student-dock) {
+  background: rgba(248,249,250,.96) !important;
+  border-bottom: 1px solid var(--sb-steel-3) !important;
+}
+body.sb-student-experience nav:not(.sb-student-dock) a {
+  color: var(--sb-steel-8) !important;
+}
+body.sb-student-experience nav:not(.sb-student-dock) button {
+  color: var(--sb-steel-7) !important;
+  border-color: var(--sb-steel-3) !important;
+}
+body.sb-student-experience .sb-student-dock {
+  position: fixed;
+  z-index: 120;
+  left: 50%;
+  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%);
+  width: min(440px, calc(100vw - 32px));
+  min-height: 64px;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  align-items: center;
+  gap: 8px;
+  padding: 8px;
+  border: 1px solid var(--sb-steel-3);
+  border-radius: 20px;
+  background: rgba(248,249,250,.88);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+  box-shadow: 0 12px 36px rgba(33,37,41,.14), 0 2px 8px rgba(33,37,41,.08);
+}
+.sb-dock-link {
+  min-width: 0;
+  min-height: 48px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 4px 8px;
+  border-radius: 12px;
+  color: var(--sb-steel-6) !important;
+  text-decoration: none;
+  font-size: 12px;
+  font-weight: 600;
+  transition: background-color 150ms ease-out, color 150ms ease-out, transform 150ms ease-out, box-shadow 150ms ease-out;
+}
+.sb-dock-link.is-active {
+  background: var(--sb-steel-8);
+  color: var(--sb-steel-0) !important;
+  box-shadow: inset 0 1px 2px rgba(255,255,255,.12), 0 2px 5px rgba(33,37,41,.16);
+}
+body.sb-student-experience { padding-bottom: 104px; }
+body.sb-student-experience:has(.sb-student-dock) { padding-bottom: 112px; }
+body.sb-student-experience button,
+body.sb-student-experience a,
+body.sb-student-experience [role="button"],
+body:has(.sb-student-entry) .sb-student-entry button,
+body:has(.sb-student-entry) .sb-student-entry a {
+  transition: transform 150ms ease-out, box-shadow 150ms ease-out, background-color 150ms ease-out, border-color 150ms ease-out, color 150ms ease-out !important;
+}
+body.sb-student-experience button:active,
+body.sb-student-experience a:active,
+body.sb-student-experience [role="button"]:active,
+body:has(.sb-student-entry) .sb-student-entry button:active,
+body:has(.sb-student-entry) .sb-student-entry a:active,
+.sb-dock-link:active {
+  transform: scale(.97) translateY(1px) !important;
+  box-shadow: inset 0 2px 5px rgba(33,37,41,.14) !important;
+}
+body.sb-student-experience button:focus-visible,
+body.sb-student-experience a:focus-visible,
+.sb-dock-link:focus-visible,
+body:has(.sb-student-entry) .sb-student-entry button:focus-visible,
+body:has(.sb-student-entry) .sb-student-entry a:focus-visible {
+  outline: 2px solid var(--sb-steel-6);
+  outline-offset: 3px;
+}
+.sb-newtons-cradle {
+  position: relative;
+  width: 112px;
+  height: 88px;
+  margin: 0 auto;
+}
+.sb-cradle-frame {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  top: 8px;
+  height: 3px;
+  border-radius: 3px;
+  background: var(--sb-steel-3);
+  box-shadow: 0 2px 0 rgba(33,37,41,.05);
+}
+.sb-cradle-string {
+  position: absolute;
+  top: 10px;
+  width: 1.5px;
+  height: 43px;
+  background: var(--sb-steel-3);
+  transform-origin: top center;
+}
+.sb-cradle-ball {
+  position: absolute;
+  top: 48px;
+  width: 16px;
+  height: 16px;
+  margin-left: -7px;
+  border-radius: 50%;
+  background: var(--sb-steel-7);
+  box-shadow: inset -3px -3px 4px rgba(33,37,41,.22), inset 2px 2px 4px rgba(255,255,255,.18), 0 2px 4px rgba(33,37,41,.16);
+  transform-origin: 7px -38px;
+}
+.sb-cradle-string-1,.sb-cradle-ball-1 { left: 20px; animation: sb-cradle-left 1.6s ease-in-out infinite; }
+.sb-cradle-string-2,.sb-cradle-ball-2 { left: 38px; }
+.sb-cradle-string-3,.sb-cradle-ball-3 { left: 56px; }
+.sb-cradle-string-4,.sb-cradle-ball-4 { left: 74px; }
+.sb-cradle-string-5,.sb-cradle-ball-5 { left: 92px; animation: sb-cradle-right 1.6s ease-in-out infinite; }
+.sb-cradle-ball-1,.sb-cradle-ball-5 { background: var(--sb-steel-8); }
+.sb-cradle-ball-3 { background: var(--sb-steel-5); }
+@keyframes sb-cradle-left {
+  0%, 100% { transform: rotate(0deg); }
+  18% { transform: rotate(30deg); }
+  36%, 60% { transform: rotate(0deg); }
+}
+@keyframes sb-cradle-right {
+  0%, 42% { transform: rotate(0deg); }
+  62% { transform: rotate(-30deg); }
+  82%, 100% { transform: rotate(0deg); }
+}
+@media (max-width: 480px) {
+  body.sb-student-experience { padding-bottom: 112px; }
+  body.sb-student-experience .sb-student-dock { bottom: calc(12px + env(safe-area-inset-bottom, 0px)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sb-newtons-cradle *,
+  .sb-dock-link,
+  body.sb-student-experience button,
+  body.sb-student-experience a,
+  body:has(.sb-student-entry) .sb-student-entry button,
+  body:has(.sb-student-entry) .sb-student-entry a {
+    animation: none !important;
+    transition: none !important;
+  }
+  .sb-cradle-string-1,.sb-cradle-ball-1,.sb-cradle-string-5,.sb-cradle-ball-5 { transform: none !important; }
+}
