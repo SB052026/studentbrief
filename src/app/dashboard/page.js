@@ -160,14 +160,14 @@ export default function StudentDashboardPage() {
   return <div className="page-wrapper" style={{ minHeight: '100vh', background: '#f4f6f9', color: '#1b2f49', fontFamily: 'var(--font-poppins), Poppins, sans-serif' }}>
     <header style={{ position: 'sticky', top: 0, zIndex: 100, background: '#142b49', borderBottom: '4px solid #e97836', boxShadow: '0 4px 16px rgba(20,43,73,.12)' }}>
       <div style={{ width: 'min(100% - 32px, 1200px)', minHeight: 72, margin: '0 auto', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 16 }}>
-        <Link href="/" style={{ color: '#fff', textDecoration: 'none', fontSize: 24, fontWeight: 900 }}>Student<span style={{ color: '#f2a06d' }}>Brief</span></Link>
+        <Link href="/dashboard" style={{ color: '#fff', textDecoration: 'none', fontSize: 24, fontWeight: 900 }}>Student<span style={{ color: '#f2a06d' }}>Brief</span></Link>
         <details style={{ position: 'relative' }}>
           <summary style={{ listStyle: 'none', display: 'flex', alignItems: 'center', gap: 8, padding: 8, borderRadius: 8, color: '#fff', cursor: 'pointer', border: '1px solid rgba(255,255,255,.28)' }}>
             <span style={{ width: 32, height: 32, borderRadius: 8, display: 'grid', placeItems: 'center', background: 'rgba(255,255,255,.14)' }}><Icon name="user" size={24} label="Profile"/></span>
             <span style={{ fontSize: 12, fontWeight: 700 }}>{dbUser?.name || 'Profile'}</span><Icon name="chevron" size={16}/>
           </summary>
           <nav aria-label="Profile menu" style={{ position: 'absolute', right: 0, top: 'calc(100% + 8px)', width: 192, padding: 8, display: 'grid', gap: 8, background: '#fff', border: '1px solid #dfe6ee', borderRadius: 8, boxShadow: '0 12px 32px rgba(20,43,73,.16)' }}>
-            <Link href="/" style={{ color: '#243b53', fontSize: 12, fontWeight: 700, padding: 8, textDecoration: 'none' }}>Home</Link>
+            <Link href="/dashboard" style={{ color: '#243b53', fontSize: 12, fontWeight: 700, padding: 8, textDecoration: 'none' }}>Home</Link>
             <Link href="/contact" style={{ color: '#243b53', fontSize: 12, fontWeight: 700, padding: 8, textDecoration: 'none' }}>Contact Us</Link>
             <Link href="/" onClick={logout} aria-disabled={loggingOut} style={{ color: '#a13b32', fontSize: 12, fontWeight: 700, padding: 8, textDecoration: 'none', pointerEvents: loggingOut ? 'none' : 'auto' }}>{loggingOut ? 'Signing out…' : 'Logout'}</Link>
           </nav>
@@ -176,6 +176,7 @@ export default function StudentDashboardPage() {
     </header>
 
     <main style={{ width: 'min(100% - 32px, 1200px)', margin: '0 auto', padding: '32px 0', display: 'grid', gap: 24 }}>
+      {live && <section aria-label="Upcoming Live Test" style={{ ...card, background: '#142b49', color: '#fff', borderColor: '#142b49', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 16 }}><div style={{ minWidth: 0 }}><p style={{ margin: 0, color: '#f2a06d', fontSize: 12, fontWeight: 800 }}>UPCOMING LIVE TEST</p><h2 style={{ margin: '8px 0', color: '#fff', fontSize: 24 }}>{data.upcomingLiveTest?.title || 'Live Test'}</h2><p style={{ margin: 0, color: '#d8e1ec', fontSize: 24, fontWeight: 900, fontVariantNumeric: 'tabular-nums' }}>{countdown}</p><p style={{ ...muted, color: '#d8e1ec', margin: '8px 0 0' }}>{formatDate(liveDate)} · {data.liveSchedule.duration_minutes} minutes</p></div><Link href="/live-test" style={{ display: 'inline-block', color: '#fff', fontSize: 12, fontWeight: 800, padding: 16, border: '1px solid rgba(255,255,255,.3)', borderRadius: 8 }}>Live Test details →</Link></section>}
       <section style={{ ...card, background: '#142b49', borderColor: '#142b49', color: '#fff', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 16 }}>
         <div>
           <p style={{ margin: 0, color: '#f2a06d', fontSize: 12, fontWeight: 800, letterSpacing: '.08em', textTransform: 'uppercase' }}>Your exam preparation</p>
@@ -187,6 +188,7 @@ export default function StudentDashboardPage() {
 
       {error && <div role="alert" style={{ ...card, color: '#9a3412', borderColor: '#fed7aa', background: '#fff7ed', fontSize: 12 }}>{error}</div>}
 
+      <div className="student-dashboard-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 352px), 1fr))', alignItems: 'start', gap: 16, minWidth: 0 }}>
       <section style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(208px,1fr))', gap: 16 }}>
         {[
           ['Total Attempted', attempts.length, 'Mock Tests + PYQs', 'book'],
@@ -226,7 +228,7 @@ export default function StudentDashboardPage() {
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(240px,1fr))', gap: 16 }}>
           <Link href="/dashboard/mock-test" style={{ ...card, textDecoration: 'none', transition: 'transform 150ms ease-out, box-shadow 150ms ease-out' }}><Icon name="book" size={24}/><h3 style={{ color: '#142b49', fontSize: 16, margin: '16px 0 8px' }}>Mock Tests</h3><p style={{ ...muted, margin: 0 }}>Timed full-length and subject practice.</p><span style={{ ...link, display: 'block', marginTop: 16 }}>Browse tests →</span></Link>
           <Link href="/dashboard/pyp" style={{ ...card, textDecoration: 'none', transition: 'transform 150ms ease-out, box-shadow 150ms ease-out' }}><Icon name="book" size={24}/><h3 style={{ color: '#142b49', fontSize: 16, margin: '16px 0 8px' }}>Previous Year Papers</h3><p style={{ ...muted, margin: 0 }}>Practice real previous-year questions.</p><span style={{ ...link, display: 'block', marginTop: 16 }}>Browse PYQs →</span></Link>
-          {live && <div style={{ ...card, background: '#142b49', color: '#fff', borderColor: '#142b49' }}><p style={{ margin: 0, color: '#f2a06d', fontSize: 12, fontWeight: 800 }}>UPCOMING LIVE TEST</p><h3 style={{ margin: '16px 0 8px', color: '#fff', fontSize: 16 }}>{data.upcomingLiveTest?.title || 'Live Test'}</h3><p style={{ margin: 0, color: '#d8e1ec', fontSize: 24, fontWeight: 900, fontVariantNumeric: 'tabular-nums' }}>{countdown}</p><p style={{ ...muted, color: '#d8e1ec', margin: '8px 0 0' }}>{formatDate(liveDate)} · {data.liveSchedule.duration_minutes} minutes</p><Link href="/live-test" style={{ display: 'inline-block', marginTop: 16, color: '#fff', fontSize: 12, fontWeight: 800 }}>Live Test details →</Link></div>}
+
         </div>
       </section>
 
@@ -245,6 +247,7 @@ export default function StudentDashboardPage() {
         {activity.length ? <div style={{ display: 'grid', gap: 16 }}>
           {activity.map(item => <div key={item.id} style={{ display: 'flex', justifyContent: 'space-between', gap: 16, borderBottom: '1px solid #e7edf3', paddingBottom: 16 }}><span style={{ color: '#243b53', fontSize: 12, fontWeight: 700 }}>{item.label}</span><time style={{ ...muted, whiteSpace: 'nowrap' }}>{formatDate(item.date)}</time></div>)}
         </div> : <p style={{ ...muted, margin: 0 }}>Last 90 days में कोई activity record नहीं मिली।</p>}
+      </div>
       </section>
     </main>
     <Footer />
