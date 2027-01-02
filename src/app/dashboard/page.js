@@ -145,7 +145,7 @@ export default function StudentDashboardPage() {
   const weak = topics.filter(x => x.accuracy < 50)
   const moderate = topics.filter(x => x.accuracy >= 50 && x.accuracy < 80)
   const perfect = topics.filter(x => x.accuracy >= 80)
-  const activity = [...(data?.activity || []).map(x => ({ ...x, label: x.test_title || x.test_type || 'Study activity', date: x.created_at })), ...attempts.map(x => ({ id: 'attempt-' + x.id, label: (x.kind || 'Test') + ' completed: ' + x.test_title, date: x.date || x.submitted_at }))].filter(x => x.date && Date.now() - new Date(x.date).getTime() <= 90 * 86400000).sort((a,b) => new Date(b.date) - new Date(a.date)).slice(0, 12)
+  const activity = [...(data?.activity || []).map(x => ({ ...x, label: x.test_title || x.test_type || 'Study activity', date: x.created_at })), ...attempts.map(x => ({ id: 'attempt-' + x.id, label: (x.kind || 'Test') + ' completed: ' + x.test_title, date: x.date || x.submitted_at }))].filter(x => x.date && now > 0 && now - new Date(x.date).getTime() <= 90 * 86400000).sort((a,b) => new Date(b.date) - new Date(a.date)).slice(0, 12)
 
   const live = data?.liveSchedule && data?.upcomingLiveTest
   const liveStart = live ? new Date(data.liveSchedule.start_at || data.upcomingLiveTest.test_date).getTime() : 0
@@ -167,7 +167,7 @@ export default function StudentDashboardPage() {
           <nav aria-label="Profile menu" style={{ position: 'absolute', right: 0, top: 'calc(100% + 8px)', width: 192, padding: 8, display: 'grid', gap: 8, background: '#fff', border: '1px solid #dfe6ee', borderRadius: 8, boxShadow: '0 12px 32px rgba(20,43,73,.16)' }}>
             <Link href="/" style={{ color: '#243b53', fontSize: 12, fontWeight: 700, padding: 8, textDecoration: 'none' }}>Home</Link>
             <Link href="/contact" style={{ color: '#243b53', fontSize: 12, fontWeight: 700, padding: 8, textDecoration: 'none' }}>Contact Us</Link>
-            <a href="/" onClick={logout} aria-disabled={loggingOut} style={{ color: '#a13b32', fontSize: 12, fontWeight: 700, padding: 8, textDecoration: 'none', pointerEvents: loggingOut ? 'none' : 'auto' }}>{loggingOut ? 'Signing out…' : 'Logout'}</a>
+            <Link href="/" onClick={logout} aria-disabled={loggingOut} style={{ color: '#a13b32', fontSize: 12, fontWeight: 700, padding: 8, textDecoration: 'none', pointerEvents: loggingOut ? 'none' : 'auto' }}>{loggingOut ? 'Signing out…' : 'Logout'}</Link>
           </nav>
         </details>
       </div>
