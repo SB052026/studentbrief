@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import Footer from '@/components/layout/Footer'
 import Icon from '@/components/ui/Icon'
@@ -119,7 +119,6 @@ export default function StudentDashboardPage() {
   }, [authLoading, user])
 
   useEffect(() => {
-    setNow(Date.now())
     const timer = window.setInterval(() => setNow(Date.now()), 1000)
     return () => window.clearInterval(timer)
   }, [])
@@ -142,7 +141,7 @@ export default function StudentDashboardPage() {
   const totalQuestions = attempts.reduce((sum, x) => sum + Number(x.total_questions || 0), 0)
   const averageAccuracy = totalQuestions ? Math.round(totalCorrect / totalQuestions * 100) : null
   const streak = getStreak(attempts)
-  const topics = useMemo(() => topicGroups(attempts), [data])
+  const topics = topicGroups(attempts)
   const weak = topics.filter(x => x.accuracy < 50)
   const moderate = topics.filter(x => x.accuracy >= 50 && x.accuracy < 80)
   const perfect = topics.filter(x => x.accuracy >= 80)
