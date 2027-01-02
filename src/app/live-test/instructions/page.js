@@ -45,7 +45,7 @@ export default async function LiveTestInstructionsPage() {
   const { data: test } = await admin.from('live_tests').select('id,title,exam_name,total_questions,languages,instructions,instructions_locked')
     .eq('test_date', schedule.start_at).eq('status', 'upcoming').maybeSingle()
   let content
-  if (!test) content = <section style={{ background: '#fff', border: '1px solid #dbe3ef', borderRadius: 14, padding: 22 }}><h1 style={{ color: '#172f68', fontWeight: 900 }}>Live Test is not scheduled yet.</h1></section>
+  if (!test) content = <section style={{ background: '#fff', border: '1px solid #dbe3ef', borderRadius: 14, padding: 22 }}><h1 style={{ color: '#212529', fontWeight: 900 }}>Live Test is not scheduled yet.</h1></section>
   else if (now >= startAt) redirect('/live-test/attempt')
   else content = <LiveTestInstructionsClient schedule={schedule} test={test} />
   return <div className="page-wrapper"><Navbar /><main style={{ flex: 1, maxWidth: 620, width: '100%', margin: '0 auto', padding: '32px 16px' }}>{content}</main><Footer /></div>
