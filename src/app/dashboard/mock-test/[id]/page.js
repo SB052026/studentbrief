@@ -327,10 +327,10 @@ export default function MockTestExamPage({ params, searchParams }) {
 
   if (loading) {
     return (
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100vh', background: '#F8F5FB' }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100vh', background: '#F8F9FA' }}>
         <div style={{ textAlign: 'center' }}>
           <NewtonCradle />
-          <p style={{ color: '#26075F', fontWeight: 600, fontFamily: 'Poppins, sans-serif' }}>Loading exam...</p>
+          <p style={{ color: '#212529', fontWeight: 600, fontFamily: 'Poppins, sans-serif' }}>Loading exam...</p>
         </div>
       </div>
     )
@@ -365,26 +365,26 @@ export default function MockTestExamPage({ params, searchParams }) {
       ['Speed', speed + ' Q/min'], ['Total Time', formatTime(duration)],
     ]
     return (
-      <div className="sb-assessment-shell sb-assessment-result sb-mock-assessment" style={{ fontFamily: 'Poppins, sans-serif', background: '#F8F5FB', minHeight: '100vh' }}>
-        <header style={{ background: '#26075F', minHeight: '56px', padding: '10px 20px', display: 'flex', alignItems: 'center', gap: '12px' }}>
+      <div className="sb-assessment-shell sb-assessment-result sb-mock-assessment" style={{ fontFamily: 'Poppins, sans-serif', background: '#F8F9FA', minHeight: '100vh' }}>
+        <header style={{ background: '#212529', minHeight: '56px', padding: '10px 20px', display: 'flex', alignItems: 'center', gap: '12px' }}>
           {(siteSettings.logo_url) && <img src={siteSettings.logo_url} alt="Logo" style={{ width: '36px', height: '36px', borderRadius: '8px', objectFit: 'cover' }} />}
-          <span style={{ fontWeight: 900, color: 'white', fontSize: '1.1rem' }}>Student<span style={{ color: '#F4640B' }}>Brief</span></span>
+          <span style={{ fontWeight: 900, color: 'white', fontSize: '1.1rem' }}>Student<span style={{ color: '#495057' }}>Brief</span></span>
         </header>
         <main style={{ maxWidth: '900px', margin: '0 auto', padding: '1.5rem 1rem 2rem', width: '100%', boxSizing: 'border-box' }}>
           <div style={{ margin: '0 0 1.15rem', padding: '0.15rem 0' }}>
-            <p style={{ margin: '0 0 0.3rem', color: '#64748b', fontSize: '0.72rem', fontWeight: 800, letterSpacing: '0.09em', textTransform: 'uppercase' }}>Mock Test Result</p>
-            <h1 style={{ margin: 0, color: '#26075F', fontSize: 'clamp(1.25rem, 3.2vw, 1.75rem)', lineHeight: 1.25, fontWeight: 800, overflowWrap: 'anywhere' }}>{test?.title || 'Mock Test'}</h1>
+            <p style={{ margin: '0 0 0.3rem', color: '#6C757D', fontSize: '0.72rem', fontWeight: 800, letterSpacing: '0.09em', textTransform: 'uppercase' }}>Mock Test Result</p>
+            <h1 style={{ margin: 0, color: '#212529', fontSize: 'clamp(1.25rem, 3.2vw, 1.75rem)', lineHeight: 1.25, fontWeight: 800, overflowWrap: 'anywhere' }}>{test?.title || 'Mock Test'}</h1>
           </div>
           <section style={{ background: '#ffffff', border: '1px solid #eee8f3', borderRadius: '14px', padding: '1rem', boxShadow: '0 3px 14px rgba(38,7,95,.06)', marginBottom: '1.25rem' }}>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(112px,1fr))', gap: '0.65rem' }}>
-              {metrics.map(([label, value]) => <div key={label} style={{ background: '#f8f6fa', border: '1px solid #eee8f3', borderRadius: '10px', padding: '0.8rem', textAlign: 'center', minWidth: 0 }}><div style={{ fontSize: '1.2rem', lineHeight: 1.3, fontWeight: 800, color: '#30213c', overflowWrap: 'anywhere' }}>{value}</div><div style={{ fontSize: '0.68rem', color: '#64748b', fontWeight: 700 }}>{label}</div></div>)}
+              {metrics.map(([label, value]) => <div key={label} style={{ background: '#f8f6fa', border: '1px solid #eee8f3', borderRadius: '10px', padding: '0.8rem', textAlign: 'center', minWidth: 0 }}><div style={{ fontSize: '1.2rem', lineHeight: 1.3, fontWeight: 800, color: '#30213c', overflowWrap: 'anywhere' }}>{value}</div><div style={{ fontSize: '0.68rem', color: '#6C757D', fontWeight: 700 }}>{label}</div></div>)}
             </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap', marginTop: '0.85rem', borderTop: '1px solid #e2e8f0', paddingTop: '0.85rem' }}>
-              <label htmlFor="mock-cutoff" style={{ fontSize: '0.75rem', fontWeight: 700, color: '#334155' }}>Cut-Off Category</label>
-              <select id="mock-cutoff" value={selectedCategory} onChange={e => setSelectedCategory(e.target.value)} style={{ border: '1px solid #cbd5e1', borderRadius: '8px', padding: '7px 10px', background: 'white', color: '#334155' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap', marginTop: '0.85rem', borderTop: '1px solid #DEE2E6', paddingTop: '0.85rem' }}>
+              <label htmlFor="mock-cutoff" style={{ fontSize: '0.75rem', fontWeight: 700, color: '#495057' }}>Cut-Off Category</label>
+              <select id="mock-cutoff" value={selectedCategory} onChange={e => setSelectedCategory(e.target.value)} style={{ border: '1px solid #cbd5e1', borderRadius: '8px', padding: '7px 10px', background: 'white', color: '#495057' }}>
                 {['General','OBC','SC','ST','Women'].map(category => <option key={category} value={category}>{category}</option>)}
               </select>
-              <span style={{ fontSize: '0.75rem', color: '#64748b' }}>Cut-Off: {cutOffValue ?? 'Not provided'}</span>
+              <span style={{ fontSize: '0.75rem', color: '#6C757D' }}>Cut-Off: {cutOffValue ?? 'Not provided'}</span>
             </div>
           </section>
           <h2 style={{ fontSize: '1rem', fontWeight: 900, color: '#1e293b', margin: '0 0 0.75rem' }}>Questions &amp; Answers</h2>
@@ -392,12 +392,12 @@ export default function MockTestExamPage({ params, searchParams }) {
             {questions.map((q, i) => {
               const isCorrect = Boolean(answers[q.id] && answers[q.id] === q.correct_option)
               const reviewTranslation = q.translations?.[language] || {}
-              const yourColor = !answers[q.id] ? '#64748b' : isCorrect ? '#f97316' : '#dc2626'
+              const yourColor = !answers[q.id] ? '#6C757D' : isCorrect ? '#f97316' : '#dc2626'
               
               return <article key={q.id} style={{ background: 'white', borderRadius: '12px', padding: '1rem', boxShadow: '0 2px 10px rgba(15,23,42,.05)' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '1rem' }}>
                   <p style={{ fontSize: '0.88rem', fontWeight: 800, color: '#1e293b', margin: 0, flex: 1 }}>{i + 1}. {q.translations?.[language]?.question || q.question}</p>
-                  <span style={{ flexShrink: 0, fontSize: '0.68rem', fontWeight: 800, color: '#64748b', whiteSpace: 'nowrap' }}>Time Taken: {questionTimes[q.id] || 0}s</span>
+                  <span style={{ flexShrink: 0, fontSize: '0.68rem', fontWeight: 800, color: '#6C757D', whiteSpace: 'nowrap' }}>Time Taken: {questionTimes[q.id] || 0}s</span>
                 </div>
                 {(q.translations?.[language]?.question_image || q.question_image) && <img src={q.translations?.[language]?.question_image || q.question_image} alt="Question" style={{ display: 'block', maxWidth: '100%', maxHeight: '220px', width: 'auto', height: 'auto', objectFit: 'contain', marginTop: '0.6rem' }} />}
                 <div style={{ display: 'grid', gap: 5, marginTop: 10 }}>{(q.options || []).map(option => { const image = reviewTranslation['option_' + option.key.toLowerCase() + '_image'] || option.img; return <div key={option.key} style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 12, color: q.correct_option === option.key ? '#15803d' : '#475569' }}><strong>{option.key}.</strong><span>{reviewTranslation['option_' + option.key.toLowerCase()] || option.value}</span>{image && <img src={image} alt={'Option '+option.key} style={{ maxWidth: 220, maxHeight: 120, width: 'auto', height: 'auto', objectFit: 'contain' }}/>}</div>})}</div>
@@ -406,11 +406,11 @@ export default function MockTestExamPage({ params, searchParams }) {
                   <div style={{ color: '#15803d', fontWeight: 700 }}>Correct Answer: {getCorrectText(q)}</div>
                 </div>
                 
-                {(q.translations?.[language]?.explanation || q.explanation || q.explanation_image) && <details style={{ marginTop: '0.6rem', borderTop: '1px solid #e2e8f0', paddingTop: '0.55rem' }}><summary style={{ cursor: 'pointer', fontSize: '0.75rem', color: '#475569', fontWeight: 700 }}>Explanation</summary>{(q.translations?.[language]?.explanation || q.explanation) && <p style={{ fontSize: '0.76rem', lineHeight: 1.55, color: '#475569', marginTop: '0.45rem' }}>{q.translations?.[language]?.explanation || q.explanation}</p>}{(q.translations?.[language]?.explanation_image || q.explanation_image) && <img src={q.translations?.[language]?.explanation_image || q.explanation_image} alt="Explanation" style={{ display: 'block', maxWidth: '100%', maxHeight: '240px', width: 'auto', height: 'auto', objectFit: 'contain', marginTop: 8 }}/>}</details>}
+                {(q.translations?.[language]?.explanation || q.explanation || q.explanation_image) && <details style={{ marginTop: '0.6rem', borderTop: '1px solid #DEE2E6', paddingTop: '0.55rem' }}><summary style={{ cursor: 'pointer', fontSize: '0.75rem', color: '#475569', fontWeight: 700 }}>Explanation</summary>{(q.translations?.[language]?.explanation || q.explanation) && <p style={{ fontSize: '0.76rem', lineHeight: 1.55, color: '#475569', marginTop: '0.45rem' }}>{q.translations?.[language]?.explanation || q.explanation}</p>}{(q.translations?.[language]?.explanation_image || q.explanation_image) && <img src={q.translations?.[language]?.explanation_image || q.explanation_image} alt="Explanation" style={{ display: 'block', maxWidth: '100%', maxHeight: '240px', width: 'auto', height: 'auto', objectFit: 'contain', marginTop: 8 }}/>}</details>}
               </article>
             })}
           </div>
-          <button onClick={() => router.push('/mock-test')} style={{ width: '100%', marginTop: '1rem', background: '#26075F', color: 'white', padding: '13px', borderRadius: '10px', fontWeight: 800, border: 'none', cursor: 'pointer' }}>Back to Mock Tests</button>
+          <button onClick={() => router.push('/mock-test')} style={{ width: '100%', marginTop: '1rem', background: '#212529', color: 'white', padding: '13px', borderRadius: '10px', fontWeight: 800, border: 'none', cursor: 'pointer' }}>Back to Mock Tests</button>
         </main>
       </div>
     )
@@ -421,17 +421,17 @@ export default function MockTestExamPage({ params, searchParams }) {
   const localizedOptions = currentQuestion?.options?.map(option => ({ ...option, value: currentTranslation['option_' + option.key.toLowerCase()] || option.value, img: currentTranslation['option_' + option.key.toLowerCase() + '_image'] || option.img })) || []
 
   return (
-    <div className="sb-assessment-shell sb-assessment-active sb-mock-assessment" style={{ fontFamily: 'Poppins, sans-serif', background: '#F8F5FB', minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
+    <div className="sb-assessment-shell sb-assessment-active sb-mock-assessment" style={{ fontFamily: 'Poppins, sans-serif', background: '#F8F9FA', minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
 
       {/* TOP HEADER */}
-      <div style={{ background: 'linear-gradient(135deg, #26075F, #590981)', padding: '0 16px', height: '52px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', boxShadow: '0 2px 8px rgba(0,0,0,0.2)', position: 'sticky', top: 0, zIndex: 100 }}>
+      <div style={{ background: 'linear-gradient(135deg, #212529, #343A40)', padding: '0 16px', height: '52px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', boxShadow: '0 2px 8px rgba(0,0,0,0.2)', position: 'sticky', top: 0, zIndex: 100 }}>
         {/* Left - Logo */}
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
           {siteSettings.logo_url
             ? <img src={siteSettings.logo_url} alt="Logo" style={{ width: '32px', height: '32px', borderRadius: '8px', border: '2px solid rgba(255,255,255,0.3)' }} />
-            : <div style={{ width: '32px', height: '32px', borderRadius: '8px', background: '#F4640B', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 900, color: 'white', fontSize: '0.8rem' }}>SB</div>
+            : <div style={{ width: '32px', height: '32px', borderRadius: '8px', background: '#495057', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 900, color: 'white', fontSize: '0.8rem' }}>SB</div>
           }
-          <span style={{ fontWeight: 900, color: 'white', fontSize: '0.9rem', display: 'none' }} className="desktop-only">Student<span style={{ color: '#F4640B' }}>Brief</span></span>
+          <span style={{ fontWeight: 900, color: 'white', fontSize: '0.9rem', display: 'none' }} className="desktop-only">Student<span style={{ color: '#495057' }}>Brief</span></span>
         </div>
 
         {/* Center - Exam Title */}
@@ -442,8 +442,8 @@ export default function MockTestExamPage({ params, searchParams }) {
 
         {/* Right - Timer + Menu */}
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-          {test?.languages?.length > 1 && <select aria-label="Question language" value={language} onChange={e => setLanguage(e.target.value)} style={{ background: 'white', color: '#172f68', border: 0, borderRadius: 7, padding: '6px 7px', fontSize: 11, fontWeight: 800 }}><option value="en">English</option><option value="hi">हिन्दी</option></select>}
-          <div style={{ background: timeLeft < 300 ? '#ef4444' : timeLeft < 600 ? '#F4640B' : 'rgba(255,255,255,0.15)', color: 'white', padding: '5px 12px', borderRadius: '8px', fontWeight: 800, fontSize: '0.85rem', border: '1px solid rgba(255,255,255,0.2)', minWidth: '70px', textAlign: 'center' }}>
+          {test?.languages?.length > 1 && <select aria-label="Question language" value={language} onChange={e => setLanguage(e.target.value)} style={{ background: 'white', color: '#212529', border: 0, borderRadius: 7, padding: '6px 7px', fontSize: 11, fontWeight: 800 }}><option value="en">English</option><option value="hi">हिन्दी</option></select>}
+          <div style={{ background: timeLeft < 300 ? '#ef4444' : timeLeft < 600 ? '#495057' : 'rgba(255,255,255,0.15)', color: 'white', padding: '5px 12px', borderRadius: '8px', fontWeight: 800, fontSize: '0.85rem', border: '1px solid rgba(255,255,255,0.2)', minWidth: '70px', textAlign: 'center' }}>
              {formatTime(timeLeft)}
           </div>
           <button onClick={() => setShowSidebar(!showSidebar)} className="mobile-menu-btn" style={{ background: 'rgba(255,255,255,0.15)', border: '1px solid rgba(255,255,255,0.2)', color: 'white', width: '34px', height: '34px', borderRadius: '8px', cursor: 'pointer', fontSize: '1rem', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>☰</button>
@@ -509,17 +509,17 @@ export default function MockTestExamPage({ params, searchParams }) {
                 { color: '#22c55e', label: 'Answered' },
                 { color: '#ef4444', label: 'Skipped' },
                 { color: '#7c3aed', label: 'Marked' },
-                { color: '#e2e8f0', label: 'Not Visited' },
+                { color: '#DEE2E6', label: 'Not Visited' },
               ].map(({ color, label }) => (
                 <div key={label} style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
                   <div style={{ width: '10px', height: '10px', borderRadius: '2px', background: color }}></div>
-                  <span style={{ fontSize: '0.55rem', color: '#64748b' }}>{label}</span>
+                  <span style={{ fontSize: '0.55rem', color: '#6C757D' }}>{label}</span>
                 </div>
               ))}
             </div>
 
             {/* Question Numbers */}
-            <p style={{ fontSize: '0.68rem', fontWeight: 700, color: '#26075F', marginBottom: '8px' }}>Questions</p>
+            <p style={{ fontSize: '0.68rem', fontWeight: 700, color: '#212529', marginBottom: '8px' }}>Questions</p>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '5px' }}>
               {questions.map((q, index) => {
                 const status = getQStatus(q, index)
@@ -528,11 +528,11 @@ export default function MockTestExamPage({ params, searchParams }) {
                   'review': { bg: '#7c3aed', color: 'white' },
                   'review-answered': { bg: '#7c3aed', color: 'white' },
                   'skipped': { bg: '#ef4444', color: 'white' },
-                  'unattempted': { bg: '#F8F5FB', color: '#64748b' },
+                  'unattempted': { bg: '#F8F9FA', color: '#6C757D' },
                 }
                 const c = colors[status]
                 return (
-                  <button key={q.id} onClick={() => { goToQuestion(index); setShowSidebar(false) }} style={{ width: '32px', height: '32px', borderRadius: '6px', border: index === currentIndex ? '2px solid #26075F' : 'none', cursor: 'pointer', fontWeight: 700, fontSize: '0.72rem', background: c.bg, color: c.color, fontFamily: 'Poppins, sans-serif' }}>
+                  <button key={q.id} onClick={() => { goToQuestion(index); setShowSidebar(false) }} style={{ width: '32px', height: '32px', borderRadius: '6px', border: index === currentIndex ? '2px solid #212529' : 'none', cursor: 'pointer', fontWeight: 700, fontSize: '0.72rem', background: c.bg, color: c.color, fontFamily: 'Poppins, sans-serif' }}>
                     {index + 1}
                   </button>
                 )
@@ -556,7 +556,7 @@ export default function MockTestExamPage({ params, searchParams }) {
           <div style={{ position: 'fixed', top: '50%', left: '50%', transform: 'translate(-50%, -50%)', zIndex: 0, opacity: 0.04, pointerEvents: 'none', userSelect: 'none' }}>
             {(test?.logo_url || siteSettings.logo_url)
               ? <img src={test?.logo_url || siteSettings.logo_url} alt="" style={{ width: '280px', height: '280px', objectFit: 'contain' }} />
-              : <div style={{ fontSize: '5rem', fontWeight: 900, color: '#26075F', whiteSpace: 'nowrap' }}>StudentBrief</div>
+              : <div style={{ fontSize: '5rem', fontWeight: 900, color: '#212529', whiteSpace: 'nowrap' }}>StudentBrief</div>
             }
           </div>
 
@@ -567,12 +567,12 @@ export default function MockTestExamPage({ params, searchParams }) {
               {/* Question Card */}
               <div style={{ background: 'white', borderRadius: '14px', padding: '1.25rem', boxShadow: '0 4px 20px rgba(0,0,0,0.06)', marginBottom: '12px' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
-                  <span style={{ background: '#dbeafe', color: '#1e40af', padding: '3px 10px', borderRadius: '6px', fontSize: '0.72rem', fontWeight: 700 }}>Q. {currentIndex + 1}</span>
+                  <span style={{ background: '#E9ECEF', color: '#343A40', padding: '3px 10px', borderRadius: '6px', fontSize: '0.72rem', fontWeight: 700 }}>Q. {currentIndex + 1}</span>
                   {markedReview[currentQuestion.id] && <span style={{ background: '#ede9fe', color: '#7c3aed', padding: '3px 10px', borderRadius: '6px', fontSize: '0.65rem', fontWeight: 700 }}> Marked</span>}
                 </div>
                 <h2 style={{ fontWeight: 700, color: '#1e293b', fontSize: '0.95rem', lineHeight: 1.6, marginBottom: '12px' }}>{currentTranslation.question || currentQuestion.question}</h2>
                 {(currentTranslation.question_image || currentQuestion.question_image) && (
-                    <div style={{ background: '#f8fafc', borderRadius: '10px', padding: '12px', marginBottom: '14px', display: 'flex', justifyContent: 'center', border: '1px solid #e2e8f0' }}>
+                    <div style={{ background: '#F8F9FA', borderRadius: '10px', padding: '12px', marginBottom: '14px', display: 'flex', justifyContent: 'center', border: '1px solid #DEE2E6' }}>
                       <img src={currentTranslation.question_image || currentQuestion.question_image} alt="Question" style={{ maxWidth: '100%', maxHeight: '200px', objectFit: 'contain' }} />
                     </div>
                   )}
@@ -580,8 +580,8 @@ export default function MockTestExamPage({ params, searchParams }) {
                 {/* Options */}
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                   {localizedOptions.map((option) => (
-                    <button key={option.key} onClick={() => handleAnswer(currentQuestion.id, option.key)} style={{ textAlign: 'left', padding: '10px 12px', borderRadius: '10px', border: `2px solid ${answers[currentQuestion.id] === option.key ? '#26075F' : '#e2e8f0'}`, background: answers[currentQuestion.id] === option.key ? '#dbeafe' : 'white', color: answers[currentQuestion.id] === option.key ? '#1e40af' : '#374151', fontWeight: 600, fontSize: '0.85rem', cursor: 'pointer', fontFamily: 'Poppins, sans-serif', display: 'flex', alignItems: 'center', gap: '10px', transition: 'all 0.15s', width: '100%' }}>
-                      <span style={{ width: '28px', height: '28px', borderRadius: '50%', background: answers[currentQuestion.id] === option.key ? '#26075F' : '#F8F5FB', color: answers[currentQuestion.id] === option.key ? 'white' : '#64748b', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: '0.75rem', flexShrink: 0 }}>{option.key}</span>
+                    <button key={option.key} onClick={() => handleAnswer(currentQuestion.id, option.key)} style={{ textAlign: 'left', padding: '10px 12px', borderRadius: '10px', border: `2px solid ${answers[currentQuestion.id] === option.key ? '#212529' : '#DEE2E6'}`, background: answers[currentQuestion.id] === option.key ? '#E9ECEF' : 'white', color: answers[currentQuestion.id] === option.key ? '#343A40' : '#374151', fontWeight: 600, fontSize: '0.85rem', cursor: 'pointer', fontFamily: 'Poppins, sans-serif', display: 'flex', alignItems: 'center', gap: '10px', transition: 'all 0.15s', width: '100%' }}>
+                      <span style={{ width: '28px', height: '28px', borderRadius: '50%', background: answers[currentQuestion.id] === option.key ? '#212529' : '#F8F9FA', color: answers[currentQuestion.id] === option.key ? 'white' : '#6C757D', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: '0.75rem', flexShrink: 0 }}>{option.key}</span>
                       <span style={{ flex: 1 }}>{option.value}</span>
                       {option.img && <img src={option.img} alt={option.key} style={{ maxWidth: '55%', maxHeight: '120px', width: 'auto', height: 'auto', objectFit: 'contain' }} />}
                     </button>
@@ -591,18 +591,18 @@ export default function MockTestExamPage({ params, searchParams }) {
 
               {/* Bottom Navigation */}
               <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-                <button onClick={() => goToQuestion(prev => Math.max(0, prev - 1))} disabled={currentIndex === 0} style={{ flex: 1, minWidth: '80px', padding: '10px', background: 'white', color: '#26075F', border: '2px solid #26075F', borderRadius: '10px', fontWeight: 700, cursor: currentIndex === 0 ? 'not-allowed' : 'pointer', fontFamily: 'Poppins, sans-serif', fontSize: '0.8rem', opacity: currentIndex === 0 ? 0.4 : 1 }}>
+                <button onClick={() => goToQuestion(prev => Math.max(0, prev - 1))} disabled={currentIndex === 0} style={{ flex: 1, minWidth: '80px', padding: '10px', background: 'white', color: '#212529', border: '2px solid #212529', borderRadius: '10px', fontWeight: 700, cursor: currentIndex === 0 ? 'not-allowed' : 'pointer', fontFamily: 'Poppins, sans-serif', fontSize: '0.8rem', opacity: currentIndex === 0 ? 0.4 : 1 }}>
                    Previous
                 </button>
                 <button onClick={handleMarkReview} style={{ flex: 1, minWidth: '120px', padding: '10px', background: markedReview[currentQuestion.id] ? '#7c3aed' : 'white', color: markedReview[currentQuestion.id] ? 'white' : '#7c3aed', border: '2px solid #7c3aed', borderRadius: '10px', fontWeight: 700, cursor: 'pointer', fontFamily: 'Poppins, sans-serif', fontSize: '0.8rem' }}>
                    {markedReview[currentQuestion.id] ? 'Unmark' : 'Mark Review'}
                 </button>
                 {currentIndex === questions.length - 1 ? (
-                  <button onClick={handleSubmit} style={{ flex: 1, minWidth: '100px', padding: '10px', background: 'linear-gradient(135deg, #F4640B, #FDB10D)', color: 'white', border: 'none', borderRadius: '10px', fontWeight: 700, cursor: 'pointer', fontFamily: 'Poppins, sans-serif', fontSize: '0.8rem' }}>
+                  <button onClick={handleSubmit} style={{ flex: 1, minWidth: '100px', padding: '10px', background: 'linear-gradient(135deg, #495057, #6C757D)', color: 'white', border: 'none', borderRadius: '10px', fontWeight: 700, cursor: 'pointer', fontFamily: 'Poppins, sans-serif', fontSize: '0.8rem' }}>
                     Submit ✓
                   </button>
                 ) : (
-                  <button onClick={() => goToQuestion(prev => Math.min(questions.length - 1, prev + 1))} style={{ flex: 1, minWidth: '100px', padding: '10px', background: 'linear-gradient(135deg, #26075F, #590981)', color: 'white', border: 'none', borderRadius: '10px', fontWeight: 700, cursor: 'pointer', fontFamily: 'Poppins, sans-serif', fontSize: '0.8rem' }}>
+                  <button onClick={() => goToQuestion(prev => Math.min(questions.length - 1, prev + 1))} style={{ flex: 1, minWidth: '100px', padding: '10px', background: 'linear-gradient(135deg, #212529, #343A40)', color: 'white', border: 'none', borderRadius: '10px', fontWeight: 700, cursor: 'pointer', fontFamily: 'Poppins, sans-serif', fontSize: '0.8rem' }}>
                     Save & Next 
                   </button>
                 )}
