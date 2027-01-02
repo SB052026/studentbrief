@@ -235,7 +235,8 @@ export async function updateSession(request) {
       return response
     }
 
-    if (isStudentProfileRoute && isStudentProfileComplete(profile)) {
+    if (isStudentProfileRoute && isStudentProfileComplete(profile)
+      && request.nextUrl.searchParams.get('flow') !== 'register') {
       return redirectWithCookies(redirectTo(request, '/dashboard'), response)
     }
   }
