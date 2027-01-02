@@ -1,4 +1,5 @@
 import { createRouteClient } from '@/lib/supabase/route'
+import { isVerifiedStudentIdentity } from '@/lib/auth/admin'
 
 const ALLOWED_EMAIL_LINK_TYPES = new Set(['signup', 'invite', 'magiclink', 'email'])
 
@@ -23,7 +24,7 @@ export async function GET(request) {
   if (verificationError) return redirect('/login?error=email-link')
 
   const { data: { user }, error: userError } = await supabase.auth.getUser()
-  if (userError || !user) {
+  if (userError || !isVerifiedStudentIdentity(user)) {
     await supabase.auth.signOut({ scope: 'local' })
     return redirect('/login?error=email-link')
   }
