@@ -194,7 +194,7 @@ export default function PypPracticePage({ params, searchParams }) {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         cache: 'no-store',
-        body: JSON.stringify({ kind: 'pyp', testId: pypId, answers, submissionKey: (submissionKeyRef.current ||= window.crypto.randomUUID()), duration_seconds: Math.max(0, Math.floor((Date.now() - startedAtRef.current) / 1000)), ...(subject ? { subject } : {}) }),
+        body: JSON.stringify({ kind: 'pyp', testId: pypId, answers, submissionKey: (submissionKeyRef.current ||= window.crypto.randomUUID()), duration_seconds: Math.max(0, Math.floor((Date.now() - startedAtRef.current) / 1000)), ...(subject ? { subject } : {}), ...(topic ? { topic } : {}) }),
       })
       const payload = await response.json().catch(() => ({}))
       if (!response.ok || !payload.ok || !payload.result) {
