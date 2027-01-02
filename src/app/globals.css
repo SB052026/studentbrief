@@ -1300,3 +1300,17 @@ body:has(.sb-student-entry) .sb-student-entry a:focus-visible {
   }
   .sb-cradle-string-1,.sb-cradle-ball-1,.sb-cradle-string-5,.sb-cradle-ball-5 { transform: none !important; }
 }
+
+/* Result/review surfaces use the same steel hierarchy. */
+body.sb-student-experience .sb-student-result { background: var(--sb-steel-0) !important; }
+body.sb-student-experience .sb-student-result > main > section {
+  background: #F8F9FA !important;
+  border-color: #CED4DA !important;
+  box-shadow: 0 4px 16px rgba(33,37,41,.06) !important;
+}
+body.sb-student-experience .sb-student-result > main > section > div > div {
+  background: #E9ECEF !important;
+  border: 1px solid #DEE2E6;
+}
+body.sb-student-experience .sb-student-result > main > section strong { color: #212529 !important; }
+body.sb-student-experience .sb-student-result > main > section p { color: #6C757D !important; }
