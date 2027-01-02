@@ -31,6 +31,7 @@ export default function PypPracticePage({ params, searchParams }) {
   const [guestResult, setGuestResult] = useState(null)
   const [submitError, setSubmitError] = useState('')
   const submittingRef = useRef(false)
+  const submissionKeyRef = useRef(null)
   const [loading, setLoading] = useState(true)
   const [timeLeft, setTimeLeft] = useState(0)
   const [siteSettings, setSiteSettings] = useState({ logo_url: '' })
@@ -193,7 +194,7 @@ export default function PypPracticePage({ params, searchParams }) {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         cache: 'no-store',
-        body: JSON.stringify({ kind: 'pyp', testId: pypId, answers, ...(subject ? { subject } : {}) }),
+        body: JSON.stringify({ kind: 'pyp', testId: pypId, answers, submissionKey: (submissionKeyRef.current ||= window.crypto.randomUUID()), duration_seconds: Math.max(0, Math.floor((Date.now() - startedAtRef.current) / 1000)), ...(subject ? { subject } : {}) }),
       })
       const payload = await response.json().catch(() => ({}))
       if (!response.ok || !payload.ok || !payload.result) {
