@@ -101,7 +101,7 @@ export default function StudentDashboardPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [loggingOut, setLoggingOut] = useState(false)
-  const [now, setNow] = useState(Date.now())
+  const [now, setNow] = useState(0)
 
   useEffect(() => {
     if (authLoading || !user) return
@@ -119,6 +119,7 @@ export default function StudentDashboardPage() {
   }, [authLoading, user])
 
   useEffect(() => {
+    setNow(Date.now())
     const timer = window.setInterval(() => setNow(Date.now()), 1000)
     return () => window.clearInterval(timer)
   }, [])
@@ -140,7 +141,6 @@ export default function StudentDashboardPage() {
   const totalCorrect = attempts.reduce((sum, x) => sum + Number(x.correct_count || 0), 0)
   const totalQuestions = attempts.reduce((sum, x) => sum + Number(x.total_questions || 0), 0)
   const averageAccuracy = totalQuestions ? Math.round(totalCorrect / totalQuestions * 100) : null
-  const best = attempts.reduce((bestValue, item) => Math.max(bestValue, Number(item.marks_obtained ?? item.correct_count ?? 0)), 0)
   const streak = getStreak(attempts)
   const topics = useMemo(() => topicGroups(attempts), [data])
   const weak = topics.filter(x => x.accuracy < 50)
