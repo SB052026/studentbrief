@@ -205,6 +205,60 @@ export async function POST(request) {
     }
   }
 
+  // Persist a submitted PYQ only for a verified student. The user ID is always
+  // taken from the server-validated Supabase session, never from request JSON.
+  if (kind === 'pyp') {
+    const sessionClient = await createServerSupabaseClient()
+    const { data: { user } } = await sessionClient.auth.getUser()
+    if (user) {
+      const { data: profile } = await sessionClient.from('users').select('role').eq('id', user.id).maybeSingle()
+      if (profile?.role === 'student') {
+        const submissionKey = body?.submissionKey
+        if (typeof submissionKey !== 'string' || !UUID_RE.test(submissionKey)) {
+          return jsonError('Invalid submission reference.', 400)
+        }
+        const durationSeconds = Number(body?.duration_seconds || 0)
+        if (!Number.isInteger(durationSeconds) || durationSeconds < 0 || durationSeconds > 86400) {
+          return jsonError('Invalid attempt duration.', 400)
+        }
+        const submittedAt = new Date().toISOString()
+        const startedAt = new Date(Date.now() - durationSeconds * 1000).toISOString()
+        const attemptRecord = {
+          user_id: user.id,
+          test_kind: 'pyp',
+          pyp_id: testId,
+          status: 'submitted',
+          started_at: startedAt,
+          submitted_at: submittedAt,
+          duration_seconds: durationSeconds,
+          answers,
+          total_questions: Number(result.total_questions || 0),
+          correct_count: Number(result.correct_count || 0),
+          wrong_count: Number(result.wrong_count || 0),
+          skipped_count: Number(result.skipped_count || 0),
+          marks_obtained: Number(result.marks_obtained || 0),
+          max_marks: Number(result.max_marks || 0),
+          submission_key: submissionKey,
+        }
+        const { data: savedAttempt, error: saveError } = await admin
+          .from('test_engine_attempts')
+          .insert(attemptRecord)
+          .select('id')
+          .single()
+        if (saveError && saveError.code !== '23505') {
+          console.error('Student PYQ attempt persistence failed:', saveError.message)
+          return jsonError('Your result was calculated but could not be saved. Please retry once.', 503)
+        }
+        if (savedAttempt?.id) result.attempt_id = savedAttempt.id
+        else {
+          const { data: existingAttempt } = await admin.from('test_engine_attempts')
+            .select('id').eq('user_id', user.id).eq('submission_key', submissionKey).maybeSingle()
+          if (existingAttempt?.id) result.attempt_id = existingAttempt.id
+        }
+      }
+    }
+  }
+
   return NextResponse.json({ ok: true, result }, {
     headers: { 'Cache-Control': 'no-store' },
   })
