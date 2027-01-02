@@ -5,7 +5,7 @@ const PROFILE_FIELDS = 'name,mobile,dob,age,education,state,district,interested_
 const EDUCATION_OPTIONS = new Set(['8th Class', '9th Class', '10th Class', '11th Class', '12th Class', 'Diploma', 'Undergraduate', 'Graduation', 'Postgraduate', 'Masters'])
 
 function getAgeFromDob(value) {
-  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(value || '')) return null
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value || '')) return null
   const [year, month, day] = value.split('-').map(Number)
   const birth = new Date(Date.UTC(year, month - 1, day))
   if (birth.getUTCFullYear() !== year || birth.getUTCMonth() !== month - 1 || birth.getUTCDate() !== day) return null
@@ -73,7 +73,7 @@ export async function POST(request) {
   const age = getAgeFromDob(dob)
 
   if (!name || name.length > 100
-    || !/^[6-9]\\d{9}$/.test(mobile)
+    || !/^[6-9]\d{9}$/.test(mobile)
     || age === null || age < 13 || age > 100
     || !EDUCATION_OPTIONS.has(education)
     || !state || state.length > 100
