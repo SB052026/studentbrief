@@ -161,9 +161,9 @@ export default function StudentDashboardPage() {
   if (!user) return <main style={{ minHeight: '60vh', display: 'grid', placeItems: 'center', fontFamily: 'var(--font-poppins), Poppins, sans-serif' }}><section style={card}><h1 style={title}>Student sign in required</h1><Link href="/login" style={link}>Login to continue</Link></section></main>
 
   return <div className="page-wrapper student-dashboard-shell" style={{ minHeight: '100vh', background: '#f4f6f9', color: '#1b2f49', fontFamily: 'var(--font-poppins), Poppins, sans-serif' }}>
-    <header style={{ position: 'sticky', top: 0, zIndex: 100, background: '#212529', borderBottom: '4px solid #e97836', boxShadow: '0 4px 16px rgba(20,43,73,.12)' }}>
+    <header style={{ position: 'sticky', top: 0, zIndex: 100, background: '#212529', borderBottom: '4px solid #CED4DA', boxShadow: '0 4px 16px rgba(20,43,73,.12)' }}>
       <div className="student-dashboard-header-inner" style={{ width: 'min(calc(100% - 32px), 1200px)', minHeight: 72, margin: '0 auto', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 16 }}>
-        <Link href="/dashboard" style={{ color: '#fff', textDecoration: 'none', fontSize: 24, fontWeight: 900 }}>Student<span style={{ color: '#f2a06d' }}>Brief</span></Link>
+        <Link href="/dashboard" style={{ color: '#fff', textDecoration: 'none', fontSize: 24, fontWeight: 900 }}>Student<span style={{ color: '#ADB5BD' }}>Brief</span></Link>
         <details style={{ position: 'relative' }}>
           <summary style={{ listStyle: 'none', display: 'flex', alignItems: 'center', gap: 8, padding: 8, borderRadius: 8, color: '#fff', cursor: 'pointer', border: '1px solid rgba(255,255,255,.28)' }}>
             <span style={{ width: 32, height: 32, borderRadius: 8, display: 'grid', placeItems: 'center', background: 'rgba(255,255,255,.14)' }}><Icon name="user" size={24} label="Profile"/></span>
@@ -182,16 +182,16 @@ export default function StudentDashboardPage() {
 
       <section className="student-dashboard-welcome" style={{ ...card, background: '#212529', borderColor: '#212529', color: '#fff', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 16 }}>
         <div>
-          <p style={{ margin: 0, color: '#f2a06d', fontSize: 12, fontWeight: 800, letterSpacing: '.08em', textTransform: 'uppercase' }}>Exam preparation</p>
+          <p style={{ margin: 0, color: '#ADB5BD', fontSize: 12, fontWeight: 800, letterSpacing: '.08em', textTransform: 'uppercase' }}>Exam preparation</p>
           <h1 style={{ margin: '8px 0', color: '#fff', fontSize: 40, lineHeight: 1.2 }}>Welcome, {dbUser?.name || 'Student'}</h1>
-          <p style={{ margin: 0, color: '#d8e1ec', fontSize: 16 }}>Your practice and progress.</p>
+          <p style={{ margin: 0, color: '#DEE2E6', fontSize: 16 }}>Your practice and progress.</p>
         </div>
         <Link href="/complete-profile" aria-label="Edit profile" title="Edit profile" style={{ ...iconButton, background: '#fff', borderColor: '#fff' }}><Icon name="edit" size={20}/></Link>
       </section>
 
-      {live && <section className="student-dashboard-live" aria-label="Upcoming Live Test" style={{ ...card, background: '#212529', color: '#fff', borderColor: '#212529', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8, padding: 16 }}><div style={{ minWidth: 0, flex: '1 1 180px' }}><p style={{ margin: 0, color: '#f2a06d', fontSize: 12, fontWeight: 800 }}>LIVE TEST</p><h2 style={{ margin: '8px 0', color: '#fff', fontSize: 16, lineHeight: 1.4, overflowWrap: 'anywhere' }}>{data.upcomingLiveTest?.title || 'Live Test'}</h2><p style={{ margin: 0, color: '#d8e1ec', fontSize: 16, fontWeight: 900, fontVariantNumeric: 'tabular-nums' }}>{countdown}</p><p style={{ ...muted, color: '#d8e1ec', margin: '8px 0 0' }}>{formatDate(liveDate)} · {data.liveSchedule.duration_minutes} minutes</p></div><Link href="/live-test" style={{ display: 'inline-block', color: '#fff', fontSize: 12, fontWeight: 800, padding: 8, border: '1px solid rgba(255,255,255,.3)', borderRadius: 8, flex: '0 0 auto' }}>Details →</Link></section>}
+      {live && <section className="student-dashboard-live" aria-label="Upcoming Live Test" style={{ ...card, background: '#212529', color: '#fff', borderColor: '#212529', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8, padding: 16 }}><div style={{ minWidth: 0, flex: '1 1 180px' }}><p style={{ margin: 0, color: '#ADB5BD', fontSize: 12, fontWeight: 800 }}>LIVE TEST</p><h2 style={{ margin: '8px 0', color: '#fff', fontSize: 16, lineHeight: 1.4, overflowWrap: 'anywhere' }}>{data.upcomingLiveTest?.title || 'Live Test'}</h2><p style={{ margin: 0, color: '#DEE2E6', fontSize: 16, fontWeight: 900, fontVariantNumeric: 'tabular-nums' }}>{countdown}</p><p style={{ ...muted, color: '#DEE2E6', margin: '8px 0 0' }}>{formatDate(liveDate)} · {data.liveSchedule.duration_minutes} minutes</p></div><Link href="/live-test" style={{ display: 'inline-block', color: '#fff', fontSize: 12, fontWeight: 800, padding: 8, border: '1px solid rgba(255,255,255,.3)', borderRadius: 8, flex: '0 0 auto' }}>Details →</Link></section>}
 
-      {error && <div role="alert" style={{ ...card, color: '#9a3412', borderColor: '#fed7aa', background: '#fff7ed', fontSize: 12 }}>{error}</div>}
+      {error && <div role="alert" style={{ ...card, color: '#495057', borderColor: '#CED4DA', background: '#E9ECEF', fontSize: 12 }}>{error}</div>}
 
       <style jsx>{`
       .student-dashboard-shell { min-width: 0; overflow-x: clip; }
