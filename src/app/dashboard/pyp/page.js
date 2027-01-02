@@ -1,5 +1,7 @@
 'use client'
 
+import NewtonCradle from '@/components/ui/NewtonCradle'
+
 import { useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import Link from 'next/link'
@@ -53,7 +55,7 @@ export default function PypPage() {
         </div>
         {loading ? (
           <div style={{ textAlign: 'center', padding: '3rem' }}>
-            <div className="loader" style={{ margin: '0 auto' }}></div>
+            <NewtonCradle />
           </div>
         ) : filteredPapers.length > 0 ? (
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(240px,1fr))', gap: 12 }}>
