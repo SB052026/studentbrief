@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import StateDistrictFields from '@/components/StateDistrictFields'
 import indiaLocations from '@/data/india-states-districts.json'
+import NewtonCradle from '@/components/ui/NewtonCradle'
 
 const initialForm = { name: '', mobile: '', dob: '', age: '', education: '', state: '', district: '', district_other: '', interested_jobs: '' }
 const EDUCATION_OPTIONS = ['8th Class', '9th Class', '10th Class', '11th Class', '12th Class', 'Diploma', 'Undergraduate', 'Graduation', 'Postgraduate', 'Masters']
@@ -198,22 +199,22 @@ export default function CompleteProfilePage() {
     }
   }
 
-  if (loading) return <main style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', color: '#26075F' }}>Profile जाँची जा रही है…</main>
-  if (!user) return <main style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', padding: 20, color: '#334155', fontFamily: 'Arial, sans-serif' }}><section style={{ width: '100%', maxWidth: 420, padding: 24, background: '#fff', border: '1px solid #E8DFF0', borderRadius: 14 }}><h1 style={{ marginTop: 0, color: '#26075F', fontSize: 21 }}>Profile check पूरी नहीं हुई</h1><p role="alert" style={{ color: '#b91c1c', fontSize: 14, lineHeight: 1.6 }}>{error || 'आपका verified session उपलब्ध नहीं है।'}</p><button type="button" onClick={() => setRetryKey(value => value + 1)} style={{ width: '100%', padding: 12, border: 0, borderRadius: 8, background: '#26075F', color: '#fff', fontWeight: 700, cursor: 'pointer' }}>Retry</button><p style={{ marginBottom: 0, textAlign: 'center' }}><a href="/login" style={{ color: '#26075F' }}>Back to student login</a></p></section></main>
+  if (loading) return <main className="sb-student-entry" style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', background: '#F8F9FA' }}><NewtonCradle label="Checking student profile" /></main>
+  if (!user) return <main className="sb-student-entry" style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', padding: 20, color: '#495057', fontFamily: 'Arial, sans-serif' }}><section style={{ width: '100%', maxWidth: 420, padding: 24, background: '#fff', border: '1px solid #CED4DA', borderRadius: 14 }}><h1 style={{ marginTop: 0, color: '#212529', fontSize: 21 }}>Profile check पूरी नहीं हुई</h1><p role="alert" style={{ color: '#b91c1c', fontSize: 14, lineHeight: 1.6 }}>{error || 'आपका verified session उपलब्ध नहीं है।'}</p><button type="button" onClick={() => setRetryKey(value => value + 1)} style={{ width: '100%', padding: 12, border: 0, borderRadius: 8, background: '#26075F', color: '#fff', fontWeight: 700, cursor: 'pointer' }}>Retry</button><p style={{ marginBottom: 0, textAlign: 'center' }}><a href="/login" style={{ color: '#26075F' }}>Back to student login</a></p></section></main>
 
-  const inputStyle = { width: '100%', padding: '12px', border: '1px solid #D8CBE3', borderRadius: 9, fontSize: 14, boxSizing: 'border-box', color: '#0f172a', background: '#fff' }
+  const inputStyle = { width: '100%', padding: '12px', border: '1px solid #CED4DA', borderRadius: 9, fontSize: 14, boxSizing: 'border-box', color: '#0f172a', background: '#fff' }
   const labelStyle = { display: 'block', marginBottom: 6, color: '#334155', fontSize: 13, fontWeight: 700 }
 
   return (
-    <main style={{ minHeight: '100vh', padding: '32px 16px', background: '#F8F5FB', fontFamily: 'Arial, sans-serif' }}>
+    <main className="sb-student-entry" style={{ minHeight: '100vh', padding: '32px 16px', background: '#F8F9FA', fontFamily: 'Arial, sans-serif' }}>
       <form onSubmit={submit} style={{ maxWidth: 620, margin: '0 auto', padding: 26, background: '#fff', border: '1px solid #E8DFF0', borderRadius: 16 }}>
         <h1 style={{ margin: 0, color: '#26075F', fontSize: 26 }}>Complete your student profile</h1>
-        <p style={{ color: '#64748b', fontSize: 14, lineHeight: 1.6 }}>Dashboard खोलने से पहले ये जानकारी भरें। आपका verified account email: {user?.email}</p>
+        <p style={{ color: '#6C757D', fontSize: 14, lineHeight: 1.6 }}>Dashboard खोलने से पहले ये जानकारी भरें। आपका verified account email: {user?.email}</p>
         {error && <p role="alert" style={{ padding: 10, borderRadius: 8, background: '#fef2f2', color: '#b91c1c', fontSize: 13 }}>{error}</p>}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(220px,1fr))', gap: 14 }}>
           <label><span style={labelStyle}>Full name *</span><input required maxLength={100} autoComplete="name" style={inputStyle} value={form.name} onChange={e => update('name', e.target.value)} /></label>
           <label><span style={labelStyle}>Mobile number *</span><input required type="tel" inputMode="numeric" maxLength={10} minLength={10} pattern="[6-9][0-9]{9}" autoComplete="tel-national" style={inputStyle} value={form.mobile} onChange={e => update('mobile', e.target.value)} /></label>
-          <label><span style={labelStyle}>Email *</span><input required type="email" readOnly value={user?.email || ''} style={{ ...inputStyle, background: '#f8fafc' }} /></label>
+          <label><span style={labelStyle}>Email *</span><input required type="email" readOnly value={user?.email || ''} style={{ ...inputStyle, background: '#E9ECEF' }} /></label>
           <label><span style={labelStyle}>Date of Birth *</span><input required type="date" min="1927-01-01" max={localDateString()} style={inputStyle} value={form.dob} onChange={e => update('dob', e.target.value)} /></label>
           <label><span style={labelStyle}>Age (calculated) *</span><input required type="number" min="13" max="100" readOnly style={{ ...inputStyle, background: '#f8fafc' }} value={getAgeFromDob(form.dob)} /></label>
           <label><span style={labelStyle}>Education qualification *</span><select required style={inputStyle} value={form.education} onChange={e => update('education', e.target.value)}><option value="">Select qualification</option>{EDUCATION_OPTIONS.map(option => <option key={option} value={option}>{option}</option>)}</select></label>
