@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
+import NewtonCradle from '@/components/ui/NewtonCradle'
 
 export default function LoginPage() {
   const [loading, setLoading] = useState(false)
@@ -41,15 +42,16 @@ export default function LoginPage() {
   }
 
   return (
-    <main style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', padding: 20, background: '#F8F5FB', fontFamily: 'Arial, sans-serif' }}>
-      <section style={{ width: '100%', maxWidth: 420, padding: 30, background: '#fff', border: '1px solid #E8DFF0', borderRadius: 18, boxShadow: '0 12px 36px rgba(15,23,42,.08)' }}>
-        <Link href="/" style={{ color: '#26075F', textDecoration: 'none', fontWeight: 800 }}> StudentBrief</Link>
+    <main className="sb-student-entry" style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', padding: 20, background: '#F8F9FA', fontFamily: 'Arial, sans-serif' }}>
+      <section style={{ width: '100%', maxWidth: 420, padding: 30, background: '#fff', border: '1px solid #CED4DA', borderRadius: 18, boxShadow: '0 12px 36px rgba(15,23,42,.08)' }}>
+        <Link href="/" style={{ color: '#212529', textDecoration: 'none', fontWeight: 800 }}> StudentBrief</Link>
         <h1 style={{ margin: '24px 0 8px', color: '#26075F', fontSize: 27 }}>Student Login</h1>
-        <p style={{ color: '#64748b', lineHeight: 1.6, fontSize: 14 }}>अपने Google account से सुरक्षित रूप से sign in करें। पहली बार आने पर student profile पूरी करनी होगी।</p>
+        <p style={{ color: '#6C757D', lineHeight: 1.6, fontSize: 14 }}>अपने Google account से सुरक्षित रूप से sign in करें। पहली बार आने पर student profile पूरी करनी होगी।</p>
         {error && <p role="alert" style={{ color: '#b91c1c', background: '#fef2f2', border: '1px solid #fecaca', borderRadius: 8, padding: 10, fontSize: 13 }}>{error}</p>}
-        <button onClick={continueWithGoogle} disabled={loading} style={{ width: '100%', marginTop: 18, padding: 14, border: 0, borderRadius: 10, background: loading ? '#94a3b8' : '#26075F', color: '#fff', fontSize: 15, fontWeight: 700, cursor: loading ? 'wait' : 'pointer' }}>
+        <button onClick={continueWithGoogle} disabled={loading} style={{ width: '100%', marginTop: 18, padding: 14, border: 0, borderRadius: 10, background: loading ? '#ADB5BD' : '#212529', color: '#fff', fontSize: 15, fontWeight: 700, cursor: loading ? 'wait' : 'pointer' }}>
           {loading ? 'Google पर भेज रहे हैं…' : 'Continue with Google'}
         </button>
+        {loading && <NewtonCradle label="Connecting to Google" />}
         <p style={{ marginTop: 16, color: '#64748b', fontSize: 12, lineHeight: 1.5 }}>हम OTP नहीं भेजते। Google account से authentication होता है।</p>
         <p style={{ margin: '18px 0 0', textAlign: 'center', color: '#64748b', fontSize: 13 }}>नए student हैं? <Link href="/register" style={{ color: '#26075F', fontWeight: 800 }}>Register करें</Link></p>
       </section>
