@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Navbar from '@/components/layout/Navbar'
+import NewtonCradle from '@/components/ui/NewtonCradle'
 import Footer from '@/components/layout/Footer'
 import { LiveTestCountdown } from '@/components/LiveTestScheduleClient'
 import { createClient } from '@/lib/supabase/client'
@@ -77,7 +78,7 @@ export default function LiveTestPage() {
         <p style={{ fontSize: 12, color: '#64748b', marginTop: 3 }}>{status.test.total_questions} questions · {status.durationMinutes || '—'} minutes · {(status.test.languages || ['en']).join(' + ')}</p>
       </div>}
       {status.isScheduled && status.startAt && <LiveTestCountdown startAt={status.startAt} serverNow={status.serverNow} />}
-      {status.loading ? <p role="status">Checking registration…</p>
+      {status.loading ? <NewtonCradle label="Checking Live Test registration" />
         : status.adminBlocked ? <div role="alert" style={{ background: '#fef2f2', border: '1px solid #fecaca', color: '#991b1b', borderRadius: 10, padding: 14 }}>Admin accounts cannot register for or enter the Live Test.</div>
         : status.blocked ? <div role="alert" style={{ background: '#fef2f2', border: '1px solid #fecaca', color: '#991b1b', borderRadius: 10, padding: 14 }}>This registration is blocked. Please contact the administrator.</div>
         : !status.isOpen ? <div role="status" style={{ background: '#fff7ed', border: '1px solid #fed7aa', color: '#9a3412', borderRadius: 10, padding: 14 }}><strong>Registration Closed</strong><p style={{ marginTop: 6, fontSize: 13 }}>Registration closes 60 seconds before the scheduled test start.</p></div>
