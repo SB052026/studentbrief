@@ -1,6 +1,7 @@
 'use client'
 
 import NewtonCradle from '@/components/ui/NewtonCradle'
+import StudentFloatingDock from '@/components/layout/StudentFloatingDock'
 
 import { useEffect, useRef, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
@@ -611,6 +612,7 @@ export default function MockTestExamPage({ params, searchParams }) {
           )}
         </div>
       </div>
+      <StudentFloatingDock />
     </div>
   )
 }
