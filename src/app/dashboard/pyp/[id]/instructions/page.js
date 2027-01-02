@@ -1,5 +1,7 @@
 'use client'
 
+import NewtonCradle from '@/components/ui/NewtonCradle'
+
 import { useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { submitPublicEvent } from '@/lib/submitPublicEvent'
@@ -116,7 +118,7 @@ export default function PYPInstructionsPage({ params, searchParams }) {
   if (loading) return (
     <div className="page-wrapper">
       <Navbar />
-      <div style={{ textAlign: 'center', padding: '3rem' }}><div className="loader" style={{ margin: '0 auto' }}></div></div>
+      <div style={{ textAlign: 'center', padding: '3rem' }}><NewtonCradle /></div>
       <Footer />
     </div>
   )
