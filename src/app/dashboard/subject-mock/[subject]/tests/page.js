@@ -1,5 +1,7 @@
 'use client'
 
+import NewtonCradle from '@/components/ui/NewtonCradle'
+
 import { useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import Link from 'next/link'
@@ -46,7 +48,7 @@ export default function SubjectTestsPage({ params }) {
         <p style={{ color: '#64748b', fontSize: '0.9rem', marginBottom: '1.5rem' }}>Available Mock Tests</p>
 
         {loading ? (
-          <div style={{ textAlign: 'center', padding: '3rem' }}><div className="loader" style={{ margin: '0 auto' }}></div></div>
+          <div style={{ textAlign: 'center', padding: '3rem' }}><NewtonCradle /></div>
         ) : tests.length > 0 ? (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
             {tests.map(test => {
