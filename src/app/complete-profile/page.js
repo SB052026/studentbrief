@@ -64,21 +64,23 @@ export default function CompleteProfilePage() {
       try {
         setLoading(true)
         setError('')
-        const supabase = createClient()
-        const { data: { user: authUser }, error: authError } = await supabase.auth.getUser()
-        if (authError || !authUser || !(authUser.email_confirmed_at || authUser.confirmed_at)) {
-          router.replace('/login?error=email-link')
-          return
+        const response = await fetch('/api/auth/student-profile', { method: 'GET', cache: 'no-store', credentials: 'same-origin' })
+        const result = await response.json().catch(() => ({}))
+        if (!response.ok || !result?.ok || !result.user?.id) {
+          if (response.status === 401) {
+            router.replace('/login?error=session-expired')
+            return
+          }
+          throw new Error(result?.error || 'PROFILE_LOAD_FAILED')
         }
-        const { data: existing, error: profileError } = await supabase.from('users')
-          .select('name,mobile,dob,age,education,state,district,interested_jobs,role')
-          .eq('id', authUser.id).maybeSingle()
-        if (profileError) {
-          if (active) setError('Profile load नहीं हो पाई। दोबारा कोशिश करें।')
-        } else if (existing?.role === 'student' && ['name','mobile','dob','education','state','district'].every(k => String(existing[k] ?? '').trim())) {
+        const authUser = result.user
+        const existing = result.profile
+        const forceRegistration = new URLSearchParams(window.location.search).get('flow') === 'register'
+        if (!forceRegistration && existing?.role === 'student' && ['name','mobile','dob','education','state','district'].every(k => String(existing[k] ?? '').trim())) {
           router.replace(requestedNext)
           return
-        } else if (active && existing) {
+        }
+        if (active && existing) {
           const stateEntry = indiaLocations.states.find((item) => item.name === existing.state)
           const savedDistrict = String(existing.district || '')
           const districtExists = stateEntry?.districts.includes(savedDistrict) && savedDistrict !== 'Other'
@@ -91,7 +93,7 @@ export default function CompleteProfilePage() {
             district_other: districtExists ? '' : savedDistrict,
           })
         } else if (active) {
-          setForm(prev => ({ ...prev, name: authUser.user_metadata?.full_name || authUser.user_metadata?.name || '', }))
+          setForm(prev => ({ ...prev, name: authUser.name || '', }))
         }
         if (active) setUser(authUser)
       } catch {
@@ -120,18 +122,12 @@ export default function CompleteProfilePage() {
     const email = String(user.email || '').trim().toLowerCase()
     const dob = form.dob
     const age = getAgeFromDob(dob)
-    const emailParts = email.split('@')
-    const emailValid = email.length <= 254 && emailParts.length === 2
-      && emailParts[0].length > 0 && emailParts[1].includes('.')
-      && emailParts[1].split('.').at(-1).length >= 2
-      && !email.split('').some((character) => character.charCodeAt(0) <= 32)
-
     if (!/^[6-9][0-9]{9}$/.test(mobile)) {
       setError('सही 10 अंकों का भारतीय mobile number डालें।')
       return
     }
-    if (!emailValid) {
-      setError('Verified account में valid email उपलब्ध नहीं है।')
+    if (!email || email.length > 254) {
+      setError('Google account email उपलब्ध नहीं है।')
       return
     }
     if (!dob || !Number.isInteger(age) || age < 13 || age > 100 || dob > localDateString()) {
@@ -164,14 +160,28 @@ export default function CompleteProfilePage() {
     setSaving(true)
     setError('')
     try {
-      const supabase = createClient()
-      const { data: existing, error: lookupError } = await supabase.from('users').select('id').eq('id', user.id).maybeSingle()
-      if (lookupError) throw lookupError
-      const query = existing
-        ? supabase.from('users').update({ name: payload.name, email: payload.email, mobile: payload.mobile, dob: payload.dob, age: payload.age, education: payload.education, state: payload.state, district: payload.district, interested_jobs: payload.interested_jobs, role: 'student' }).eq('id', user.id)
-        : supabase.from('users').insert(payload)
-      const { error: saveError } = await query
-      if (saveError) throw saveError
+      const response = await fetch('/api/auth/student-profile', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: payload.name,
+          mobile: payload.mobile,
+          dob: payload.dob,
+          education: payload.education,
+          state: payload.state,
+          district: payload.district,
+          interested_jobs: payload.interested_jobs,
+        }),
+      })
+      const result = await response.json().catch(() => ({}))
+      if (!response.ok || !result?.ok) {
+        if (response.status === 401) {
+          window.location.replace('/login?error=session-expired')
+          return
+        }
+        throw new Error(result?.error || 'PROFILE_SAVE_FAILED')
+      }
       window.location.replace(requestedNext)
     } catch {
       setError('Profile save नहीं हुई। कृपया फिर कोशिश करें।')
