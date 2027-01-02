@@ -38,14 +38,14 @@ export default function SubjectTestsPage({ params }) {
       <main style={{ flex: 1, maxWidth: '900px', margin: '0 auto', width: '100%', padding: '1.5rem 1rem' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.75rem', marginBottom: '1rem' }}>
           <Link href="/dashboard/subject-mock" style={{ color: '#1a3c8f', textDecoration: 'none' }}>Subject Mock</Link>
-          <span style={{ color: '#94a3b8' }}></span>
-          <span style={{ color: '#64748b' }}>{subject?.name}</span>
+          <span style={{ color: '#ADB5BD' }}></span>
+          <span style={{ color: '#6C757D' }}>{subject?.name}</span>
         </div>
 
         <h1 style={{ fontSize: '1.5rem', fontWeight: 900, color: '#1a3c8f', marginBottom: '0.25rem' }}>
           {subject?.name}
         </h1>
-        <p style={{ color: '#64748b', fontSize: '0.9rem', marginBottom: '1.5rem' }}>Available Mock Tests</p>
+        <p style={{ color: '#6C757D', fontSize: '0.9rem', marginBottom: '1.5rem' }}>Available Mock Tests</p>
 
         {loading ? (
           <div style={{ textAlign: 'center', padding: '3rem' }}><NewtonCradle /></div>
@@ -59,7 +59,7 @@ export default function SubjectTestsPage({ params }) {
                 <div key={test.id} style={{ background: 'white', borderRadius: '14px', padding: '1.25rem', boxShadow: '0 2px 12px rgba(0,0,0,0.06)' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '0.5rem' }}>
                     <h3 style={{ fontWeight: 700, color: '#1e293b', fontSize: '0.95rem' }}>{test.title}</h3>
-                    <span style={{ background: '#dbeafe', color: '#1e40af', padding: '3px 10px', borderRadius: '9999px', fontSize: '0.7rem', fontWeight: 700, flexShrink: 0 }}>{test.total_questions} Q</span>
+                    <span style={{ background: '#E9ECEF', color: '#343A40', padding: '3px 10px', borderRadius: '9999px', fontSize: '0.7rem', fontWeight: 700, flexShrink: 0 }}>{test.total_questions} Q</span>
                   </div>
                   {(topic || section || subsection) && (
                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px', marginBottom: '0.75rem' }}>
@@ -68,7 +68,7 @@ export default function SubjectTestsPage({ params }) {
                       {subsection && <span style={{ background: '#f1f5f9', color: '#475569', padding: '2px 8px', borderRadius: '9999px', fontSize: '0.65rem', fontWeight: 600 }}>{subsection}</span>}
                     </div>
                   )}
-                  <p style={{ fontSize: '0.78rem', color: '#64748b', marginBottom: '0.75rem' }}> {test.duration_minutes} minutes</p>
+                  <p style={{ fontSize: '0.78rem', color: '#6C757D', marginBottom: '0.75rem' }}> {test.duration_minutes} minutes</p>
                   <div style={{ display: 'flex', gap: '0.75rem' }}>
                     <Link href={`/dashboard/mock-test/instructions?id=${test.id}&title=${encodeURIComponent(test.title)}`} style={{ flex: 2, display: 'block', textAlign: 'center', background: `linear-gradient(135deg, ${subject?.color || '#1a3c8f'}, ${subject?.color || '#1a3c8f'}cc)`, color: 'white', padding: '10px', borderRadius: '10px', fontWeight: 700, fontSize: '0.85rem', textDecoration: 'none' }}>
                        Practice
@@ -78,7 +78,7 @@ export default function SubjectTestsPage({ params }) {
                          PDF
                       </a>
                     ) : (
-                      <div style={{ flex: 1, textAlign: 'center', background: '#f1f5f9', color: '#94a3b8', padding: '10px', borderRadius: '10px', fontSize: '0.82rem' }}>
+                      <div style={{ flex: 1, textAlign: 'center', background: '#f1f5f9', color: '#ADB5BD', padding: '10px', borderRadius: '10px', fontSize: '0.82rem' }}>
                         PDF N/A
                       </div>
                     )}
@@ -88,7 +88,7 @@ export default function SubjectTestsPage({ params }) {
             })}
           </div>
         ) : (
-          <div style={{ textAlign: 'center', padding: '3rem', color: '#94a3b8' }}>
+          <div style={{ textAlign: 'center', padding: '3rem', color: '#ADB5BD' }}>
             <p style={{ fontSize: '3rem', marginBottom: '1rem' }}></p>
             <p style={{ fontWeight: 600 }}>Is subject ke liye abhi koi test nahi hai</p>
             <p style={{ fontSize: '0.82rem', marginTop: '0.5rem' }}>Coming soon!</p>
