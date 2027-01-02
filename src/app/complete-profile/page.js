@@ -200,13 +200,13 @@ export default function CompleteProfilePage() {
   }
 
   if (loading) return <main className="sb-student-entry" style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', background: '#F8F9FA' }}><NewtonCradle label="Checking student profile" /></main>
-  if (!user) return <main className="sb-student-entry" style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', padding: 20, color: '#495057', fontFamily: 'Arial, sans-serif' }}><section style={{ width: '100%', maxWidth: 420, padding: 24, background: '#fff', border: '1px solid #CED4DA', borderRadius: 14 }}><h1 style={{ marginTop: 0, color: '#212529', fontSize: 21 }}>Profile check पूरी नहीं हुई</h1><p role="alert" style={{ color: '#b91c1c', fontSize: 14, lineHeight: 1.6 }}>{error || 'आपका verified session उपलब्ध नहीं है।'}</p><button type="button" onClick={() => setRetryKey(value => value + 1)} style={{ width: '100%', padding: 12, border: 0, borderRadius: 8, background: '#26075F', color: '#fff', fontWeight: 700, cursor: 'pointer' }}>Retry</button><p style={{ marginBottom: 0, textAlign: 'center' }}><a href="/login" style={{ color: '#26075F' }}>Back to student login</a></p></section></main>
+  if (!user) return <main className="sb-student-entry" style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', padding: 20, color: '#495057', fontFamily: 'var(--font-poppins), Poppins, sans-serif' }}><section style={{ width: '100%', maxWidth: 420, padding: 24, background: '#fff', border: '1px solid #CED4DA', borderRadius: 14 }}><h1 style={{ marginTop: 0, color: '#212529', fontSize: 21 }}>Profile check पूरी नहीं हुई</h1><p role="alert" style={{ color: '#b91c1c', fontSize: 14, lineHeight: 1.6 }}>{error || 'आपका verified session उपलब्ध नहीं है।'}</p><button type="button" onClick={() => setRetryKey(value => value + 1)} style={{ width: '100%', padding: 12, border: 0, borderRadius: 8, background: '#26075F', color: '#fff', fontWeight: 700, cursor: 'pointer' }}>Retry</button><p style={{ marginBottom: 0, textAlign: 'center' }}><a href="/login" style={{ color: '#26075F' }}>Back to student login</a></p></section></main>
 
   const inputStyle = { width: '100%', padding: '12px', border: '1px solid #CED4DA', borderRadius: 9, fontSize: 14, boxSizing: 'border-box', color: '#0f172a', background: '#fff' }
   const labelStyle = { display: 'block', marginBottom: 6, color: '#334155', fontSize: 13, fontWeight: 700 }
 
   return (
-    <main className="sb-student-entry" style={{ minHeight: '100vh', padding: '32px 16px', background: '#F8F9FA', fontFamily: 'Arial, sans-serif' }}>
+    <main className="sb-student-entry" style={{ minHeight: '100vh', padding: '32px 16px', background: '#F8F9FA', fontFamily: 'var(--font-poppins), Poppins, sans-serif' }}>
       <form onSubmit={submit} style={{ maxWidth: 620, margin: '0 auto', padding: 26, background: '#fff', border: '1px solid #E8DFF0', borderRadius: 16 }}>
         <h1 style={{ margin: 0, color: '#26075F', fontSize: 26 }}>Complete your student profile</h1>
         <p style={{ color: '#6C757D', fontSize: 14, lineHeight: 1.6 }}>Dashboard खोलने से पहले ये जानकारी भरें। आपका verified account email: {user?.email}</p>
