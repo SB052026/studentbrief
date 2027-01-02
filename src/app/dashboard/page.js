@@ -247,8 +247,8 @@ export default function StudentDashboardPage() {
         {activity.length ? <div style={{ display: 'grid', gap: 16 }}>
           {activity.map(item => <div key={item.id} style={{ display: 'flex', justifyContent: 'space-between', gap: 16, borderBottom: '1px solid #e7edf3', paddingBottom: 16 }}><span style={{ color: '#243b53', fontSize: 12, fontWeight: 700 }}>{item.label}</span><time style={{ ...muted, whiteSpace: 'nowrap' }}>{formatDate(item.date)}</time></div>)}
         </div> : <p style={{ ...muted, margin: 0 }}>Last 90 days में कोई activity record नहीं मिली।</p>}
-      </div>
       </section>
+      </div>
     </main>
     <Footer />
   </div>
