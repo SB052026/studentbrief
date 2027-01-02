@@ -1,5 +1,7 @@
 'use client'
 
+import NewtonCradle from '@/components/ui/NewtonCradle'
+
 import { useEffect, useRef, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { shuffleArray, formatTime } from '@/lib/utils'
@@ -249,7 +251,7 @@ export default function PypPracticePage({ params, searchParams }) {
     return (
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100vh', background: '#F8F5FB' }}>
         <div style={{ textAlign: 'center' }}>
-          <div className="loader" style={{ margin: '0 auto 1rem' }}></div>
+          <NewtonCradle />
           <p style={{ color: '#26075F', fontWeight: 600, fontFamily: 'Poppins, sans-serif' }}>Loading paper...</p>
         </div>
       </div>
