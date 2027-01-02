@@ -249,10 +249,10 @@ export default function PypPracticePage({ params, searchParams }) {
 
   if (loading) {
     return (
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100vh', background: '#F8F5FB' }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100vh', background: '#F8F9FA' }}>
         <div style={{ textAlign: 'center' }}>
           <NewtonCradle />
-          <p style={{ color: '#26075F', fontWeight: 600, fontFamily: 'Poppins, sans-serif' }}>Loading paper...</p>
+          <p style={{ color: '#212529', fontWeight: 600, fontFamily: 'Poppins, sans-serif' }}>Loading paper...</p>
         </div>
       </div>
     )
@@ -260,11 +260,11 @@ export default function PypPracticePage({ params, searchParams }) {
 
   if (questions.length === 0) {
     return (
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100vh', background: '#F8F5FB', fontFamily: 'Poppins, sans-serif' }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100vh', background: '#F8F9FA', fontFamily: 'Poppins, sans-serif' }}>
         <div style={{ textAlign: 'center' }}>
           <span style={{ fontSize: '3rem', display: 'block', marginBottom: '1rem' }}></span>
-          <h2 style={{ fontWeight: 800, color: '#26075F', marginBottom: '0.5rem' }}>{submitError || 'No Questions Available'}</h2>
-          <button onClick={() => router.push(backHref)} style={{ background: '#26075F', color: 'white', padding: '12px 28px', borderRadius: '12px', fontWeight: 700, border: 'none', cursor: 'pointer', fontFamily: 'Poppins, sans-serif', marginTop: '1rem' }}> Back to PYP</button>
+          <h2 style={{ fontWeight: 800, color: '#212529', marginBottom: '0.5rem' }}>{submitError || 'No Questions Available'}</h2>
+          <button onClick={() => router.push(backHref)} style={{ background: '#212529', color: 'white', padding: '12px 28px', borderRadius: '12px', fontWeight: 700, border: 'none', cursor: 'pointer', fontFamily: 'Poppins, sans-serif', marginTop: '1rem' }}> Back to PYP</button>
         </div>
       </div>
     )
@@ -299,39 +299,39 @@ export default function PypPracticePage({ params, searchParams }) {
       ['Speed', speed + ' Q/min'], ['Total Time', formatTime(duration)],
     ]
     return (
-      <div className="sb-assessment-shell sb-assessment-result sb-pyp-assessment sb-pyp-assessment-result" style={{ fontFamily: 'Poppins, sans-serif', background: '#F8F5FB', minHeight: '100vh' }}>
-        <header style={{ background: '#26075F', minHeight: '56px', padding: '10px 20px', display: 'flex', alignItems: 'center', gap: '12px' }}>
+      <div className="sb-assessment-shell sb-assessment-result sb-pyp-assessment sb-pyp-assessment-result" style={{ fontFamily: 'Poppins, sans-serif', background: '#F8F9FA', minHeight: '100vh' }}>
+        <header style={{ background: '#212529', minHeight: '56px', padding: '10px 20px', display: 'flex', alignItems: 'center', gap: '12px' }}>
           {(paper?.logo_url || siteSettings.logo_url) && <img src={paper?.logo_url || siteSettings.logo_url} alt="Logo" style={{ width: '36px', height: '36px', borderRadius: '8px', objectFit: 'cover' }} />}
-          <span style={{ fontWeight: 900, color: 'white', fontSize: '1.1rem' }}>Student<span style={{ color: '#F4640B' }}>Brief</span></span>
-          {questions.some(q => q.translations?.hi) && <select value={language} onChange={e => setLanguage(e.target.value)} aria-label="Question language" style={{ padding: 7, borderRadius: 7, color: '#26075F', background: '#fff' }}><option value="en">English</option><option value="hi">हिन्दी</option></select>}
+          <span style={{ fontWeight: 900, color: 'white', fontSize: '1.1rem' }}>Student<span style={{ color: '#495057' }}>Brief</span></span>
+          {questions.some(q => q.translations?.hi) && <select value={language} onChange={e => setLanguage(e.target.value)} aria-label="Question language" style={{ padding: 7, borderRadius: 7, color: '#212529', background: '#fff' }}><option value="en">English</option><option value="hi">हिन्दी</option></select>}
         </header>
         <main style={{ maxWidth: '900px', margin: '0 auto', padding: '1.5rem 1rem 2rem', width: '100%', boxSizing: 'border-box' }}>
           <div style={{ margin: '0 0 1.15rem', padding: '0.15rem 0' }}>
-            <p style={{ margin: '0 0 0.3rem', color: '#64748b', fontSize: '0.72rem', fontWeight: 800, letterSpacing: '0.09em', textTransform: 'uppercase' }}>PYQ Result</p>
-            <h1 style={{ margin: 0, color: '#26075F', fontSize: 'clamp(1.25rem, 3.2vw, 1.75rem)', lineHeight: 1.25, fontWeight: 800, overflowWrap: 'anywhere' }}>{paper?.exam_name || 'Previous Year Paper'}{paper?.year ? ' · ' + paper.year : ''}{subject ? ` · ${subject}` : ''}</h1>
+            <p style={{ margin: '0 0 0.3rem', color: '#6C757D', fontSize: '0.72rem', fontWeight: 800, letterSpacing: '0.09em', textTransform: 'uppercase' }}>PYQ Result</p>
+            <h1 style={{ margin: 0, color: '#212529', fontSize: 'clamp(1.25rem, 3.2vw, 1.75rem)', lineHeight: 1.25, fontWeight: 800, overflowWrap: 'anywhere' }}>{paper?.exam_name || 'Previous Year Paper'}{paper?.year ? ' · ' + paper.year : ''}{subject ? ` · ${subject}` : ''}</h1>
           </div>
           <section style={{ background: '#ffffff', border: '1px solid #eee8f3', borderRadius: '14px', padding: '1rem', boxShadow: '0 3px 14px rgba(38,7,95,.06)', marginBottom: '1.25rem' }}>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(112px,1fr))', gap: '0.65rem' }}>
-              {metrics.map(([label, value]) => <div key={label} style={{ background: '#f8f6fa', border: '1px solid #eee8f3', borderRadius: '10px', padding: '0.8rem', textAlign: 'center', minWidth: 0 }}><div style={{ fontSize: '1.2rem', lineHeight: 1.3, fontWeight: 800, color: '#30213c', overflowWrap: 'anywhere' }}>{value}</div><div style={{ fontSize: '0.68rem', color: '#64748b', fontWeight: 700 }}>{label}</div></div>)}
+              {metrics.map(([label, value]) => <div key={label} style={{ background: '#f8f6fa', border: '1px solid #eee8f3', borderRadius: '10px', padding: '0.8rem', textAlign: 'center', minWidth: 0 }}><div style={{ fontSize: '1.2rem', lineHeight: 1.3, fontWeight: 800, color: '#30213c', overflowWrap: 'anywhere' }}>{value}</div><div style={{ fontSize: '0.68rem', color: '#6C757D', fontWeight: 700 }}>{label}</div></div>)}
             </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap', marginTop: '0.85rem', borderTop: '1px solid #e2e8f0', paddingTop: '0.85rem' }}>
-              <label htmlFor="pyq-cutoff" style={{ fontSize: '0.75rem', fontWeight: 700, color: '#334155' }}>Cut-Off Category</label>
-              <select id="pyq-cutoff" value={selectedCategory} onChange={e => setSelectedCategory(e.target.value)} style={{ border: '1px solid #cbd5e1', borderRadius: '8px', padding: '7px 10px', background: 'white', color: '#334155' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap', marginTop: '0.85rem', borderTop: '1px solid #DEE2E6', paddingTop: '0.85rem' }}>
+              <label htmlFor="pyq-cutoff" style={{ fontSize: '0.75rem', fontWeight: 700, color: '#495057' }}>Cut-Off Category</label>
+              <select id="pyq-cutoff" value={selectedCategory} onChange={e => setSelectedCategory(e.target.value)} style={{ border: '1px solid #cbd5e1', borderRadius: '8px', padding: '7px 10px', background: 'white', color: '#495057' }}>
                 {['General','OBC','SC','ST','Women'].map(category => <option key={category} value={category}>{category}</option>)}
               </select>
-              <span style={{ fontSize: '0.75rem', color: '#64748b' }}>Cut-Off: {cutOffValue ?? 'Not provided'}</span>
+              <span style={{ fontSize: '0.75rem', color: '#6C757D' }}>Cut-Off: {cutOffValue ?? 'Not provided'}</span>
             </div>
           </section>
           <h2 style={{ fontSize: '1rem', fontWeight: 900, color: '#1e293b', margin: '0 0 0.75rem' }}>Questions &amp; Answers</h2>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.8rem' }}>
             {questions.map((q, i) => {
               const isCorrect = Boolean(answers[q.id] && answers[q.id] === q.correct_option)
-              const yourColor = !answers[q.id] ? '#64748b' : isCorrect ? '#f97316' : '#dc2626'
+              const yourColor = !answers[q.id] ? '#6C757D' : isCorrect ? '#f97316' : '#dc2626'
               const metadata = [['Category', q.category], ['Exam', q.exam], ['Shift', q.shift], ['Date', q.date], ['Year', q.year]].filter(([,v]) => v !== null && v !== undefined && String(v).trim() !== '')
               return <article key={q.id} style={{ background: 'white', borderRadius: '12px', padding: '1rem', boxShadow: '0 2px 10px rgba(15,23,42,.05)' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '1rem' }}>
                   <p style={{ fontSize: '0.88rem', fontWeight: 800, color: '#1e293b', margin: 0, flex: 1 }}>{i + 1}. {q.translations?.[language]?.question || q.question}</p>
-                  <span style={{ flexShrink: 0, fontSize: '0.68rem', fontWeight: 800, color: '#64748b', whiteSpace: 'nowrap' }}>Time Taken: {questionTimes[q.id] || 0}s</span>
+                  <span style={{ flexShrink: 0, fontSize: '0.68rem', fontWeight: 800, color: '#6C757D', whiteSpace: 'nowrap' }}>Time Taken: {questionTimes[q.id] || 0}s</span>
                 </div>
                 {(q.translations?.[language]?.question_image || q.question_image) && <img src={q.translations?.[language]?.question_image || q.question_image} alt="Question" style={{ display: 'block', maxWidth: '100%', maxHeight: '220px', width: 'auto', height: 'auto', objectFit: 'contain', marginTop: '0.6rem' }} />}
                 <div style={{ display: 'grid', gap: '0.4rem', marginTop: '0.65rem' }}>{['A','B','C','D'].map(key => { const field = 'option_' + key.toLowerCase(); const translated = q.translations?.[language] || {}; const text = translated[field] || q[field]; const image = translated[field + '_image'] || q[field + '_image']; return <div key={key} style={{ display: 'flex', gap: 8, alignItems: 'center', color: answers[q.id] === key ? yourColor : '#475569', fontSize: '0.78rem' }}><strong>{key}.</strong><span>{text}</span>{image && <img src={image} alt={'Option ' + key} style={{ maxWidth: 220, maxHeight: 120, width: 'auto', height: 'auto', objectFit: 'contain' }} />}</div> })}</div>
@@ -339,13 +339,13 @@ export default function PypPracticePage({ params, searchParams }) {
                   <div style={{ color: yourColor, fontWeight: 700 }}>Your Answer: {getAnswerText(q, answers[q.id])}</div>
                   <div style={{ color: '#15803d', fontWeight: 700 }}>Correct Answer: {getCorrectText(q)}</div>
                 </div>
-                {(() => { const source = [q.exam || paper?.exam_name, q.year || paper?.year, q.shift || paper?.shift].filter(Boolean).join(' • '); return source ? <div style={{ display: 'inline-flex', marginTop: '0.6rem', padding: '4px 9px', borderRadius: 999, background: '#eff6ff', color: '#1e40af', fontSize: '0.68rem', fontWeight: 800 }}>{source}</div> : null })()}
-                {(q.translations?.[language]?.explanation || q.explanation || q.translations?.[language]?.explanation_image || q.explanation_image) && <details style={{ marginTop: '0.6rem', borderTop: '1px solid #e2e8f0', paddingTop: '0.55rem' }}><summary style={{ cursor: 'pointer', fontSize: '0.75rem', color: '#475569', fontWeight: 700 }}>Explanation</summary><p style={{ fontSize: '0.76rem', lineHeight: 1.55, color: '#475569', marginTop: '0.45rem' }}>{q.translations?.[language]?.explanation || q.explanation}</p>{(q.translations?.[language]?.explanation_image || q.explanation_image) && <img src={q.translations?.[language]?.explanation_image || q.explanation_image} alt="Explanation" style={{ display: 'block', maxWidth: '100%', maxHeight: '240px', width: 'auto', height: 'auto', objectFit: 'contain', marginTop: 8 }} />}</details>}
-                {metadata.length > 0 && <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem 0.7rem', marginTop: '0.55rem', fontSize: '0.66rem', color: '#64748b' }}>{metadata.filter(([label]) => !['Exam','Year','Shift'].includes(label)).map(([label,value]) => <span key={label}><strong>{label}:</strong> {value}</span>)}</div>}
+                {(() => { const source = [q.exam || paper?.exam_name, q.year || paper?.year, q.shift || paper?.shift].filter(Boolean).join(' • '); return source ? <div style={{ display: 'inline-flex', marginTop: '0.6rem', padding: '4px 9px', borderRadius: 999, background: '#E9ECEF', color: '#343A40', fontSize: '0.68rem', fontWeight: 800 }}>{source}</div> : null })()}
+                {(q.translations?.[language]?.explanation || q.explanation || q.translations?.[language]?.explanation_image || q.explanation_image) && <details style={{ marginTop: '0.6rem', borderTop: '1px solid #DEE2E6', paddingTop: '0.55rem' }}><summary style={{ cursor: 'pointer', fontSize: '0.75rem', color: '#475569', fontWeight: 700 }}>Explanation</summary><p style={{ fontSize: '0.76rem', lineHeight: 1.55, color: '#475569', marginTop: '0.45rem' }}>{q.translations?.[language]?.explanation || q.explanation}</p>{(q.translations?.[language]?.explanation_image || q.explanation_image) && <img src={q.translations?.[language]?.explanation_image || q.explanation_image} alt="Explanation" style={{ display: 'block', maxWidth: '100%', maxHeight: '240px', width: 'auto', height: 'auto', objectFit: 'contain', marginTop: 8 }} />}</details>}
+                {metadata.length > 0 && <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem 0.7rem', marginTop: '0.55rem', fontSize: '0.66rem', color: '#6C757D' }}>{metadata.filter(([label]) => !['Exam','Year','Shift'].includes(label)).map(([label,value]) => <span key={label}><strong>{label}:</strong> {value}</span>)}</div>}
               </article>
             })}
           </div>
-          <button onClick={() => router.push('/dashboard/pyp')} style={{ width: '100%', marginTop: '1rem', background: '#26075F', color: 'white', padding: '13px', borderRadius: '10px', fontWeight: 800, border: 'none', cursor: 'pointer' }}>Back to PYP</button>
+          <button onClick={() => router.push('/dashboard/pyp')} style={{ width: '100%', marginTop: '1rem', background: '#212529', color: 'white', padding: '13px', borderRadius: '10px', fontWeight: 800, border: 'none', cursor: 'pointer' }}>Back to PYP</button>
         </main>
       </div>
     )
@@ -355,13 +355,13 @@ export default function PypPracticePage({ params, searchParams }) {
   const currentTranslation = currentQuestion?.translations?.[language] || {}
 
   return (
-    <div className="sb-assessment-shell sb-assessment-active sb-pyp-assessment sb-pyp-assessment-active" style={{ fontFamily: 'Poppins, sans-serif', background: '#F8F5FB', minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
+    <div className="sb-assessment-shell sb-assessment-active sb-pyp-assessment sb-pyp-assessment-active" style={{ fontFamily: 'Poppins, sans-serif', background: '#F8F9FA', minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
       {/* TOP HEADER */}
-      <div style={{ background: 'linear-gradient(135deg, #26075F, #590981)', padding: '0 16px', height: '52px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', boxShadow: '0 2px 8px rgba(0,0,0,0.2)', position: 'sticky', top: 0, zIndex: 100 }}>
+      <div style={{ background: 'linear-gradient(135deg, #212529, #343A40)', padding: '0 16px', height: '52px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', boxShadow: '0 2px 8px rgba(0,0,0,0.2)', position: 'sticky', top: 0, zIndex: 100 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
           {siteSettings.logo_url
             ? <img src={siteSettings.logo_url} alt="Logo" style={{ width: '32px', height: '32px', borderRadius: '8px', border: '2px solid rgba(255,255,255,0.3)' }} />
-            : <div style={{ width: '32px', height: '32px', borderRadius: '8px', background: '#F4640B', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 900, color: 'white', fontSize: '0.8rem' }}>SB</div>
+            : <div style={{ width: '32px', height: '32px', borderRadius: '8px', background: '#495057', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 900, color: 'white', fontSize: '0.8rem' }}>SB</div>
           }
         </div>
         <div style={{ textAlign: 'center', flex: 1, padding: '0 12px' }}>
@@ -369,8 +369,8 @@ export default function PypPracticePage({ params, searchParams }) {
           <p style={{ color: 'rgba(191,219,254,0.8)', fontSize: '0.62rem' }}>PYQ Practice · Q {currentIndex + 1}/{questions.length}</p>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-          {questions.some(q => q.translations?.hi) && <select value={language} onChange={e => setLanguage(e.target.value)} aria-label="Question language" style={{ padding: '6px 8px', borderRadius: '7px', color: '#26075F', background: '#fff', maxWidth: 112 }}><option value="en">English</option><option value="hi">हिन्दी</option></select>}
-          <div style={{ background: timeLeft < 300 ? '#ef4444' : timeLeft < 600 ? '#F4640B' : 'rgba(255,255,255,0.15)', color: 'white', padding: '5px 12px', borderRadius: '8px', fontWeight: 800, fontSize: '0.85rem', border: '1px solid rgba(255,255,255,0.2)', minWidth: '70px', textAlign: 'center' }}>
+          {questions.some(q => q.translations?.hi) && <select value={language} onChange={e => setLanguage(e.target.value)} aria-label="Question language" style={{ padding: '6px 8px', borderRadius: '7px', color: '#212529', background: '#fff', maxWidth: 112 }}><option value="en">English</option><option value="hi">हिन्दी</option></select>}
+          <div style={{ background: timeLeft < 300 ? '#ef4444' : timeLeft < 600 ? '#495057' : 'rgba(255,255,255,0.15)', color: 'white', padding: '5px 12px', borderRadius: '8px', fontWeight: 800, fontSize: '0.85rem', border: '1px solid rgba(255,255,255,0.2)', minWidth: '70px', textAlign: 'center' }}>
              {formatTime(timeLeft)}
           </div>
           <button onClick={() => setShowSidebar(!showSidebar)} className="mobile-menu-btn-pyp" style={{ background: 'rgba(255,255,255,0.15)', border: '1px solid rgba(255,255,255,0.2)', color: 'white', width: '34px', height: '34px', borderRadius: '8px', cursor: 'pointer', fontSize: '1rem', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>☰</button>
@@ -416,14 +416,14 @@ export default function PypPracticePage({ params, searchParams }) {
               </div>
             </div>
 
-            <p style={{ fontSize: '0.68rem', fontWeight: 700, color: '#26075F', marginBottom: '8px' }}>Questions</p>
+            <p style={{ fontSize: '0.68rem', fontWeight: 700, color: '#212529', marginBottom: '8px' }}>Questions</p>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '5px' }}>
               {questions.map((q, index) => {
                 const status = getQStatus(q, index)
-                const colors = { 'answered': { bg: '#22c55e', color: 'white' }, 'review': { bg: '#7c3aed', color: 'white' }, 'review-answered': { bg: '#7c3aed', color: 'white' }, 'skipped': { bg: '#ef4444', color: 'white' }, 'unattempted': { bg: '#F8F5FB', color: '#64748b' } }
+                const colors = { 'answered': { bg: '#22c55e', color: 'white' }, 'review': { bg: '#7c3aed', color: 'white' }, 'review-answered': { bg: '#7c3aed', color: 'white' }, 'skipped': { bg: '#ef4444', color: 'white' }, 'unattempted': { bg: '#F8F9FA', color: '#6C757D' } }
                 const c = colors[status]
                 return (
-                  <button key={q.id} onClick={() => { goToQuestion(index); setShowSidebar(false) }} style={{ width: '32px', height: '32px', borderRadius: '6px', border: index === currentIndex ? '2px solid #26075F' : 'none', cursor: 'pointer', fontWeight: 700, fontSize: '0.72rem', background: c.bg, color: c.color, fontFamily: 'Poppins, sans-serif' }}>
+                  <button key={q.id} onClick={() => { goToQuestion(index); setShowSidebar(false) }} style={{ width: '32px', height: '32px', borderRadius: '6px', border: index === currentIndex ? '2px solid #212529' : 'none', cursor: 'pointer', fontWeight: 700, fontSize: '0.72rem', background: c.bg, color: c.color, fontFamily: 'Poppins, sans-serif' }}>
                     {index + 1}
                   </button>
                 )
@@ -444,7 +444,7 @@ export default function PypPracticePage({ params, searchParams }) {
           <div style={{ position: 'fixed', top: '50%', left: '50%', transform: 'translate(-50%, -50%)', zIndex: 0, opacity: 0.04, pointerEvents: 'none', userSelect: 'none' }}>
             {(paper?.logo_url || siteSettings.logo_url)
               ? <img src={paper?.logo_url || siteSettings.logo_url} alt="" style={{ width: '280px', height: '280px', objectFit: 'contain' }} />
-              : <div style={{ fontSize: '5rem', fontWeight: 900, color: '#26075F', whiteSpace: 'nowrap' }}>StudentBrief</div>
+              : <div style={{ fontSize: '5rem', fontWeight: 900, color: '#212529', whiteSpace: 'nowrap' }}>StudentBrief</div>
             }
           </div>
 
@@ -453,21 +453,21 @@ export default function PypPracticePage({ params, searchParams }) {
             <div style={{ position: 'relative', zIndex: 1 }}>
               <div style={{ background: 'white', borderRadius: '14px', padding: '1.25rem', boxShadow: '0 4px 20px rgba(0,0,0,0.06)', marginBottom: '12px' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
-                  <span style={{ background: '#dbeafe', color: '#1e40af', padding: '3px 10px', borderRadius: '6px', fontSize: '0.72rem', fontWeight: 700 }}>Q. {currentIndex + 1}</span>
+                  <span style={{ background: '#E9ECEF', color: '#343A40', padding: '3px 10px', borderRadius: '6px', fontSize: '0.72rem', fontWeight: 700 }}>Q. {currentIndex + 1}</span>
                   {markedReview[currentQuestion.id] && <span style={{ background: '#ede9fe', color: '#7c3aed', padding: '3px 10px', borderRadius: '6px', fontSize: '0.65rem', fontWeight: 700 }}> Marked</span>}
                 </div>
                 <h2 style={{ fontWeight: 700, color: '#1e293b', fontSize: '0.95rem', lineHeight: 1.6, marginBottom: '12px' }}>{currentTranslation.question || currentQuestion.question}</h2>
-                {(() => { const source = [currentQuestion.exam || paper?.exam_name, currentQuestion.year || paper?.year, currentQuestion.shift || paper?.shift].filter(Boolean).join(' • '); return source ? <div style={{ display: 'inline-flex', marginBottom: 10, padding: '4px 9px', borderRadius: 999, background: '#eff6ff', color: '#1e40af', fontSize: '0.68rem', fontWeight: 800 }}>{source}</div> : null })()}
+                {(() => { const source = [currentQuestion.exam || paper?.exam_name, currentQuestion.year || paper?.year, currentQuestion.shift || paper?.shift].filter(Boolean).join(' • '); return source ? <div style={{ display: 'inline-flex', marginBottom: 10, padding: '4px 9px', borderRadius: 999, background: '#E9ECEF', color: '#343A40', fontSize: '0.68rem', fontWeight: 800 }}>{source}</div> : null })()}
                 {(currentTranslation.question_image || currentQuestion.question_image) && (
-                    <div style={{ background: '#f8fafc', borderRadius: '10px', padding: '12px', marginBottom: '14px', display: 'flex', justifyContent: 'center', border: '1px solid #e2e8f0' }}>
+                    <div style={{ background: '#F8F9FA', borderRadius: '10px', padding: '12px', marginBottom: '14px', display: 'flex', justifyContent: 'center', border: '1px solid #DEE2E6' }}>
                       <img src={currentTranslation.question_image || currentQuestion.question_image} alt="Question" style={{ display: 'block', maxWidth: '100%', maxHeight: '220px', width: 'auto', height: 'auto', objectFit: 'contain' }} />
                     </div>
                   )}
 
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                   {currentQuestion.options.map((option) => { const field = 'option_' + option.key.toLowerCase(); const value = currentTranslation[field] || option.value; const image = currentTranslation[field + '_image'] || option.img; return (
-                    <button key={option.key} onClick={() => handleAnswer(currentQuestion.id, option.key)} style={{ textAlign: 'left', padding: '12px 14px', borderRadius: '10px', border: `2px solid ${answers[currentQuestion.id] === option.key ? '#26075F' : '#e2e8f0'}`, background: answers[currentQuestion.id] === option.key ? '#dbeafe' : 'white', color: answers[currentQuestion.id] === option.key ? '#1e40af' : '#374151', fontWeight: 600, fontSize: '0.85rem', cursor: 'pointer', fontFamily: 'Poppins, sans-serif', display: 'flex', alignItems: 'center', gap: '10px', transition: 'all 0.15s' }}>
-                      <span style={{ width: '26px', height: '26px', borderRadius: '50%', background: answers[currentQuestion.id] === option.key ? '#26075F' : '#F8F5FB', color: answers[currentQuestion.id] === option.key ? 'white' : '#64748b', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: '0.75rem', flexShrink: 0 }}>{option.key}</span>
+                    <button key={option.key} onClick={() => handleAnswer(currentQuestion.id, option.key)} style={{ textAlign: 'left', padding: '12px 14px', borderRadius: '10px', border: `2px solid ${answers[currentQuestion.id] === option.key ? '#212529' : '#DEE2E6'}`, background: answers[currentQuestion.id] === option.key ? '#E9ECEF' : 'white', color: answers[currentQuestion.id] === option.key ? '#343A40' : '#374151', fontWeight: 600, fontSize: '0.85rem', cursor: 'pointer', fontFamily: 'Poppins, sans-serif', display: 'flex', alignItems: 'center', gap: '10px', transition: 'all 0.15s' }}>
+                      <span style={{ width: '26px', height: '26px', borderRadius: '50%', background: answers[currentQuestion.id] === option.key ? '#212529' : '#F8F9FA', color: answers[currentQuestion.id] === option.key ? 'white' : '#6C757D', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: '0.75rem', flexShrink: 0 }}>{option.key}</span>
                       <span style={{ flex: 1 }}>{value}</span>
                       {image && <img src={image} alt={option.key} style={{ maxWidth: '55%', maxHeight: '120px', width: 'auto', height: 'auto', objectFit: 'contain', borderRadius: '4px' }} />}
                     </button>
@@ -476,18 +476,18 @@ export default function PypPracticePage({ params, searchParams }) {
               </div>
 
               <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-                <button onClick={() => goToQuestion(prev => Math.max(0, prev - 1))} disabled={currentIndex === 0} style={{ flex: 1, minWidth: '80px', padding: '10px', background: 'white', color: '#26075F', border: '2px solid #26075F', borderRadius: '10px', fontWeight: 700, cursor: currentIndex === 0 ? 'not-allowed' : 'pointer', fontFamily: 'Poppins, sans-serif', fontSize: '0.8rem', opacity: currentIndex === 0 ? 0.4 : 1 }}>
+                <button onClick={() => goToQuestion(prev => Math.max(0, prev - 1))} disabled={currentIndex === 0} style={{ flex: 1, minWidth: '80px', padding: '10px', background: 'white', color: '#212529', border: '2px solid #212529', borderRadius: '10px', fontWeight: 700, cursor: currentIndex === 0 ? 'not-allowed' : 'pointer', fontFamily: 'Poppins, sans-serif', fontSize: '0.8rem', opacity: currentIndex === 0 ? 0.4 : 1 }}>
                    Previous
                 </button>
                 <button onClick={handleMarkReview} style={{ flex: 1, minWidth: '120px', padding: '10px', background: markedReview[currentQuestion.id] ? '#7c3aed' : 'white', color: markedReview[currentQuestion.id] ? 'white' : '#7c3aed', border: '2px solid #7c3aed', borderRadius: '10px', fontWeight: 700, cursor: 'pointer', fontFamily: 'Poppins, sans-serif', fontSize: '0.8rem' }}>
                    {markedReview[currentQuestion.id] ? 'Unmark' : 'Mark Review'}
                 </button>
                 {currentIndex === questions.length - 1 ? (
-                  <button onClick={handleSubmit} style={{ flex: 1, minWidth: '100px', padding: '10px', background: 'linear-gradient(135deg, #F4640B, #FDB10D)', color: 'white', border: 'none', borderRadius: '10px', fontWeight: 700, cursor: 'pointer', fontFamily: 'Poppins, sans-serif', fontSize: '0.8rem' }}>
+                  <button onClick={handleSubmit} style={{ flex: 1, minWidth: '100px', padding: '10px', background: 'linear-gradient(135deg, #495057, #6C757D)', color: 'white', border: 'none', borderRadius: '10px', fontWeight: 700, cursor: 'pointer', fontFamily: 'Poppins, sans-serif', fontSize: '0.8rem' }}>
                     Submit ✓
                   </button>
                 ) : (
-                  <button onClick={() => goToQuestion(prev => Math.min(questions.length - 1, prev + 1))} style={{ flex: 1, minWidth: '100px', padding: '10px', background: 'linear-gradient(135deg, #26075F, #590981)', color: 'white', border: 'none', borderRadius: '10px', fontWeight: 700, cursor: 'pointer', fontFamily: 'Poppins, sans-serif', fontSize: '0.8rem' }}>
+                  <button onClick={() => goToQuestion(prev => Math.min(questions.length - 1, prev + 1))} style={{ flex: 1, minWidth: '100px', padding: '10px', background: 'linear-gradient(135deg, #212529, #343A40)', color: 'white', border: 'none', borderRadius: '10px', fontWeight: 700, cursor: 'pointer', fontFamily: 'Poppins, sans-serif', fontSize: '0.8rem' }}>
                     Save & Next 
                   </button>
                 )}
