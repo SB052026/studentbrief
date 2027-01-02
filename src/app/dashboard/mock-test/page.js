@@ -1,5 +1,7 @@
 'use client'
 
+import NewtonCradle from '@/components/ui/NewtonCradle'
+
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
@@ -27,7 +29,7 @@ export default function MockTestPage() {
   return <div className="page-wrapper"><Navbar/><main className="sb-assessment-list" style={{ flex: 1, maxWidth: 900, margin: '0 auto', width: '100%', padding: '1.5rem 1rem' }}>
     <h1 style={{ fontSize: '1.5rem', fontWeight: 900, color: '#172f68', marginBottom: 5 }}>Mock Tests</h1>
     <p style={{ color: '#64748b', fontSize: 13, marginBottom: 18 }}>Choose a test and start your practice.</p>
-    {loading ? <div style={{ textAlign: 'center', padding: '3rem' }}><div className="loader" style={{ margin: '0 auto' }}/></div> : error ? <p role="alert" style={{ color: '#991b1b' }}>{error}</p> : tests.length ? <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(240px,1fr))', gap: 12 }}>
+    {loading ? <div style={{ textAlign: 'center', padding: '3rem' }}><NewtonCradle /></div> : error ? <p role="alert" style={{ color: '#991b1b' }}>{error}</p> : tests.length ? <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(240px,1fr))', gap: 12 }}>
       {tests.map(test => <article key={test.id} style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 12, padding: 16 }}>
         <p style={{ color: '#c2410c', fontSize: 11, fontWeight: 900, textTransform: 'uppercase' }}>{test.mode === 'subject' ? 'Subject Test' : test.mode === 'topic' ? 'Topic-Wise Test' : 'Full Test'}</p>
         <h2 style={{ color: '#172f68', fontSize: 16, fontWeight: 900, marginTop: 5 }}>{test.title}</h2>
