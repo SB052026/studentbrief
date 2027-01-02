@@ -157,9 +157,9 @@ export default function StudentDashboardPage() {
   if (authLoading || loading) return <main style={{ minHeight: '60vh', display: 'grid', placeItems: 'center', color: '#475569', fontFamily: 'var(--font-poppins), Poppins, sans-serif' }}>Student dashboard load हो रहा है…</main>
   if (!user) return <main style={{ minHeight: '60vh', display: 'grid', placeItems: 'center', fontFamily: 'var(--font-poppins), Poppins, sans-serif' }}><section style={card}><h1 style={title}>Student sign in required</h1><Link href="/login" style={link}>Login to continue</Link></section></main>
 
-  return <div className="page-wrapper" style={{ minHeight: '100vh', background: '#f4f6f9', color: '#1b2f49', fontFamily: 'var(--font-poppins), Poppins, sans-serif' }}>
+  return <div className="page-wrapper student-dashboard-shell" style={{ minHeight: '100vh', background: '#f4f6f9', color: '#1b2f49', fontFamily: 'var(--font-poppins), Poppins, sans-serif' }}>
     <header style={{ position: 'sticky', top: 0, zIndex: 100, background: '#142b49', borderBottom: '4px solid #e97836', boxShadow: '0 4px 16px rgba(20,43,73,.12)' }}>
-      <div style={{ width: 'min(100% - 32px, 1200px)', minHeight: 72, margin: '0 auto', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 16 }}>
+      <div className="student-dashboard-header-inner" style={{ width: 'min(calc(100% - 32px), 1200px)', minHeight: 72, margin: '0 auto', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 16 }}>
         <Link href="/dashboard" style={{ color: '#fff', textDecoration: 'none', fontSize: 24, fontWeight: 900 }}>Student<span style={{ color: '#f2a06d' }}>Brief</span></Link>
         <details style={{ position: 'relative' }}>
           <summary style={{ listStyle: 'none', display: 'flex', alignItems: 'center', gap: 8, padding: 8, borderRadius: 8, color: '#fff', cursor: 'pointer', border: '1px solid rgba(255,255,255,.28)' }}>
@@ -190,7 +190,43 @@ export default function StudentDashboardPage() {
 
       {error && <div role="alert" style={{ ...card, color: '#9a3412', borderColor: '#fed7aa', background: '#fff7ed', fontSize: 12 }}>{error}</div>}
 
-      <style jsx>{`.student-dashboard-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; min-width: 0; width: 100%; box-sizing: border-box; } .student-dashboard-grid > * { min-width: 0; max-width: 100%; box-sizing: border-box; overflow-wrap: anywhere; } .student-dashboard-grid section, .student-dashboard-grid a, .student-dashboard-grid div { box-sizing: border-box; min-width: 0; } .student-dashboard-grid h1, .student-dashboard-grid h2, .student-dashboard-grid h3, .student-dashboard-grid p, .student-dashboard-grid strong, .student-dashboard-grid span { overflow-wrap: anywhere; } .student-dashboard-welcome, .student-dashboard-live { width: 100%; min-width: 0; box-sizing: border-box; } .student-dashboard-live { min-height: 0; } @media (max-width: 520px) { .student-dashboard-grid { gap: 8px; } .student-dashboard-grid > * { padding: 12px !important; } .student-dashboard-grid section > div[style*="grid-template-columns"] { grid-template-columns: minmax(0, 1fr) !important; } .student-dashboard-grid [style*="grid-template-columns: minmax(0,1fr) auto"] { grid-template-columns: minmax(0,1fr) !important; } .student-dashboard-grid [style*="white-space: nowrap"] { white-space: normal !important; } }`}</style>
+      <style jsx>{`
+      .student-dashboard-shell { min-width: 0; overflow-x: clip; }
+      .student-dashboard-main { min-width: 0; box-sizing: border-box; }
+      .student-dashboard-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; gap: 24px; min-width: 0; width: 100%; box-sizing: border-box; }
+      .student-dashboard-grid > * { min-width: 0; max-width: 100%; box-sizing: border-box; overflow-wrap: break-word; }
+      .student-dashboard-grid section, .student-dashboard-grid a, .student-dashboard-grid div { box-sizing: border-box; min-width: 0; }
+      .student-dashboard-grid h1, .student-dashboard-grid h2, .student-dashboard-grid h3, .student-dashboard-grid p, .student-dashboard-grid strong, .student-dashboard-grid span, .student-dashboard-grid time { overflow-wrap: break-word; }
+      .student-dashboard-welcome, .student-dashboard-live { width: 100%; min-width: 0; box-sizing: border-box; }
+      .student-dashboard-welcome { padding: 24px; }
+      .student-dashboard-live { min-height: 0; padding: 16px; }
+      @media (min-width: 1024px) {
+        .student-dashboard-main { padding-top: 32px; padding-bottom: 32px; }
+        .student-dashboard-grid { gap: 24px; }
+      }
+      @media (min-width: 768px) and (max-width: 1023px) {
+        .student-dashboard-main { padding-top: 24px; padding-bottom: 24px; }
+        .student-dashboard-grid { gap: 16px; }
+        .student-dashboard-grid > * { padding: 16px !important; }
+      }
+      @media (max-width: 767px) {
+        .student-dashboard-main { padding-top: 16px !important; padding-bottom: 16px !important; gap: 8px !important; }
+        .student-dashboard-welcome { padding: 8px !important; gap: 8px !important; align-items: flex-start !important; }
+        .student-dashboard-welcome h1 { font-size: 24px !important; line-height: 1.3 !important; }
+        .student-dashboard-welcome > div { min-width: 0; width: 100%; }
+        .student-dashboard-welcome > a { padding: 8px !important; }
+        .student-dashboard-live { padding: 8px !important; gap: 8px !important; align-items: flex-start !important; }
+        .student-dashboard-live > div { flex-basis: 100% !important; }
+        .student-dashboard-live > a { white-space: normal; }
+        .student-dashboard-grid { grid-template-columns: minmax(0, 1fr) !important; gap: 8px !important; }
+        .student-dashboard-grid > * { width: 100%; padding: 8px !important; }
+        .student-dashboard-grid section > div[style*="grid-template-columns"],
+        .student-dashboard-grid [style*="grid-template-columns: repeat(auto-fit"] { grid-template-columns: minmax(0, 1fr) !important; }
+        .student-dashboard-grid [style*="grid-template-columns: minmax(0,1fr) auto"] { grid-template-columns: minmax(0, 1fr) !important; }
+        .student-dashboard-grid [style*="white-space: nowrap"] { white-space: normal !important; }
+        .student-dashboard-grid time { white-space: normal !important; }
+      }
+    `}</style>
       <div className="student-dashboard-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', alignItems: 'start', gap: 16, minWidth: 0, boxSizing: 'border-box', overflowWrap: 'anywhere' }}>
       <section style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(208px,1fr))', gap: 16 }}>
         {[
