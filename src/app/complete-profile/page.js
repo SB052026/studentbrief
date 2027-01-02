@@ -60,6 +60,7 @@ export default function CompleteProfilePage() {
 
   useEffect(() => {
     let active = true
+    let redirectingToLogin = false
     async function load() {
       try {
         setLoading(true)
@@ -71,7 +72,10 @@ export default function CompleteProfilePage() {
         const result = await response.json().catch(() => ({}))
         if (!response.ok || !result?.ok || !result.user?.id) {
           if (response.status === 401) {
-            router.replace('/login?error=session-expired')
+            // A hard navigation guarantees that a genuinely unauthenticated
+            // visitor leaves this page instead of rendering the null-user wall.
+            redirectingToLogin = true
+            window.location.replace('/login?error=session-expired')
             return
           }
           throw new Error(result?.error || 'PROFILE_LOAD_FAILED')
@@ -102,7 +106,8 @@ export default function CompleteProfilePage() {
       } catch {
         if (active) setError('Profile check नहीं हो पाई। Internet connection जाँचकर दोबारा कोशिश करें।')
       } finally {
-        if (active) setLoading(false)
+        // Keep the loading state while the browser performs the login redirect.
+        if (active && !redirectingToLogin) setLoading(false)
       }
     }
     load()
