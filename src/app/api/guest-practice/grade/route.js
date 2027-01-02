@@ -51,11 +51,15 @@ export async function POST(request) {
   const testId = body?.testId
   const answers = body?.answers
   const subject = body?.subject
+  const topic = body?.topic
   if (!['mock', 'pyp'].includes(kind) || typeof testId !== 'string' || !UUID_RE.test(testId)) {
     return jsonError('Invalid practice reference.', 400)
   }
   if (subject !== undefined && (kind !== 'pyp' || typeof subject !== 'string' || !subject.trim() || subject.length > 120)) {
     return jsonError('Invalid subject filter.', 400)
+  }
+  if (topic !== undefined && (kind !== 'pyp' || typeof topic !== 'string' || !topic.trim() || topic.length > 120)) {
+    return jsonError('Invalid topic filter.', 400)
   }
   if (!answers || typeof answers !== 'object' || Array.isArray(answers)) {
     return jsonError('Invalid answer payload.', 400)
@@ -227,6 +231,8 @@ export async function POST(request) {
           user_id: user.id,
           test_kind: 'pyp',
           pyp_id: testId,
+          subject_name: typeof subject === 'string' ? subject.trim() : null,
+          topic_name: typeof topic === 'string' ? topic.trim() : null,
           status: 'submitted',
           started_at: startedAt,
           submitted_at: submittedAt,
