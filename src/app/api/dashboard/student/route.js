@@ -53,7 +53,7 @@ export async function GET() {
     kind: 'Mock',
     accuracy: Number(row.total_questions) > 0 ? Math.round((Number(row.correct_count || 0) / Number(row.total_questions)) * 100) : null,
     date: row.submitted_at || row.started_at,
-    resultHref: '/dashboard/mock-test/' + encodeURIComponent(row.test_id || ''),
+    resultHref: '/dashboard/attempts/' + encodeURIComponent(row.id),
   }))
   const pyqAttempts = (pyqAttemptsRes.data || []).map(row => ({
     ...row,
@@ -61,7 +61,7 @@ export async function GET() {
     kind: 'PYQ',
     accuracy: Number(row.total_questions) > 0 ? Math.round((Number(row.correct_count || 0) / Number(row.total_questions)) * 100) : null,
     date: row.submitted_at || row.started_at,
-    resultHref: '/dashboard/pyp/result/' + encodeURIComponent(row.id),
+    resultHref: '/dashboard/attempts/' + encodeURIComponent(row.id),
   }))
 
   const updates = {
