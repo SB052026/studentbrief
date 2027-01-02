@@ -45,10 +45,11 @@ function topicGroups(attempts) {
       const id = row[idKey] || name
       if (!name || !id || !Number(row.total_questions)) continue
       const key = idKey + ':' + id
-      const current = map.get(key) || { id: key, name, correct: 0, total: 0, testId: row.test_id || null }
+      const current = map.get(key) || { id: key, name, correct: 0, total: 0, testId: row.test_id || null, pypId: row.pyp_id || null }
       current.correct += Number(row.correct_count || 0)
       current.total += Number(row.total_questions || 0)
       current.testId ||= row.test_id || null
+      current.pypId ||= row.pyp_id || null
       map.set(key, current)
     }
   }
@@ -73,7 +74,7 @@ function TopicPanel({ label, range, items, tone, practice }) {
         </div>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginTop: 8 }}>
           <span style={muted}>{item.correct} / {item.total} correct</span>
-          {practice && <Link href={item.testId ? '/dashboard/mock-test/instructions?id=' + encodeURIComponent(item.testId) : '/dashboard/mock-test'} style={link}>Practice →</Link>}
+          {practice && <Link href={item.pypId ? '/dashboard/pyp/' + encodeURIComponent(item.pypId) + '/instructions' : item.testId ? '/dashboard/mock-test/instructions?id=' + encodeURIComponent(item.testId) : '/dashboard/mock-test'} style={link}>Practice →</Link>}
         </div>
       </div>)}
     </div> : <p style={{ ...muted, margin: 0 }}>अभी पर्याप्त mapped question attempts नहीं हैं। Practice करने के बाद यहाँ topic accuracy दिखेगी।</p>}
@@ -147,8 +148,9 @@ export default function StudentDashboardPage() {
   const perfect = topics.filter(x => x.accuracy >= 80)
   const activity = [...(data?.activity || []).map(x => ({ ...x, label: x.test_title || x.test_type || 'Study activity', date: x.created_at })), ...attempts.map(x => ({ id: 'attempt-' + x.id, label: (x.kind || 'Test') + ' completed: ' + x.test_title, date: x.date || x.submitted_at }))].filter(x => x.date && now > 0 && now - new Date(x.date).getTime() <= 90 * 86400000).sort((a,b) => new Date(b.date) - new Date(a.date)).slice(0, 12)
 
-  const live = data?.liveSchedule && data?.upcomingLiveTest
-  const liveStart = live ? new Date(data.liveSchedule.start_at || data.upcomingLiveTest.test_date).getTime() : 0
+  const live = data?.liveSchedule
+  const liveDate = live ? (data.liveSchedule.start_at || data.upcomingLiveTest?.test_date) : null
+  const liveStart = liveDate ? new Date(liveDate).getTime() : 0
   const remaining = Math.max(0, Math.floor((liveStart - now) / 1000))
   const countdown = remaining > 0 ? [Math.floor(remaining / 86400), Math.floor((remaining % 86400) / 3600), Math.floor((remaining % 3600) / 60), remaining % 60].map(x => String(x).padStart(2, '0')).join(':') : 'Starting soon'
 
@@ -224,7 +226,7 @@ export default function StudentDashboardPage() {
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(240px,1fr))', gap: 16 }}>
           <Link href="/dashboard/mock-test" style={{ ...card, textDecoration: 'none', transition: 'transform 150ms ease-out, box-shadow 150ms ease-out' }}><Icon name="book" size={24}/><h3 style={{ color: '#142b49', fontSize: 16, margin: '16px 0 8px' }}>Mock Tests</h3><p style={{ ...muted, margin: 0 }}>Timed full-length and subject practice.</p><span style={{ ...link, display: 'block', marginTop: 16 }}>Browse tests →</span></Link>
           <Link href="/dashboard/pyp" style={{ ...card, textDecoration: 'none', transition: 'transform 150ms ease-out, box-shadow 150ms ease-out' }}><Icon name="book" size={24}/><h3 style={{ color: '#142b49', fontSize: 16, margin: '16px 0 8px' }}>Previous Year Papers</h3><p style={{ ...muted, margin: 0 }}>Practice real previous-year questions.</p><span style={{ ...link, display: 'block', marginTop: 16 }}>Browse PYQs →</span></Link>
-          {live && <div style={{ ...card, background: '#142b49', color: '#fff', borderColor: '#142b49' }}><p style={{ margin: 0, color: '#f2a06d', fontSize: 12, fontWeight: 800 }}>UPCOMING LIVE TEST</p><h3 style={{ margin: '16px 0 8px', color: '#fff', fontSize: 16 }}>{data.upcomingLiveTest.title || 'Live Test'}</h3><p style={{ margin: 0, color: '#d8e1ec', fontSize: 24, fontWeight: 900, fontVariantNumeric: 'tabular-nums' }}>{countdown}</p><p style={{ ...muted, color: '#d8e1ec', margin: '8px 0 0' }}>{formatDate(data.liveSchedule.start_at)} · {data.liveSchedule.duration_minutes} minutes</p><Link href="/live-test" style={{ display: 'inline-block', marginTop: 16, color: '#fff', fontSize: 12, fontWeight: 800 }}>Live Test details →</Link></div>}
+          {live && <div style={{ ...card, background: '#142b49', color: '#fff', borderColor: '#142b49' }}><p style={{ margin: 0, color: '#f2a06d', fontSize: 12, fontWeight: 800 }}>UPCOMING LIVE TEST</p><h3 style={{ margin: '16px 0 8px', color: '#fff', fontSize: 16 }}>{data.upcomingLiveTest?.title || 'Live Test'}</h3><p style={{ margin: 0, color: '#d8e1ec', fontSize: 24, fontWeight: 900, fontVariantNumeric: 'tabular-nums' }}>{countdown}</p><p style={{ ...muted, color: '#d8e1ec', margin: '8px 0 0' }}>{formatDate(liveDate)} · {data.liveSchedule.duration_minutes} minutes</p><Link href="/live-test" style={{ display: 'inline-block', marginTop: 16, color: '#fff', fontSize: 12, fontWeight: 800 }}>Live Test details →</Link></div>}
         </div>
       </section>
 
