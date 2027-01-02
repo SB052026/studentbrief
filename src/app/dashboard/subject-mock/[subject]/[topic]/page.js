@@ -35,14 +35,14 @@ export default function SectionPage({ params }) {
       <main style={{ flex: 1, maxWidth: '900px', margin: '0 auto', width: '100%', padding: '1.5rem 1rem' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.75rem', marginBottom: '1rem', flexWrap: 'wrap' }}>
           <Link href="/dashboard/subject-mock" style={{ color: '#1a3c8f', textDecoration: 'none' }}>Subject Mock</Link>
-          <span style={{ color: '#94a3b8' }}></span>
+          <span style={{ color: '#ADB5BD' }}></span>
           <Link href={`/dashboard/subject-mock/${subject?.id}`} style={{ color: '#1a3c8f', textDecoration: 'none' }}>{subject?.name}</Link>
-          <span style={{ color: '#94a3b8' }}></span>
-          <span style={{ color: '#64748b' }}>{topic?.name}</span>
+          <span style={{ color: '#ADB5BD' }}></span>
+          <span style={{ color: '#6C757D' }}>{topic?.name}</span>
         </div>
 
         <h1 style={{ fontSize: '1.5rem', fontWeight: 900, color: '#1a3c8f', marginBottom: '0.25rem' }}>{topic?.name}</h1>
-        <p style={{ color: '#64748b', fontSize: '0.9rem', marginBottom: '1.5rem' }}>Section select karo</p>
+        <p style={{ color: '#6C757D', fontSize: '0.9rem', marginBottom: '1.5rem' }}>Section select karo</p>
 
         {loading ? (
           <div style={{ textAlign: 'center', padding: '3rem' }}><NewtonCradle /></div>
@@ -53,7 +53,7 @@ export default function SectionPage({ params }) {
                 <div style={{ background: 'white', borderRadius: '14px', padding: '1rem 1.25rem', boxShadow: '0 2px 12px rgba(0,0,0,0.06)', display: 'flex', alignItems: 'center', gap: '12px' }}>
                   <span style={{ fontSize: '1.5rem' }}>{section.name?.trim()?.slice(0, 1)?.toUpperCase() || 'S'}</span>
                   <h3 style={{ fontWeight: 700, color: '#1e293b', fontSize: '0.95rem' }}>{section.name}</h3>
-                  <span style={{ marginLeft: 'auto', color: '#94a3b8' }}></span>
+                  <span style={{ marginLeft: 'auto', color: '#ADB5BD' }}></span>
                 </div>
               </Link>
             ))}
