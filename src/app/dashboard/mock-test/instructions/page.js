@@ -1,5 +1,7 @@
 'use client'
 
+import NewtonCradle from '@/components/ui/NewtonCradle'
+
 import { useEffect, useState } from 'react'
 import { useSearchParams, useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
@@ -89,7 +91,7 @@ function InstructionsContent() {
 
   if (loading) return (
     <div style={{ textAlign: 'center', padding: '3rem' }}>
-      <div className="loader" style={{ margin: '0 auto' }}></div>
+      <NewtonCradle />
     </div>
   )
 
@@ -142,7 +144,7 @@ export default function InstructionsPage() {
   return (
     <div className="page-wrapper">
       <Navbar />
-      <Suspense fallback={<div style={{ textAlign: 'center', padding: '3rem' }}><div className="loader" style={{ margin: '0 auto' }}></div></div>}>
+      <Suspense fallback={<div style={{ textAlign: 'center', padding: '3rem' }}><NewtonCradle /></div>}>
         <InstructionsContent />
       </Suspense>
       <Footer />
