@@ -37,6 +37,7 @@ export default function CompleteProfilePage() {
   const [error, setError] = useState('')
   const [examCategories, setExamCategories] = useState([])
   const [categoriesLoading, setCategoriesLoading] = useState(true)
+  const [retryKey, setRetryKey] = useState(0)
 
   useEffect(() => {
     let active = true
@@ -60,43 +61,48 @@ export default function CompleteProfilePage() {
   useEffect(() => {
     let active = true
     async function load() {
-      const supabase = createClient()
-      const { data: { user: authUser }, error: authError } = await supabase.auth.getUser()
-      if (authError || !authUser || !(authUser.email_confirmed_at || authUser.confirmed_at)) {
-        router.replace('/login?error=email-link')
-        return
-      }
-      const { data: existing, error: profileError } = await supabase.from('users')
-        .select('name,mobile,dob,age,education,state,district,interested_jobs,role')
-        .eq('id', authUser.id).maybeSingle()
-      if (profileError) {
-        if (active) setError('Profile load नहीं हो पाई। दोबारा कोशिश करें।')
-      } else if (existing?.role === 'student' && ['name','mobile','dob','education','state','district'].every(k => String(existing[k] ?? '').trim())) {
-        router.replace(requestedNext)
-        return
-      } else if (active && existing) {
-        const stateEntry = indiaLocations.states.find((item) => item.name === existing.state)
-        const savedDistrict = String(existing.district || '')
-        const districtExists = stateEntry?.districts.includes(savedDistrict) && savedDistrict !== 'Other'
-        setForm({
-          ...initialForm,
-          ...existing,
-          dob: existing.dob || '',
-          age: existing.age ? String(existing.age) : '',
-          district: districtExists ? savedDistrict : (savedDistrict ? 'Other' : ''),
-          district_other: districtExists ? '' : savedDistrict,
-        })
-      } else if (active) {
-        setForm(prev => ({ ...prev, name: authUser.user_metadata?.full_name || authUser.user_metadata?.name || '', }))
-      }
-      if (active) {
-        setUser(authUser)
-        setLoading(false)
+      try {
+        setLoading(true)
+        setError('')
+        const supabase = createClient()
+        const { data: { user: authUser }, error: authError } = await supabase.auth.getUser()
+        if (authError || !authUser || !(authUser.email_confirmed_at || authUser.confirmed_at)) {
+          router.replace('/login?error=email-link')
+          return
+        }
+        const { data: existing, error: profileError } = await supabase.from('users')
+          .select('name,mobile,dob,age,education,state,district,interested_jobs,role')
+          .eq('id', authUser.id).maybeSingle()
+        if (profileError) {
+          if (active) setError('Profile load नहीं हो पाई। दोबारा कोशिश करें।')
+        } else if (existing?.role === 'student' && ['name','mobile','dob','education','state','district'].every(k => String(existing[k] ?? '').trim())) {
+          router.replace(requestedNext)
+          return
+        } else if (active && existing) {
+          const stateEntry = indiaLocations.states.find((item) => item.name === existing.state)
+          const savedDistrict = String(existing.district || '')
+          const districtExists = stateEntry?.districts.includes(savedDistrict) && savedDistrict !== 'Other'
+          setForm({
+            ...initialForm,
+            ...existing,
+            dob: existing.dob || '',
+            age: existing.age ? String(existing.age) : '',
+            district: districtExists ? savedDistrict : (savedDistrict ? 'Other' : ''),
+            district_other: districtExists ? '' : savedDistrict,
+          })
+        } else if (active) {
+          setForm(prev => ({ ...prev, name: authUser.user_metadata?.full_name || authUser.user_metadata?.name || '', }))
+        }
+        if (active) setUser(authUser)
+      } catch {
+        if (active) setError('Profile check नहीं हो पाई। Internet connection जाँचकर दोबारा कोशिश करें।')
+      } finally {
+        if (active) setLoading(false)
       }
     }
     load()
     return () => { active = false }
-  }, [router])
+  }, [router, retryKey])
 
   function update(field, value) {
     setForm(prev => ({ ...prev, [field]: value }))
@@ -175,6 +181,7 @@ export default function CompleteProfilePage() {
   }
 
   if (loading) return <main style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', color: '#26075F' }}>Profile जाँची जा रही है…</main>
+  if (!user) return <main style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', padding: 20, color: '#334155', fontFamily: 'Arial, sans-serif' }}><section style={{ width: '100%', maxWidth: 420, padding: 24, background: '#fff', border: '1px solid #E8DFF0', borderRadius: 14 }}><h1 style={{ marginTop: 0, color: '#26075F', fontSize: 21 }}>Profile check पूरी नहीं हुई</h1><p role="alert" style={{ color: '#b91c1c', fontSize: 14, lineHeight: 1.6 }}>{error || 'आपका verified session उपलब्ध नहीं है।'}</p><button type="button" onClick={() => setRetryKey(value => value + 1)} style={{ width: '100%', padding: 12, border: 0, borderRadius: 8, background: '#26075F', color: '#fff', fontWeight: 700, cursor: 'pointer' }}>Retry</button><p style={{ marginBottom: 0, textAlign: 'center' }}><a href="/login" style={{ color: '#26075F' }}>Back to student login</a></p></section></main>
 
   const inputStyle = { width: '100%', padding: '12px', border: '1px solid #D8CBE3', borderRadius: 9, fontSize: 14, boxSizing: 'border-box', color: '#0f172a', background: '#fff' }
   const labelStyle = { display: 'block', marginBottom: 6, color: '#334155', fontSize: 13, fontWeight: 700 }
