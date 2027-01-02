@@ -55,7 +55,8 @@ export async function GET(request) {
   }
 
   const requestedNext = url.searchParams.get('next') === '/live-test' ? '/live-test' : '/dashboard'
-  return redirect(hasCompleteProfile(profile)
+  const forceRegistration = url.searchParams.get('flow') === 'register'
+  return redirect(!forceRegistration && hasCompleteProfile(profile)
     ? requestedNext
-    : `/complete-profile?next=${encodeURIComponent(requestedNext)}`)
+    : `/complete-profile?flow=${forceRegistration ? 'register' : 'login'}&next=${encodeURIComponent(requestedNext)}`)
 }
