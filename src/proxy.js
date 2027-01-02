@@ -28,21 +28,16 @@ export async function proxy(request) {
     return response
   }
 
-  const isProfileEmailCallback = incomingUrl.pathname === '/complete-profile'
-    && (incomingUrl.searchParams.has('code') || incomingUrl.searchParams.has('token_hash'))
-  const isAuthExchangePath = isProfileEmailCallback
-    || incomingUrl.pathname === '/auth/confirm'
-    || incomingUrl.pathname === '/auth/student/callback'
-    || incomingUrl.pathname === '/auth/callback'
-
-  if (process.env.NODE_ENV === 'production' && !isAuthExchangePath
+  // Canonicalize every production request, including OAuth/email callbacks,
+  // BEFORE any code exchange can issue host-only cookies.
+  if (process.env.NODE_ENV === 'production'
     && (incomingUrl.protocol !== 'https:' || incomingUrl.hostname !== 'www.studentbrief.in')) {
     return noStoreRedirect(new URL(incomingUrl.pathname + incomingUrl.search, CANONICAL_ORIGIN))
   }
 
-  const appOrigin = process.env.NODE_ENV === 'production' && !isAuthExchangePath
-    ? CANONICAL_ORIGIN
-    : incomingUrl.origin
+  const isProfileEmailCallback = incomingUrl.pathname === '/complete-profile'
+    && (incomingUrl.searchParams.has('code') || incomingUrl.searchParams.has('token_hash'))
+  const appOrigin = process.env.NODE_ENV === 'production' ? CANONICAL_ORIGIN : incomingUrl.origin
 
   if (isProfileEmailCallback) {
     const destination = new URL('/auth/confirm', appOrigin)
