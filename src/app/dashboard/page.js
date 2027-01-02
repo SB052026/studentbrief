@@ -4,6 +4,8 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import Footer from '@/components/layout/Footer'
 import Icon from '@/components/ui/Icon'
+import NewtonCradle from '@/components/ui/NewtonCradle'
+import StudentFloatingDock from '@/components/layout/StudentFloatingDock'
 import { useUser } from '@/components/UserProvider'
 
 const card = { background: '#fff', border: '1px solid #dfe6ee', borderRadius: 16, padding: 24, boxShadow: '0 4px 16px rgba(20,43,73,.04)', minWidth: 0 }
@@ -155,7 +157,7 @@ export default function StudentDashboardPage() {
   const remaining = Math.max(0, Math.floor((liveStart - now) / 1000))
   const countdown = remaining > 0 ? [Math.floor(remaining / 86400), Math.floor((remaining % 86400) / 3600), Math.floor((remaining % 3600) / 60), remaining % 60].map(x => String(x).padStart(2, '0')).join(':') : 'Starting soon'
 
-  if (authLoading || loading) return <main style={{ minHeight: '60vh', display: 'grid', placeItems: 'center', color: '#475569', fontFamily: 'var(--font-poppins), Poppins, sans-serif' }}>Student dashboard load हो रहा है…</main>
+  if (authLoading || loading) return <main className="sb-student-entry" style={{ minHeight: '60vh', display: 'grid', placeItems: 'center', color: '#6C757D', fontFamily: 'var(--font-poppins), Poppins, sans-serif' }}><NewtonCradle label="Loading student dashboard" /></main>
   if (!user) return <main style={{ minHeight: '60vh', display: 'grid', placeItems: 'center', fontFamily: 'var(--font-poppins), Poppins, sans-serif' }}><section style={card}><h1 style={title}>Student sign in required</h1><Link href="/login" style={link}>Login to continue</Link></section></main>
 
   return <div className="page-wrapper student-dashboard-shell" style={{ minHeight: '100vh', background: '#f4f6f9', color: '#1b2f49', fontFamily: 'var(--font-poppins), Poppins, sans-serif' }}>
@@ -290,6 +292,7 @@ export default function StudentDashboardPage() {
       </section>
       </div>
     </main>
+    <StudentFloatingDock />
     <Footer />
   </div>
 }
