@@ -1,5 +1,5 @@
 import { createRouteClient } from '@/lib/supabase/route'
-import { isGoogleStudentIdentity } from '@/lib/auth/admin'
+import { isVerifiedStudentIdentity } from '@/lib/auth/admin'
 
 const PROFILE_FIELDS = 'name,mobile,dob,age,education,state,district,interested_jobs,role,is_blocked'
 const EDUCATION_OPTIONS = new Set(['8th Class', '9th Class', '10th Class', '11th Class', '12th Class', 'Diploma', 'Undergraduate', 'Graduation', 'Postgraduate', 'Masters'])
@@ -18,7 +18,7 @@ function getAgeFromDob(value) {
 async function getStudentContext(request) {
   const context = createRouteClient(request)
   const { data: { user }, error } = await context.supabase.auth.getUser()
-  if (error || !isGoogleStudentIdentity(user)) {
+  if (error || !isVerifiedStudentIdentity(user)) {
     return { ...context, user: null, response: context.json({ ok: false, error: 'AUTH_REQUIRED' }, { status: 401 }) }
   }
 
