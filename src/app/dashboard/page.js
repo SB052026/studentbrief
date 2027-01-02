@@ -10,6 +10,7 @@ const card = { background: '#fff', border: '1px solid #dfe6ee', borderRadius: 16
 const muted = { color: '#68798d', fontSize: 12, lineHeight: 1.6 }
 const title = { color: '#142b49', fontSize: 24, lineHeight: 1.3, fontWeight: 800, margin: 0 }
 const link = { color: '#244f79', fontSize: 12, fontWeight: 700, textDecoration: 'none' }
+const iconButton = { width: 40, height: 40, minWidth: 40, padding: 8, display: 'inline-grid', placeItems: 'center', border: '1px solid #dfe6ee', borderRadius: 8, background: '#fff', color: '#244f79', cursor: 'pointer', transition: 'background-color 150ms ease-out, border-color 150ms ease-out, color 150ms ease-out' }
 
 function formatDate(value) {
   if (!value) return 'Date unavailable'
@@ -92,7 +93,7 @@ function UpdateGroup({ heading, href, items, accent }) {
         <strong style={{ color: '#243b53', fontSize: 12, lineHeight: 1.5 }}>{item.title}</strong>
         <p style={{ ...muted, margin: '8px 0 0' }}>{formatDate(item.created_at)}</p>
       </Link>)}
-    </div> : <p style={{ ...muted, margin: 0 }}>No active updates available.</p>}
+    </div> : <p style={{ ...muted, margin: 0 }}>No updates.</p>}
   </section>
 }
 
@@ -175,18 +176,18 @@ export default function StudentDashboardPage() {
       </div>
     </header>
 
-    <main style={{ width: 'min(100% - 32px, 1200px)', margin: '0 auto', padding: '32px 0', display: 'grid', gap: 24 }}>
+    <main className="student-dashboard-main" style={{ width: 'min(calc(100% - 32px), 1200px)', margin: '0 auto', padding: '32px 0', display: 'grid', gap: 24 }}>
 
       <section className="student-dashboard-welcome" style={{ ...card, background: '#142b49', borderColor: '#142b49', color: '#fff', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 16 }}>
         <div>
-          <p style={{ margin: 0, color: '#f2a06d', fontSize: 12, fontWeight: 800, letterSpacing: '.08em', textTransform: 'uppercase' }}>Your exam preparation</p>
+          <p style={{ margin: 0, color: '#f2a06d', fontSize: 12, fontWeight: 800, letterSpacing: '.08em', textTransform: 'uppercase' }}>Exam preparation</p>
           <h1 style={{ margin: '8px 0', color: '#fff', fontSize: 40, lineHeight: 1.2 }}>Welcome, {dbUser?.name || 'Student'}</h1>
-          <p style={{ margin: 0, color: '#d8e1ec', fontSize: 16 }}>A clear view of your practice, progress and next steps.</p>
+          <p style={{ margin: 0, color: '#d8e1ec', fontSize: 16 }}>Your practice and progress.</p>
         </div>
-        <Link href="/complete-profile" style={{ background: '#fff', color: '#142b49', padding: 16, borderRadius: 8, textDecoration: 'none', fontSize: 12, fontWeight: 800 }}>Edit profile</Link>
+        <Link href="/complete-profile" aria-label="Edit profile" title="Edit profile" style={{ ...iconButton, background: '#fff', borderColor: '#fff' }}><Icon name="edit" size={20}/></Link>
       </section>
 
-      {live && <section className="student-dashboard-live" aria-label="Upcoming Live Test" style={{ ...card, background: '#142b49', color: '#fff', borderColor: '#142b49', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8, padding: 16 }}><div style={{ minWidth: 0, flex: '1 1 180px' }}><p style={{ margin: 0, color: '#f2a06d', fontSize: 12, fontWeight: 800 }}>UPCOMING LIVE TEST</p><h2 style={{ margin: '8px 0', color: '#fff', fontSize: 16, lineHeight: 1.4, overflowWrap: 'anywhere' }}>{data.upcomingLiveTest?.title || 'Live Test'}</h2><p style={{ margin: 0, color: '#d8e1ec', fontSize: 16, fontWeight: 900, fontVariantNumeric: 'tabular-nums' }}>{countdown}</p><p style={{ ...muted, color: '#d8e1ec', margin: '8px 0 0' }}>{formatDate(liveDate)} · {data.liveSchedule.duration_minutes} minutes</p></div><Link href="/live-test" style={{ display: 'inline-block', color: '#fff', fontSize: 12, fontWeight: 800, padding: 8, border: '1px solid rgba(255,255,255,.3)', borderRadius: 8, flex: '0 0 auto' }}>Live Test details →</Link></section>}
+      {live && <section className="student-dashboard-live" aria-label="Upcoming Live Test" style={{ ...card, background: '#142b49', color: '#fff', borderColor: '#142b49', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8, padding: 16 }}><div style={{ minWidth: 0, flex: '1 1 180px' }}><p style={{ margin: 0, color: '#f2a06d', fontSize: 12, fontWeight: 800 }}>LIVE TEST</p><h2 style={{ margin: '8px 0', color: '#fff', fontSize: 16, lineHeight: 1.4, overflowWrap: 'anywhere' }}>{data.upcomingLiveTest?.title || 'Live Test'}</h2><p style={{ margin: 0, color: '#d8e1ec', fontSize: 16, fontWeight: 900, fontVariantNumeric: 'tabular-nums' }}>{countdown}</p><p style={{ ...muted, color: '#d8e1ec', margin: '8px 0 0' }}>{formatDate(liveDate)} · {data.liveSchedule.duration_minutes} minutes</p></div><Link href="/live-test" style={{ display: 'inline-block', color: '#fff', fontSize: 12, fontWeight: 800, padding: 8, border: '1px solid rgba(255,255,255,.3)', borderRadius: 8, flex: '0 0 auto' }}>Details →</Link></section>}
 
       {error && <div role="alert" style={{ ...card, color: '#9a3412', borderColor: '#fed7aa', background: '#fff7ed', fontSize: 12 }}>{error}</div>}
 
@@ -194,7 +195,7 @@ export default function StudentDashboardPage() {
       .student-dashboard-shell { min-width: 0; overflow-x: clip; }
       .student-dashboard-main { min-width: 0; box-sizing: border-box; }
       .student-dashboard-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; gap: 24px; min-width: 0; width: 100%; box-sizing: border-box; }
-      .student-dashboard-grid > * { min-width: 0; max-width: 100%; box-sizing: border-box; overflow-wrap: break-word; }
+      .student-dashboard-grid > * { min-width: 0; max-width: 100%; height: 100%; box-sizing: border-box; overflow-wrap: break-word; align-self: stretch; }
       .student-dashboard-grid section, .student-dashboard-grid a, .student-dashboard-grid div { box-sizing: border-box; min-width: 0; }
       .student-dashboard-grid h1, .student-dashboard-grid h2, .student-dashboard-grid h3, .student-dashboard-grid p, .student-dashboard-grid strong, .student-dashboard-grid span, .student-dashboard-grid time { overflow-wrap: break-word; }
       .student-dashboard-welcome, .student-dashboard-live { width: 100%; min-width: 0; box-sizing: border-box; }
@@ -227,7 +228,7 @@ export default function StudentDashboardPage() {
         .student-dashboard-grid time { white-space: normal !important; }
       }
     `}</style>
-      <div className="student-dashboard-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', alignItems: 'start', gap: 16, minWidth: 0, boxSizing: 'border-box', overflowWrap: 'anywhere' }}>
+      <div className="student-dashboard-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', alignItems: 'stretch', gridAutoRows: 'minmax(0, auto)', gap: 24, minWidth: 0, boxSizing: 'border-box', overflowWrap: 'anywhere' }}>
       <section style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(208px,1fr))', gap: 16 }}>
         {[
           ['Total Attempted', attempts.length, 'Mock Tests + PYQs', 'book'],
@@ -241,7 +242,7 @@ export default function StudentDashboardPage() {
       </section>
 
       <section>
-        <div style={{ marginBottom: 16 }}><h2 style={title}>Accuracy breakdown</h2><p style={{ ...muted, margin: '8px 0 0' }}>Calculated from your own submitted Mock Test and PYQ answers.</p></div>
+        <div style={{ marginBottom: 16 }}><h2 style={title}>Accuracy breakdown</h2><p style={{ ...muted, margin: '8px 0 0' }}>Based on submitted answers.</p></div>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(240px,1fr))', gap: 16 }}>
           <TopicPanel label="Weak" range="Below 50%" items={weak} tone="#b5473b" practice/>
           <TopicPanel label="Moderate" range="50%–79%" items={moderate} tone="#a36b1d"/>
@@ -251,7 +252,7 @@ export default function StudentDashboardPage() {
 
       <section style={card}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 16 }}>
-          <div><h2 style={title}>Attempted Mock Tests & PYQs</h2><p style={{ ...muted, margin: '8px 0 0' }}>Your saved submissions, newest first.</p></div>
+          <div><h2 style={title}>Attempted Mock Tests & PYQs</h2><p style={{ ...muted, margin: '8px 0 0' }}>Recent submissions.</p></div>
           <span style={{ ...muted, fontWeight: 700 }}>{attempts.length} attempts</span>
         </div>
         {attempts.length ? <div style={{ display: 'grid', gap: 8 }}>
@@ -263,16 +264,16 @@ export default function StudentDashboardPage() {
       </section>
 
       <section>
-        <div style={{ marginBottom: 16 }}><h2 style={title}>Browse Mock Tests & PYQs</h2><p style={{ ...muted, margin: '8px 0 0' }}>Pick up your next practice session.</p></div>
+        <div style={{ marginBottom: 16 }}><h2 style={title}>Browse Mock Tests & PYQs</h2><p style={{ ...muted, margin: '8px 0 0' }}>Choose your next practice.</p></div>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(240px,1fr))', gap: 16 }}>
-          <Link href="/dashboard/mock-test" style={{ ...card, textDecoration: 'none', transition: 'transform 150ms ease-out, box-shadow 150ms ease-out' }}><Icon name="book" size={24}/><h3 style={{ color: '#142b49', fontSize: 16, margin: '16px 0 8px' }}>Mock Tests</h3><p style={{ ...muted, margin: 0 }}>Timed full-length and subject practice.</p><span style={{ ...link, display: 'block', marginTop: 16 }}>Browse tests →</span></Link>
-          <Link href="/dashboard/pyp" style={{ ...card, textDecoration: 'none', transition: 'transform 150ms ease-out, box-shadow 150ms ease-out' }}><Icon name="book" size={24}/><h3 style={{ color: '#142b49', fontSize: 16, margin: '16px 0 8px' }}>Previous Year Papers</h3><p style={{ ...muted, margin: 0 }}>Practice real previous-year questions.</p><span style={{ ...link, display: 'block', marginTop: 16 }}>Browse PYQs →</span></Link>
+          <Link href="/dashboard/mock-test" style={{ ...card, textDecoration: 'none', transition: 'transform 150ms ease-out, box-shadow 150ms ease-out' }}><Icon name="book" size={24}/><h3 style={{ color: '#142b49', fontSize: 16, margin: '16px 0 8px' }}>Mock Tests</h3><p style={{ ...muted, margin: 0 }}>Timed practice tests.</p><span style={{ ...link, display: 'block', marginTop: 16 }}>Browse →</span></Link>
+          <Link href="/dashboard/pyp" style={{ ...card, textDecoration: 'none', transition: 'transform 150ms ease-out, box-shadow 150ms ease-out' }}><Icon name="book" size={24}/><h3 style={{ color: '#142b49', fontSize: 16, margin: '16px 0 8px' }}>Previous Year Papers</h3><p style={{ ...muted, margin: 0 }}>Previous-year questions.</p><span style={{ ...link, display: 'block', marginTop: 16 }}>Browse →</span></Link>
 
         </div>
       </section>
 
       <section>
-        <div style={{ marginBottom: 16 }}><h2 style={title}>Latest Updates</h2><p style={{ ...muted, margin: '8px 0 0' }}>Published updates from StudentBrief.</p></div>
+        <div style={{ marginBottom: 16 }}><h2 style={title}>Latest Updates</h2><p style={{ ...muted, margin: '8px 0 0' }}>Latest published updates.</p></div>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(220px,1fr))', gap: 16 }}>
           <UpdateGroup heading="Latest Jobs" href="/jobs" items={data?.updates?.jobs || []} accent="#244f79"/>
           <UpdateGroup heading="Results" href="/results" items={data?.updates?.results || []} accent="#287a56"/>
@@ -282,7 +283,7 @@ export default function StudentDashboardPage() {
       </section>
 
       <section style={card}>
-        <div style={{ marginBottom: 16 }}><h2 style={title}>Recent Activity</h2><p style={{ ...muted, margin: '8px 0 0' }}>Your activity from the last 90 days.</p></div>
+        <div style={{ marginBottom: 16 }}><h2 style={title}>Recent Activity</h2><p style={{ ...muted, margin: '8px 0 0' }}>Last 90 days.</p></div>
         {activity.length ? <div style={{ display: 'grid', gap: 16 }}>
           {activity.map(item => <div key={item.id} style={{ display: 'flex', justifyContent: 'space-between', gap: 16, borderBottom: '1px solid #e7edf3', paddingBottom: 16 }}><span style={{ color: '#243b53', fontSize: 12, fontWeight: 700 }}>{item.label}</span><time style={{ ...muted, whiteSpace: 'nowrap' }}>{formatDate(item.date)}</time></div>)}
         </div> : <p style={{ ...muted, margin: 0 }}>Last 90 days में कोई activity record नहीं मिली।</p>}
