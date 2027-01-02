@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { useUser } from '@/components/UserProvider'
 import LogicalBackLink from '@/components/layout/LogicalBackLink'
+import StudentFloatingDock from '@/components/layout/StudentFloatingDock'
 
 const SEARCH_SYNONYMS = {
   'sarkari naukri': 'government job govt jobs naukri rojgar vacancy bharti सरकारी नौकरी',
@@ -194,7 +195,7 @@ function findSearchCorrection(rawQuery, items) {
 export default function Navbar() {
   const { user, dbUser, signOut } = useUser()
   const pathname = usePathname()
-  const isStudentArea = pathname === '/dashboard' || pathname.startsWith('/dashboard/')
+  const isStudentArea = pathname === '/dashboard' || pathname.startsWith('/dashboard/') || pathname === '/live-test' || pathname.startsWith('/live-test/')
   const [loggingOut, setLoggingOut] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
   const [searchOpen, setSearchOpen] = useState(false)
@@ -579,6 +580,7 @@ export default function Navbar() {
         </div>
       )}
     </nav>
+    {isStudentArea && user && dbUser?.role === 'student' ? <StudentFloatingDock /> : null}
     <LogicalBackLink />
     </>
   )
