@@ -31,15 +31,15 @@ export default function MockSubCategoryPage({ params }) {
       <Navbar />
       <main className="sb-assessment-list" style={{ flex: 1, maxWidth: '900px', margin: '0 auto', width: '100%', padding: '1.5rem 1rem' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.75rem', marginBottom: '1rem' }}>
-          <Link href="/dashboard/mock-test" style={{ color: '#26075F', textDecoration: 'none' }}>Mock Test</Link>
-          <span style={{ color: '#94a3b8' }}></span>
-          <span style={{ color: '#64748b' }}>{category?.name}</span>
+          <Link href="/dashboard/mock-test" style={{ color: '#212529', textDecoration: 'none' }}>Mock Test</Link>
+          <span style={{ color: '#ADB5BD' }}></span>
+          <span style={{ color: '#6C757D' }}>{category?.name}</span>
         </div>
 
-        <h1 style={{ fontSize: '1.5rem', fontWeight: 900, color: '#26075F', marginBottom: '0.25rem' }}>
+        <h1 style={{ fontSize: '1.5rem', fontWeight: 900, color: '#212529', marginBottom: '0.25rem' }}>
           {category?.name}
         </h1>
-        <p style={{ color: '#64748b', fontSize: '0.9rem', marginBottom: '1.5rem' }}>Select exam</p>
+        <p style={{ color: '#6C757D', fontSize: '0.9rem', marginBottom: '1.5rem' }}>Select exam</p>
 
         {loading ? (
           <div style={{ textAlign: 'center', padding: '3rem' }}><NewtonCradle /></div>
@@ -52,7 +52,7 @@ export default function MockSubCategoryPage({ params }) {
                     {sub.name?.trim()?.slice(0, 1)?.toUpperCase() || 'S'}
                   </div>
                   <h3 style={{ fontWeight: 700, color: '#1e293b', fontSize: '0.95rem', flex: 1 }}>{sub.name}</h3>
-                  <span style={{ color: '#94a3b8' }}></span>
+                  <span style={{ color: '#ADB5BD' }}></span>
                 </div>
               </Link>
             ))}
