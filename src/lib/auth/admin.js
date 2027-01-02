@@ -22,11 +22,16 @@ export function isAdminUser(user) {
 }
 
 export function isGoogleStudentIdentity(user) {
+  const providers = [
+    user?.app_metadata?.provider,
+    ...(Array.isArray(user?.app_metadata?.providers) ? user.app_metadata.providers : []),
+    ...(Array.isArray(user?.identities) ? user.identities.map(identity => identity?.provider) : []),
+  ]
   return Boolean(
     user?.id &&
     typeof user.email === 'string' &&
-    user.email.length > 0 &&
-    user.app_metadata?.provider === 'google' &&
+    user.email.trim().length > 0 &&
+    providers.includes('google') &&
     !isAdminIdentity(user)
   )
 }
