@@ -209,6 +209,11 @@ export async function updateSession(request) {
       )
     }
 
+    // Email links using the legacy implicit flow return tokens in the URL
+    // fragment. Fragments never reach the server, so allow this one shell page
+    // to hydrate and let the browser client exchange the fragment into cookies.
+    if (isStudentProfileRoute && !user) return response
+
     if (authError || !user || !isVerifiedStudentIdentity(user)) {
       if (user) await clearLocalSession(supabase)
       return redirectWithCookies(redirectTo(request, '/login'), response)
