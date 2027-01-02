@@ -1325,3 +1325,19 @@ body.sb-student-experience .sb-assessment-instructions > div:first-child span {
 body.sb-student-experience nav:not(.sb-student-dock) a span {
   color: #212529 !important;
 }
+
+body.sb-student-experience button,
+body.sb-student-experience a,
+body.sb-student-experience summary,
+body.sb-student-experience [role="button"],
+body:has(.sb-student-entry) .sb-student-entry button,
+body:has(.sb-student-entry) .sb-student-entry a {
+  transition-duration: 150ms !important;
+  transition-timing-function: ease-out !important;
+}
+body.sb-student-experience .sb-dock-link {
+  transition: background-color 150ms ease-out, color 150ms ease-out, transform 150ms ease-out, box-shadow 150ms ease-out !important;
+}
+body.sb-student-experience summary:active {
+  transform: scale(.97) translateY(1px);
+}
