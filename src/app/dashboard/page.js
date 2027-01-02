@@ -137,7 +137,6 @@ export default function StudentDashboardPage() {
   }
 
   const attempts = data?.attempts || []
-  const mockAttempts = data?.mockAttempts || []
   const totalCorrect = attempts.reduce((sum, x) => sum + Number(x.correct_count || 0), 0)
   const totalQuestions = attempts.reduce((sum, x) => sum + Number(x.total_questions || 0), 0)
   const averageAccuracy = totalQuestions ? Math.round(totalCorrect / totalQuestions * 100) : null
